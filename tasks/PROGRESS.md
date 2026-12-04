@@ -11,7 +11,7 @@ _Nothing blocked._
 ## Phase 0: Foundation
 
 - [x] 001 [Gradle project skeleton](001-gradle-skeleton.md) — 2026-12-04 — build only
-- [ ] 002 [`:core:common` module (pure Kotlin)](002-core-common.md)
+- [x] 002 [`:core:common` module (pure Kotlin)](002-core-common.md) — 2026-12-04 — unit tests
 - [ ] 003 [`:core:design` module with Ng tokens and theme](003-core-design-tokens.md)
 - [ ] 004 [Port glass components](004-glass-components.md)
 - [ ] 005 [Port chrome components and swipe tabs](005-chrome-components.md)

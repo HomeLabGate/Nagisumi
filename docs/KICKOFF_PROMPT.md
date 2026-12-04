@@ -8,12 +8,21 @@
    (pick it from the dropdown; the exact label may differ). Routing every tier to the same model plus
    the settings below keeps it to one stream at a time. If your FCC version has a concurrency or
    rate-limit setting for the provider, set it to **1**.
-2. Clone and enter the repo:
+2. On the Omarchy machine the checkouts already live as siblings under `~/Projects`.
+   Point fcc-claude at the v2 repo:
    ```bash
-   git clone https://github.com/PouryaFA81/Nagisumi-v2 && cd Nagisumi-v2
-   git clone https://github.com/PouryaFA81/Scrollback ../Scrollback
-   git clone https://github.com/PouryaFA81/Dewtype ../Dewtype
+   cd ~/Projects/Nagisumi-v2
    ```
+   Tasks and this prompt expect Scrollback and Dewtype as siblings
+   (`../Scrollback`, `../Dewtype` → `~/Projects/Scrollback`, `~/Projects/Dewtype`).
+   If a sibling is missing:
+   ```bash
+   git clone https://github.com/PouryaFA81/Scrollback ~/Projects/Scrollback
+   git clone https://github.com/PouryaFA81/Dewtype ~/Projects/Dewtype
+   git clone https://github.com/PouryaFA81/Nagisumi-v2 ~/Projects/Nagisumi-v2
+   ```
+   Do not clone Nagisumi-v2 into a random folder and then forget the siblings;
+   `fcc-claude` should be started from `~/Projects/Nagisumi-v2`.
 3. The repo ships `.claude/settings.json`, which denies the Task/Agent (subagent) tools and turns
    off Claude Code's non-essential background model calls, so no second stream is opened.
 4. You need a JDK 17+ (21 is fine) and the Android SDK (platform 37) with `ANDROID_HOME` set, as for

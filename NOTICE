@@ -1,0 +1,33 @@
+Nagisumi v2
+Copyright (C) 2026 Pourya FA (PouryaFA81)
+https://github.com/PouryaFA81/Nagisumi-v2
+
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU
+General Public License as published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version. See the LICENSE file for the full text.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without
+even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+
+Additional terms under section 7 of the GNU General Public License, version 3
+------------------------------------------------------------------------------
+
+(a) Attribution (section 7(b)). Conveyed copies and modified versions must keep this NOTICE file,
+    all copyright notices, and a visible credit on an About or licences screen:
+    "Based on Nagisumi by Pourya FA, https://github.com/PouryaFA81/Nagisumi-v2".
+
+(b) Origin (section 7(c)). Modified versions must be clearly marked as changed and must not be
+    presented as the original Nagisumi or as an official build.
+
+(c) Trade names (section 7(e)). This license grants no rights to the name "Nagisumi", its logo,
+    its icons, or the `app.nagisumi.*` application IDs.
+
+Included work
+-------------
+- Code ported from Scrollback (GPL-3.0-or-later, same author):
+  https://github.com/PouryaFA81/Scrollback
+- Code ported from Dewtype (MIT, same author), whose dictation pipeline follows the design of
+  cjpais/Handy (MIT): https://github.com/PouryaFA81/Dewtype . The MIT notices are kept in
+  THIRD_PARTY_NOTICES.md and in the files that carry ported code.
+
+Third-party libraries keep their own licenses; see THIRD_PARTY_NOTICES.md.

@@ -1,0 +1,144 @@
+# Progress
+
+The agent works on the **first `- [ ]` line**, one task per session, then stops.
+Mark done as `- [x] NNN ... — YYYY-MM-DD — <verification level>`.
+Owner-gated tasks waiting for the owner are marked `- [~]` with a reason (AGENTS.md 1a).
+
+## Blocked
+
+_Nothing blocked._
+
+## Phase 0: Foundation
+
+- [ ] 001 [Gradle project skeleton](001-gradle-skeleton.md)
+- [ ] 002 [`:core:common` module (pure Kotlin)](002-core-common.md)
+- [ ] 003 [`:core:design` module with Ng tokens and theme](003-core-design-tokens.md)
+- [ ] 004 [Port glass components](004-glass-components.md)
+- [ ] 005 [Port chrome components and swipe tabs](005-chrome-components.md)
+- [ ] 006 [`:launcher` app shell](006-launcher-app-shell.md)
+- [ ] 007 [Privacy guard and build script](007-scripts-guard-build.md)
+- [ ] 008 [GitHub Actions CI](008-ci-workflow.md)
+- [ ] 009 [Type scale, haptics and press feedback](009-design-additions.md)
+- [ ] 010 [Design gallery screen (debug only)](010-design-gallery.md)
+
+## Phase 1: Launcher MVP
+
+- [ ] 011 [`:launcher-core` models, ordering and search ranking](011-launcher-core-module.md)
+- [ ] 012 [HOME role and wallpaper window](012-home-role-window.md)
+- [ ] 013 [App repository with profiles and live updates](013-app-repository.md)
+- [ ] 014 [Home layout: clock, date and dock frame](014-home-layout.md)
+- [ ] 015 [Launcher settings model and DataStore](015-settings-store.md)
+- [ ] 016 [App drawer sheet](016-app-drawer.md)
+- [ ] 017 [Search in the drawer](017-drawer-search.md)
+- [ ] 018 [Letter scrubber with haptics](018-letter-scrubber.md)
+- [ ] 019 [Long-press app menu](019-app-long-press-menu.md)
+- [ ] 020 [Dock with default apps](020-dock.md)
+- [ ] 021 [Hidden apps screen and rename dialog](021-hidden-rename.md)
+- [ ] 022 [Home gestures](022-home-gestures.md)
+- [ ] 023 [Set-as-default onboarding card](023-default-home-onboarding.md)
+- [ ] 024 [Launcher settings screen](024-launcher-settings.md)
+- [ ] 025 [Blur behind the drawer](025-wallpaper-blur.md)
+- [ ] 026 [Home pages with page dots](026-home-pager.md)
+- [ ] 027 [App widgets on the widgets page](027-widgets-host.md)
+- [ ] 028 [Glance cards on home](028-home-glance.md)
+- [ ] 029 [Backup and restore launcher settings](029-settings-backup.md)
+- [ ] 030 [About and open-source licences](030-about-licenses.md)
+- [ ] 031 [Launcher MVP device checklist](031-mvp-device-checklist.md)
+
+## Phase 2: Shared libraries from Scrollback
+
+- [ ] 032 [`:core:contracts` suite IDs, deep links and catalog model](032-core-contracts.md)
+- [ ] 033 [`:core:crash` local crash log](033-core-crash.md)
+- [ ] 034 [`:core:servers` part 1: accounts, credentials, HTTP](034-servers-http.md)
+- [ ] 035 [`:core:servers` part 2: WebDAV and Nextcloud](035-servers-webdav.md)
+- [ ] 036 [`:core:servers` part 3: Subsonic and Jellyfin](036-servers-media-apis.md)
+- [ ] 037 [`:core:servers` part 4: SFTP, SMB and remote storage](037-servers-remote-fs.md)
+- [ ] 038 [`:core:servers` part 5: servers screens](038-servers-ui.md)
+- [ ] 039 [`:core:media` part 1: Room database and prefs](039-media-db.md)
+- [ ] 040 [`:core:media` part 2: MediaSource and library repository](040-media-sources.md)
+- [ ] 041 [`:core:media` part 3: ordering, duplicates, tags, PIN](041-media-core-utils.md)
+- [ ] 042 [`:core:files` file backends](042-core-files.md)
+- [ ] 043 [`:core:playback` music service and mini player](043-core-playback.md)
+- [ ] 044 [`:core:update` releases, verification and installer](044-core-update.md)
+
+## Phase 3: Standalone suite apps
+
+- [ ] 045 [Notes app scaffold](045-app-notes-scaffold.md)
+- [ ] 046 [Notes app: port the Markdown notes editor](046-app-notes-feature.md)
+- [ ] 047 [Office app: scaffold and parsers](047-app-office.md)
+- [ ] 048 [Office app: viewer screens](048-app-office-screens.md)
+- [ ] 049 [Gallery app: scaffold and pictures grid](049-app-gallery.md)
+- [ ] 050 [Feed app: scaffold and feed](050-app-feed.md)
+- [ ] 051 [Feed app: Library (likes, playlists, history, search)](051-app-feed-library.md)
+- [ ] 052 [Feed app: PIN lock, hidden items, duplicates](052-app-feed-privacy.md)
+- [ ] 053 [Music app: scaffold and library screens](053-app-music.md)
+- [ ] 054 [Music app: Subsonic and Jellyfin servers](054-app-music-servers.md)
+- [ ] 055 [Player app: scaffold and libVLC player](055-app-player.md)
+- [ ] 056 [Player app: Watch (Jellyfin movies and shows)](056-app-player-watch.md)
+- [ ] 057 [Files app: scaffold and file manager](057-app-files.md)
+- [ ] 058 [Files app: archives, network storage, Convert](058-app-files-tools.md)
+- [ ] 059 [Nearby app: LocalSend-compatible sharing](059-app-nearby.md)
+- [ ] 060 [Deep links and intent audit for all apps](060-suite-deeplinks-audit.md)
+- [ ] 061 [Suite apps device checklist](061-suite-device-checklist.md)
+
+## Phase 4: Launcher integration and optional packages
+
+- [ ] 062 [Default app resolver prefers suite apps](062-default-app-resolver.md)
+- [ ] 063 [Suite apps in dock defaults and drawer](063-drawer-suite-section.md)
+- [ ] 064 [Suite build and catalog generation](064-suite-release-script.md)
+- [ ] 065 [Settings → Apps: suite catalog screen](065-installer-ui.md)
+- [ ] 066 [Download, verify and install suite apps](066-installer-flow.md)
+- [ ] 067 [First-run onboarding: choose your apps](067-onboarding-choose-apps.md)
+- [ ] 068 [Update check for installed suite apps](068-suite-updates.md)
+- [ ] 069 [Shared accounts provider (launcher side)](069-shared-accounts-provider.md)
+- [ ] 070 [Shared accounts in suite apps](070-shared-accounts-client.md)
+
+## Phase 5: Nagisumi Voice (on-device dictation)
+
+- [ ] 071 [`:voice:core` text pipeline from Dewtype](071-voice-core.md)
+- [ ] 072 [`:voice:audio` recorder and VAD from Dewtype](072-voice-audio.md)
+- [ ] 073 [`:voice:asr` engine interface and server engine](073-voice-asr-api.md)
+- [ ] 074 [`:voice:models` download manager](074-voice-models.md)
+- [ ] 075 [On-device engine with sherpa-onnx (Moonshine)](075-voice-sherpa-engine.md)
+- [ ] 076 [Zipformer streaming and Whisper configs](076-voice-more-engines.md)
+- [ ] 077 [ASR benchmark screen (debug only)](077-voice-benchmark.md)
+- [ ] 078 [Voice IME service skeleton](078-voice-ime-skeleton.md)
+- [ ] 079 [Live dictation into the text field](079-voice-ime-dictation.md)
+- [ ] 080 [Voice settings and onboarding](080-voice-settings.md)
+- [ ] 081 [Mic in launcher search](081-voice-launcher-search.md)
+- [ ] 082 [Optional server engine (Dewtype profile)](082-voice-server-fallback.md)
+- [ ] 083 [Record ASR results and choose the default model](083-voice-bench-results.md) (owner-gated)
+
+## Phase 6: Speak & Rewrite (Telegram-inspired)
+
+- [ ] 084 [`:voice:rewrite` interface and rule-based engine](084-rewrite-api.md)
+- [ ] 085 [On-device LLM engine (ONNX Runtime GenAI)](085-rewrite-llm-engine.md)
+- [ ] 086 [Rewrite benchmark screen (debug only)](086-rewrite-benchmark.md)
+- [ ] 087 [Rewrite chips in the voice panel](087-ime-rewrite-chips.md)
+- [ ] 088 [Rewrite selected text by voice (command mode)](088-ime-command-mode.md)
+- [ ] 089 [Custom rewrite styles](089-custom-styles.md)
+- [ ] 090 [Record rewrite results and decide the runtime](090-rewrite-results.md) (owner-gated)
+
+## Phase 7: Icons, wallpapers and theming
+
+- [ ] 091 [Icon pack support: discovery and appfilter parser](091-icon-pack-parser.md)
+- [ ] 092 [Apply icon packs and themed icons](092-icon-pack-apply.md)
+- [ ] 093 [Asset import script](093-import-assets-script.md)
+- [ ] 094 [Nagisumi icon pack app](094-pack-icons-module.md)
+- [ ] 095 [Final app icons for launcher and suite](095-suite-app-icons.md) (owner-gated)
+- [ ] 096 [Wallpaper picker in the launcher](096-wallpaper-picker.md)
+- [ ] 097 [Nagisumi wallpaper pack app](097-pack-wallpapers-module.md)
+
+## Phase 8: Release and polish
+
+- [ ] 098 [Release signing for all modules](098-release-signing.md)
+- [ ] 099 [Accessibility and reduced motion pass](099-accessibility-pass.md)
+- [ ] 100 [Performance pass](100-performance-pass.md)
+- [ ] 101 [README screenshots and user guide](101-docs-guide.md)
+- [ ] 102 [v0.1.0 release checklist](102-release-checklist.md)
+
+## Phase 9: Path to a custom ROM (research and scaffolding)
+
+- [ ] 103 [ROM research document](103-rom-research.md)
+- [ ] 104 [`rom/vendor/nagisumi` product skeleton](104-rom-vendor-skeleton.md)
+- [ ] 105 [System-only features plan](105-rom-system-features.md)

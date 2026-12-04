@@ -1,0 +1,39 @@
+# Task 092: Apply icon packs and themed icons
+
+**Phase:** Phase 7: Icons, wallpapers and theming  
+**Depends on:** [091](091-icon-pack-parser.md)  
+**Size:** small (one session, one commit)
+
+## Goal
+
+Choose an icon pack or monochrome themed icons in Settings → Look.
+
+## Read first
+
+- `AGENTS.md` (rules) and `tasks/PROGRESS.md`
+
+## Steps
+
+1. Settings → Look: Icon style = System / Themed (monochrome layer, white on `#151517`) / <installed packs>. `IconLoader` applies the choice (pack icon → fallback iconback+mask+scale → system icon). Cache invalidated on change.
+2. Tick this task in `tasks/PROGRESS.md`, commit as `task 092: <summary>`, push, report, stop.
+
+## Acceptance criteria
+
+- [ ] Builds.
+- [ ] Every new Kotlin/KTS file has the SPDX header; no secrets or personal details committed.
+
+## Verify
+
+Run these and make sure they pass before committing:
+
+```bash
+./gradlew --console=plain :launcher:assembleDebug
+scripts/check-private.sh
+```
+
+## Do not touch
+
+- ../Scrollback, ../Dewtype and Nagisumi v1 (read-only references)
+- Other tasks' scope: do not start the next task
+- docs/OPEN_QUESTIONS.md defaults (add questions, never change defaults)
+- LICENSE, NOTICE (unless this task says so)

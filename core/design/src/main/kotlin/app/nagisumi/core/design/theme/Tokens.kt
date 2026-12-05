@@ -20,6 +20,8 @@ import androidx.compose.ui.unit.dp
  */
 object NgColors {
     val Background = Color(0xFF000000)          // true black, OLED
+    val HomeScrimTop = Color(0x00000000)        // wallpaper remains clear at the top
+    val HomeScrimBottom = Color(0x99000000)     // readability over the dock
     val Surface = Color(0xFF0B0B0C)             // barely lifted cards
     val SurfaceHigh = Color(0xFF151517)
     val TextPrimary = Color(0xFFF2F2F2)

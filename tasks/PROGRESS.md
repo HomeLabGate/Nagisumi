@@ -6,9 +6,7 @@ Owner-gated tasks waiting for the owner are marked `- [~]` with a reason (AGENTS
 
 ## Blocked
 
-- Task 008 (2026-12-05): YAML validation, Gradle build/tests/lint, and the privacy guard passed.
-  Local commit `5bfad77` could not be pushed: GitHub rejected the OAuth credential because it
-  lacks the `workflow` scope required to update `.github/workflows/android.yml`.
+_Nothing blocked._
 
 ## Phase 0: Foundation
 

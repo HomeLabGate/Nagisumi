@@ -23,7 +23,7 @@ _Nothing blocked._
 
 ## Phase 1: Launcher MVP
 
-- [ ] 011 [`:launcher-core` models, ordering and search ranking](011-launcher-core-module.md)
+- [x] 011 [`:launcher-core` models, ordering and search ranking](011-launcher-core-module.md) — 2026-12-06 — unit tests
 - [ ] 012 [HOME role and wallpaper window](012-home-role-window.md)
 - [ ] 013 [App repository with profiles and live updates](013-app-repository.md)
 - [ ] 014 [Home layout: clock, date and dock frame](014-home-layout.md)

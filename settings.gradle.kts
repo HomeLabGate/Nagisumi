@@ -19,3 +19,4 @@ rootProject.name = "Nagisumi"
 include(":core:common")
 include(":core:design")
 include(":launcher")
+include(":launcher-core")

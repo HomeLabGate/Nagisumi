@@ -37,6 +37,19 @@ One UI large titles, springy Telegram-style motion and haptics, calm X/Grok-styl
 - On device first for AI. Models are downloaded on demand, never bundled into the launcher APK.
 - GPL-3.0-or-later, same as Scrollback. Dewtype code (MIT) is reused with attribution.
 
+## Build
+
+```bash
+scripts/build-apk.sh --no-release  # Build the launcher debug APKs into dist/
+scripts/build-apk.sh --install     # Also install the universal debug APK with adb
+scripts/check-private.sh           # Check tracked files for private details and keys
+```
+
+The build script defaults to `launcher`, also builds release APKs when
+`keystore/keystore.properties` exists, and includes the module, version, ABI and build type in
+each output name. Additional local secret patterns can be kept in the gitignored
+`.private-patterns` file.
+
 ## Documents
 
 | File | What it covers |

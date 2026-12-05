@@ -6,10 +6,7 @@ Owner-gated tasks waiting for the owner are marked `- [~]` with a reason (AGENTS
 
 ## Blocked
 
-- Task 007 (2026-12-05): `scripts/build-apk.sh --no-release` passed and copied all three
-  debug APKs. The privacy guard never ran: four Bash attempts were stopped by the auto-mode
-  classifier error `claude-sonnet-5 is temporarily unavailable (timed out)`. Clean-repository
-  and fake-key checks remain unverified.
+_Nothing blocked._
 
 ## Phase 0: Foundation
 
@@ -19,7 +16,7 @@ Owner-gated tasks waiting for the owner are marked `- [~]` with a reason (AGENTS
 - [x] 004 [Port glass components](004-glass-components.md) — 2026-12-05 — unit tests
 - [x] 005 [Port chrome components and swipe tabs](005-chrome-components.md) — 2026-12-05 — unit tests
 - [x] 006 [`:launcher` app shell](006-launcher-app-shell.md) — 2026-12-05 — build only
-- [ ] 007 [Privacy guard and build script](007-scripts-guard-build.md)
+- [x] 007 [Privacy guard and build script](007-scripts-guard-build.md) — 2026-12-05 — build + manual guard check
 - [ ] 008 [GitHub Actions CI](008-ci-workflow.md)
 - [ ] 009 [Type scale, haptics and press feedback](009-design-additions.md)
 - [ ] 010 [Design gallery screen (debug only)](010-design-gallery.md)

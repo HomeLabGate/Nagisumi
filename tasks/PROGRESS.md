@@ -19,7 +19,7 @@ _Nothing blocked._
 - [x] 007 [Privacy guard and build script](007-scripts-guard-build.md) — 2026-12-05 — build + manual guard check
 - [x] 008 [GitHub Actions CI](008-ci-workflow.md) — 2026-12-05 — unit tests
 - [x] 009 [Type scale, haptics and press feedback](009-design-additions.md) — 2026-12-05 — unit tests
-- [ ] 010 [Design gallery screen (debug only)](010-design-gallery.md)
+- [x] 010 [Design gallery screen (debug only)](010-design-gallery.md) — 2026-12-05 — build only
 
 ## Phase 1: Launcher MVP
 

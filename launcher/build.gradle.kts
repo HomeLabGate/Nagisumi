@@ -55,4 +55,7 @@ dependencies {
     implementation(libs.compose.foundation)
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.lifecycle.viewmodel.compose)
+    debugImplementation(libs.compose.icons.extended)
+    debugImplementation(libs.compose.material3)
+    debugImplementation(libs.haze)
 }

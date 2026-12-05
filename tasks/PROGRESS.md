@@ -14,7 +14,7 @@ _Nothing blocked._
 - [x] 002 [`:core:common` module (pure Kotlin)](002-core-common.md) — 2026-12-04 — unit tests
 - [x] 003 [`:core:design` module with Ng tokens and theme](003-core-design-tokens.md) — 2026-12-05 — unit tests
 - [x] 004 [Port glass components](004-glass-components.md) — 2026-12-05 — unit tests
-- [ ] 005 [Port chrome components and swipe tabs](005-chrome-components.md)
+- [x] 005 [Port chrome components and swipe tabs](005-chrome-components.md) — 2026-12-05 — unit tests
 - [ ] 006 [`:launcher` app shell](006-launcher-app-shell.md)
 - [ ] 007 [Privacy guard and build script](007-scripts-guard-build.md)
 - [ ] 008 [GitHub Actions CI](008-ci-workflow.md)

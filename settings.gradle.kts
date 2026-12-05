@@ -17,3 +17,4 @@ dependencyResolutionManagement {
 rootProject.name = "Nagisumi"
 // modules are added by later tasks
 include(":core:common")
+include(":core:design")

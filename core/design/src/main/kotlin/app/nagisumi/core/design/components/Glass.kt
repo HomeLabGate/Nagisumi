@@ -2,7 +2,6 @@
 // Copyright (C) 2026 Pourya FA
 package app.nagisumi.core.design.components
 
-import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -24,7 +23,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -38,7 +36,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -117,26 +114,6 @@ fun Modifier.chromeGlass(shape: Shape, elevation: Dp = NgGlass.shadow): Modifier
         .clip(shape)
         .background(NgColors.ChromeSurface)
         .border(NgGlass.border, glassBorder, shape)
-
-/** Haptic helpers (Telegram-like crisp ticks). */
-@Stable
-class Haptics(private val view: android.view.View) {
-    fun tick() = view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-
-    fun confirm() = view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
-
-    fun reject() = view.performHapticFeedback(HapticFeedbackConstants.REJECT)
-
-    fun press() = view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-
-    fun longPress() = view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-}
-
-@Composable
-fun rememberHaptics(): Haptics {
-    val view = LocalView.current
-    return remember(view) { Haptics(view) }
-}
 
 /** Spring scale-down while pressed. */
 @Composable

@@ -15,13 +15,8 @@ import androidx.compose.ui.unit.sp
 private val Sans = FontFamily.SansSerif
 
 private val NgTypography = Typography(
-    displaySmall = TextStyle(
-        fontFamily = Sans,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 34.sp,
-        lineHeight = 40.sp,
-        letterSpacing = (-0.02).em,
-    ),
+    displayLarge = NgType.clockLarge,
+    displaySmall = NgType.largeTitle,
     headlineMedium = TextStyle(
         fontFamily = Sans,
         fontWeight = FontWeight.SemiBold,
@@ -29,12 +24,7 @@ private val NgTypography = Typography(
         lineHeight = 34.sp,
         letterSpacing = (-0.015).em,
     ),
-    headlineSmall = TextStyle(
-        fontFamily = Sans,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 22.sp,
-        lineHeight = 28.sp,
-    ),
+    headlineSmall = NgType.title,
     titleLarge = TextStyle(
         fontFamily = Sans,
         fontWeight = FontWeight.SemiBold,
@@ -53,36 +43,21 @@ private val NgTypography = Typography(
         fontSize = 14.sp,
         lineHeight = 20.sp,
     ),
-    bodyLarge = TextStyle(
-        fontFamily = Sans,
-        fontWeight = FontWeight.Normal,
-        fontSize = 16.sp,
-        lineHeight = 24.sp,
-    ),
+    bodyLarge = NgType.body,
     bodyMedium = TextStyle(
         fontFamily = Sans,
         fontWeight = FontWeight.Normal,
         fontSize = 14.sp,
         lineHeight = 20.sp,
     ),
-    bodySmall = TextStyle(
-        fontFamily = Sans,
-        fontWeight = FontWeight.Normal,
-        fontSize = 12.sp,
-        lineHeight = 16.sp,
-    ),
+    bodySmall = NgType.caption,
     labelLarge = TextStyle(
         fontFamily = Sans,
         fontWeight = FontWeight.Medium,
         fontSize = 14.sp,
         lineHeight = 20.sp,
     ),
-    labelMedium = TextStyle(
-        fontFamily = Sans,
-        fontWeight = FontWeight.Medium,
-        fontSize = 12.sp,
-        lineHeight = 16.sp,
-    ),
+    labelMedium = NgType.label,
     labelSmall = TextStyle(
         fontFamily = Sans,
         fontWeight = FontWeight.Medium,

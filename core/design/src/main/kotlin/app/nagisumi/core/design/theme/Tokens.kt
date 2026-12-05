@@ -2,6 +2,8 @@
 // Copyright (C) 2026 Pourya FA
 package app.nagisumi.core.design.theme
 
+import android.content.Context
+import android.provider.Settings
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -83,4 +85,11 @@ object NgMotion {
         dampingRatio = Spring.DampingRatioNoBouncy,
         stiffness = Spring.StiffnessMediumLow,
     )
+
+    /** True when Android's "Remove animations" setting disables animator durations. */
+    fun reduced(context: Context): Boolean = Settings.Global.getFloat(
+        context.contentResolver,
+        Settings.Global.ANIMATOR_DURATION_SCALE,
+        1f,
+    ) == 0f
 }

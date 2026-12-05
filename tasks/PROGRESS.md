@@ -17,7 +17,7 @@ _Nothing blocked._
 - [x] 005 [Port chrome components and swipe tabs](005-chrome-components.md) — 2026-12-05 — unit tests
 - [x] 006 [`:launcher` app shell](006-launcher-app-shell.md) — 2026-12-05 — build only
 - [x] 007 [Privacy guard and build script](007-scripts-guard-build.md) — 2026-12-05 — build + manual guard check
-- [ ] 008 [GitHub Actions CI](008-ci-workflow.md)
+- [x] 008 [GitHub Actions CI](008-ci-workflow.md) — 2026-12-05 — unit tests
 - [ ] 009 [Type scale, haptics and press feedback](009-design-additions.md)
 - [ ] 010 [Design gallery screen (debug only)](010-design-gallery.md)
 

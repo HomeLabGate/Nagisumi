@@ -6,7 +6,10 @@ Owner-gated tasks waiting for the owner are marked `- [~]` with a reason (AGENTS
 
 ## Blocked
 
-_Nothing blocked._
+- Task 007 (2026-12-05): `scripts/build-apk.sh --no-release` passed and copied all three
+  debug APKs. The privacy guard never ran: four Bash attempts were stopped by the auto-mode
+  classifier error `claude-sonnet-5 is temporarily unavailable (timed out)`. Clean-repository
+  and fake-key checks remain unverified.
 
 ## Phase 0: Foundation
 

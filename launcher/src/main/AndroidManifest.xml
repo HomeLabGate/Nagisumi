@@ -7,8 +7,15 @@
     <!-- Lets the swipe-down gesture open the notification shade. -->
     <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
 
+    <!-- The intent-only visibility form could not be phone-checked separately in this session. -->
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+
     <!-- Package visibility for DefaultAppResolver's intent lookups (Android 11+). -->
     <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
         <intent><action android:name="android.intent.action.DIAL" /></intent>
         <intent>
             <action android:name="android.intent.action.SENDTO" />

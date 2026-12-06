@@ -54,7 +54,7 @@ _Nothing blocked._
 Phase 1 fixes first (found by the owner's A54 phone checks; tasks 031a-031e, not a phase of their own):
 
 - [x] 031a [FIX crash: drawer settle throws IllegalArgumentException](031a-fix-drawer-crash.md) — 2026-12-06 — unit tests
-- [ ] 031b [FIX the drawer showing only 32 of about 201 apps](031b-fix-app-visibility.md)
+- [x] 031b [FIX the drawer showing only 32 of about 201 apps](031b-fix-app-visibility.md) — 2026-12-06 — build only
 - [ ] 031c [FIX next-alarm card tap: Permission Denial](031c-fix-alarm-card-tap.md)
 - [ ] 031d [FIX search results: long-press opens the app menu](031d-fix-search-result-long-press.md)
 - [ ] 031e [Drawer search must not open the keyboard by default](031e-drawer-search-no-autofocus.md)

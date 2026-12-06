@@ -61,7 +61,7 @@ Phase 1 fixes first (found by the owner's A54 phone checks; tasks 031a-031e, not
 
 - [x] 032 [`:core:contracts` suite IDs, deep links and catalog model](032-core-contracts.md) — 2026-12-06 — unit tests
 - [x] 033 [`:core:crash` local crash log](033-core-crash.md) — 2026-12-06 — unit tests
-- [ ] 034 [`:core:servers` part 1: accounts, credentials, HTTP](034-servers-http.md)
+- [x] 034 [`:core:servers` part 1: accounts, credentials, HTTP](034-servers-http.md) — 2026-12-06 — unit tests
 - [ ] 035 [`:core:servers` part 2: WebDAV and Nextcloud](035-servers-webdav.md)
 - [ ] 036 [`:core:servers` part 3: Subsonic and Jellyfin](036-servers-media-apis.md)
 - [ ] 037 [`:core:servers` part 4: SFTP, SMB and remote storage](037-servers-remote-fs.md)

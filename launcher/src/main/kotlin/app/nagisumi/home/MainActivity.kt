@@ -9,12 +9,17 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nagisumi.core.design.components.LargeTitle
 import app.nagisumi.core.design.theme.NagisumiTheme
 import app.nagisumi.core.design.theme.NgColors
@@ -33,14 +38,16 @@ class MainActivity : ComponentActivity() {
         )
         setContent {
             NagisumiTheme {
-                HomePlaceholder()
+                val apps by (application as NagisumiApp).container.appRepository.apps
+                    .collectAsStateWithLifecycle()
+                HomePlaceholder(appCount = apps.size)
             }
         }
     }
 }
 
 @Composable
-private fun HomePlaceholder() {
+private fun HomePlaceholder(appCount: Int) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -51,6 +58,13 @@ private fun HomePlaceholder() {
             ),
         contentAlignment = Alignment.Center,
     ) {
-        LargeTitle(title = stringResource(R.string.app_name))
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            LargeTitle(title = stringResource(R.string.app_name))
+            // Temporary debug readout for the owner check; removed when the drawer lands.
+            BasicText(
+                text = stringResource(R.string.debug_app_count, appCount),
+                style = TextStyle(color = NgColors.TextSecondary),
+            )
+        }
     }
 }

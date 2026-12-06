@@ -1,0 +1,91 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Pourya FA
+package app.nagisumi.home.data
+
+import android.content.Context
+import android.content.pm.LauncherActivityInfo
+import android.content.pm.LauncherApps
+import android.os.Handler
+import android.os.Looper
+import android.os.UserHandle
+import android.os.UserManager
+import app.nagisumi.launcher.core.AppEntry
+import app.nagisumi.launcher.core.AppKey
+import app.nagisumi.launcher.core.AppOrdering
+import java.util.Locale
+import java.util.concurrent.Executors
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/** Launchable apps from every user profile, kept current by [LauncherApps.Callback]. */
+class AppRepository(context: Context) {
+    private val appContext = context.applicationContext
+    private val launcherApps = appContext.getSystemService(LauncherApps::class.java)
+    private val userManager = appContext.getSystemService(UserManager::class.java)
+
+    // One thread keeps refreshes ordered; PackageManager queries must stay off the main thread.
+    private val worker = Executors.newSingleThreadExecutor()
+    private val activities = MutableStateFlow<Map<AppKey, LauncherActivityInfo>>(emptyMap())
+    private val _apps = MutableStateFlow<List<AppEntry>>(emptyList())
+    val apps: StateFlow<List<AppEntry>> = _apps.asStateFlow()
+
+    private val callback = object : LauncherApps.Callback() {
+        override fun onPackageRemoved(packageName: String, user: UserHandle) = refresh()
+        override fun onPackageAdded(packageName: String, user: UserHandle) = refresh()
+        override fun onPackageChanged(packageName: String, user: UserHandle) = refresh()
+        override fun onPackagesAvailable(
+            packageNames: Array<out String>,
+            user: UserHandle,
+            replacing: Boolean,
+        ) = refresh()
+        override fun onPackagesUnavailable(
+            packageNames: Array<out String>,
+            user: UserHandle,
+            replacing: Boolean,
+        ) = refresh()
+    }
+
+    init {
+        launcherApps.registerCallback(callback, Handler(Looper.getMainLooper()))
+        refresh()
+    }
+
+    /** Resolves the live activity so icons and launches use the system's own object. */
+    fun activityInfo(key: AppKey): LauncherActivityInfo? = activities.value[key]
+
+    fun refresh() {
+        worker.execute { load() }
+    }
+
+    fun close() {
+        launcherApps.unregisterCallback(callback)
+        worker.shutdown()
+    }
+
+    private fun load() {
+        val me = android.os.Process.myUserHandle()
+        val found = LinkedHashMap<AppKey, LauncherActivityInfo>()
+        val entries = ArrayList<AppEntry>()
+        for (user in userManager.userProfiles) {
+            val userId = userManager.getSerialNumberForUser(user)
+            for (info in launcherApps.getActivityList(null, user)) {
+                val component = info.componentName
+                val key = runCatching {
+                    AppKey(component.packageName, component.className, userId)
+                }.getOrNull() ?: continue
+                found[key] = info
+                entries += AppEntry(
+                    key = key,
+                    label = info.label.toString(),
+                    packageName = key.packageName,
+                    activityName = key.activityName,
+                    userId = userId,
+                    isWorkProfile = user != me,
+                )
+            }
+        }
+        activities.value = found
+        _apps.value = AppOrdering.sort(entries, Locale.getDefault())
+    }
+}

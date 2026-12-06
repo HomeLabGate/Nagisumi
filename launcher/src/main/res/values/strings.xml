@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Nagisumi</string>
+    <string name="debug_app_count">%1$d apps</string>
 </resources>

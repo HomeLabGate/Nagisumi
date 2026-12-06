@@ -6,6 +6,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -15,10 +17,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import app.nagisumi.core.design.components.LicenseText
+import app.nagisumi.core.design.components.OpenSourceLicensesScreen
 import app.nagisumi.home.R
 import app.nagisumi.home.system.HomeRole
 import app.nagisumi.home.ui.home.HomeRoot
@@ -32,6 +37,7 @@ import kotlinx.coroutines.launch
 object Routes {
     const val HOME = "home"
     const val SETTINGS = "settings"
+    const val LICENCES = "settings/licences"
     const val HIDDEN = "settings/hidden"
 }
 
@@ -109,6 +115,35 @@ fun AppNav(viewModel: HomeViewModel, onClockClick: () -> Unit) {
                     exportPicker.launch(context.getString(R.string.settings_backup_file))
                 },
                 onRestore = { restorePicker.launch(arrayOf("application/json", "text/*")) },
+                onOpenSource = {
+                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(REPO_URL))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    runCatching { context.startActivity(intent) }
+                },
+                onOpenLicences = { nav.navigate(Routes.LICENCES) },
+                onBack = { nav.popBackStack() },
+            )
+        }
+        composable(Routes.LICENCES) {
+            val context = LocalContext.current
+            val texts = remember {
+                listOf(
+                    LicenseText(
+                        title = context.getString(R.string.licences_gpl_title),
+                        summary = context.getString(R.string.licences_gpl_summary),
+                        text = readAsset(context, "licenses/GPL-3.0.txt"),
+                    ),
+                    LicenseText(
+                        title = context.getString(R.string.licences_third_party_title),
+                        summary = context.getString(R.string.licences_third_party_summary),
+                        text = readAsset(context, "licenses/third-party.md"),
+                    ),
+                )
+            }
+            OpenSourceLicensesScreen(
+                title = stringResource(R.string.licences_title),
+                intro = stringResource(R.string.licences_intro),
+                texts = texts,
                 onBack = { nav.popBackStack() },
             )
         }
@@ -123,6 +158,12 @@ fun AppNav(viewModel: HomeViewModel, onClockClick: () -> Unit) {
         }
     }
 }
+
+private const val REPO_URL = "https://github.com/PouryaFA81/Nagisumi-v2"
+
+private fun readAsset(context: Context, path: String): String =
+    runCatching { context.assets.open(path).bufferedReader().use { it.readText() } }
+        .getOrDefault("")
 
 private fun versionName(context: Context): String = runCatching {
     context.packageManager.getPackageInfo(context.packageName, 0).versionName

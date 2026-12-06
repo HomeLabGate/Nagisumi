@@ -32,6 +32,8 @@ fun SettingsScreen(
     onOpenHiddenApps: () -> Unit,
     onExport: () -> Unit,
     onRestore: () -> Unit,
+    onOpenSource: () -> Unit,
+    onOpenLicences: () -> Unit,
     onBack: () -> Unit,
 ) {
     val listState = rememberLazyListState()
@@ -149,9 +151,15 @@ fun SettingsScreen(
                     )
                     RowDivider()
                     SettingsRow(
+                        title = stringResource(R.string.settings_based_on),
+                        subtitle = stringResource(R.string.settings_source),
+                        onClick = onOpenSource,
+                    )
+                    RowDivider()
+                    SettingsRow(
                         title = stringResource(R.string.settings_licences),
-                        subtitle = stringResource(R.string.settings_licences_soon),
-                        enabled = false,
+                        subtitle = stringResource(R.string.settings_licences_summary),
+                        onClick = onOpenLicences,
                     )
                 }
             }

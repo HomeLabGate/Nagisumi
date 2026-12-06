@@ -67,7 +67,7 @@ Phase 1 fixes first (found by the owner's A54 phone checks; tasks 031a-031e, not
 - [x] 037 [`:core:servers` part 4: SFTP, SMB and remote storage](037-servers-remote-fs.md) — 2026-12-06 — unit tests
 - [x] 038 [`:core:servers` part 5: servers screens](038-servers-ui.md) — 2026-12-06 — build only
 - [x] 039 [`:core:media` part 1: Room database and prefs](039-media-db.md) — 2026-12-06 — unit tests
-- [ ] 040 [`:core:media` part 2: MediaSource and library repository](040-media-sources.md)
+- [x] 040 [`:core:media` part 2: MediaSource and library repository](040-media-sources.md) — 2026-12-07 — unit tests
 - [ ] 041 [`:core:media` part 3: ordering, duplicates, tags, PIN](041-media-core-utils.md)
 - [ ] 042 [`:core:files` file backends](042-core-files.md)
 - [ ] 043 [`:core:playback` music service and mini player](043-core-playback.md)

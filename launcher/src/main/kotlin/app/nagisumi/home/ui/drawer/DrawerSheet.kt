@@ -73,12 +73,27 @@ import app.nagisumi.launcher.core.AppEntry
 import app.nagisumi.launcher.core.AppKey
 import kotlinx.coroutines.launch
 
+// With real blur behind the window the sheet can be see-through; without it stay nearly opaque.
+private const val SHEET_ALPHA_BLURRED = 0.6f
+private const val SHEET_ALPHA_SOLID = 0.96f
+
 enum class DrawerValue { Closed, Open }
 
 /** Drag state shared by the home page (swipe up) and the sheet itself. */
 @OptIn(ExperimentalFoundationApi::class)
 class DrawerState(initial: DrawerValue) {
     internal val draggable = AnchoredDraggableState(initialValue = initial)
+
+    /** 0 = closed, 1 = fully open; follows the drag and the settle animation. */
+    val fraction: Float
+        get() {
+            val offset = draggable.offset
+            val closed = draggable.anchors.positionOf(DrawerValue.Closed)
+            if (offset.isNaN() || closed.isNaN() || closed <= 0f) {
+                return if (isOpen) 1f else 0f
+            }
+            return (1f - offset / closed).coerceIn(0f, 1f)
+        }
 
     val isOpen: Boolean get() = draggable.settledValue == DrawerValue.Open
     val isClosed: Boolean get() = draggable.settledValue == DrawerValue.Closed
@@ -161,6 +176,7 @@ fun DrawerSheet(
     onLongPress: (AppEntry, Rect) -> Unit,
     onOpenSettings: () -> Unit,
     onWebSearch: (String) -> Unit,
+    translucent: Boolean,
     modifier: Modifier = Modifier,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
@@ -198,7 +214,12 @@ fun DrawerSheet(
                 // Anchors arrive after first measure; park the sheet off-screen until then.
                 IntOffset(0, if (y.isNaN()) Int.MAX_VALUE / 2 else y.toInt())
             }
-            .background(NgColors.Surface.copy(alpha = 0.96f), NgRadius.Sheet)
+            .background(
+                NgColors.Surface.copy(
+                    alpha = if (translucent) SHEET_ALPHA_BLURRED else SHEET_ALPHA_SOLID,
+                ),
+                NgRadius.Sheet,
+            )
             .windowInsetsPadding(WindowInsets.safeDrawing),
     ) {
         Row(

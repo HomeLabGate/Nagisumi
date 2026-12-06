@@ -37,7 +37,7 @@ _Nothing blocked._
 - [x] 022 [Home gestures](022-home-gestures.md) — 2026-12-06 — build only
 - [x] 023 [Set-as-default onboarding card](023-default-home-onboarding.md) — 2026-12-06 — build only
 - [x] 024 [Launcher settings screen](024-launcher-settings.md) — 2026-12-06 — unit tests
-- [ ] 025 [Blur behind the drawer](025-wallpaper-blur.md)
+- [x] 025 [Blur behind the drawer](025-wallpaper-blur.md) — 2026-12-06 — build only
 - [ ] 026 [Home pages with page dots](026-home-pager.md)
 - [ ] 027 [App widgets on the widgets page](027-widgets-host.md)
 - [ ] 028 [Glance cards on home](028-home-glance.md)

@@ -19,6 +19,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
@@ -26,6 +29,8 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nagisumi.home.system.HomeRole
 import app.nagisumi.home.system.StatusBar
+import app.nagisumi.home.system.WindowBlurEffect
+import app.nagisumi.home.system.rememberCrossWindowBlurEnabled
 import app.nagisumi.home.ui.common.AppIcon
 import app.nagisumi.home.ui.drawer.DrawerSheet
 import app.nagisumi.home.ui.drawer.drawerDraggable
@@ -38,6 +43,10 @@ import app.nagisumi.home.ui.menu.HomeMenuItem
 import app.nagisumi.home.ui.menu.MenuTarget
 import app.nagisumi.home.ui.menu.RenameDialog
 import kotlinx.coroutines.launch
+
+private const val SCRIM_ALPHA_BLURRED = 0.35f
+private const val SCRIM_ALPHA_SOLID = 0.85f
+private const val HOME_SHRINK = 0.06f
 
 /** Home page plus the drawer, sharing one drag state. */
 @Composable
@@ -98,8 +107,25 @@ fun HomeRoot(
     }
     BackHandler(enabled = !drawer.isClosed) { scope.launch { drawer.close() } }
 
+    val blurEnabled = rememberCrossWindowBlurEnabled()
+    WindowBlurEffect(enabled = blurEnabled) { drawer.fraction }
+
     Box(Modifier.fillMaxSize().drawerDraggable(drawer)) {
+        // Without blur the scrim does the dimming alone, so it gets stronger.
+        val scrimAlpha = if (blurEnabled) SCRIM_ALPHA_BLURRED else SCRIM_ALPHA_SOLID
+        Box(
+            Modifier.fillMaxSize().drawBehind {
+                drawRect(Color.Black, alpha = scrimAlpha * drawer.fraction)
+            },
+        )
         HomeScreen(
+            modifier = Modifier.graphicsLayer {
+                // Home recedes as the drawer rises: shrinks to 94% and fades out.
+                val fraction = drawer.fraction
+                scaleX = 1f - HOME_SHRINK * fraction
+                scaleY = 1f - HOME_SHRINK * fraction
+                alpha = 1f - fraction
+            },
             clock = clock,
             onClockClick = onClockClick,
             dock = settings.dock,
@@ -133,6 +159,7 @@ fun HomeRoot(
             columns = settings.drawerColumns,
             iconLoader = viewModel.iconLoader,
             openKeyboardOnDrawer = settings.openKeyboardOnDrawer,
+            translucent = blurEnabled,
             onLaunch = { key, bounds ->
                 val slot = pickSlot
                 if (slot != null) {

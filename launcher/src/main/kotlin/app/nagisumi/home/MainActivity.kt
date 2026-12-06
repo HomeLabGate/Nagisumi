@@ -2,29 +2,28 @@
 // Copyright (C) 2026 Pourya FA
 package app.nagisumi.home
 
+import android.content.Intent
 import android.os.Bundle
+import android.provider.AlarmClock
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.runtime.Composable
+import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.nagisumi.core.design.components.LargeTitle
 import app.nagisumi.core.design.theme.NagisumiTheme
-import app.nagisumi.core.design.theme.NgColors
+import app.nagisumi.home.ui.home.HomeScreen
+import app.nagisumi.home.ui.home.HomeViewModel
 
 class MainActivity : ComponentActivity() {
+    private val viewModel: HomeViewModel by viewModels()
+
+    private fun openAlarms() {
+        // Some ROMs have no alarm app; ignoring keeps the clock tap harmless.
+        runCatching { startActivity(Intent(AlarmClock.ACTION_SHOW_ALARMS)) }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -38,33 +37,9 @@ class MainActivity : ComponentActivity() {
         )
         setContent {
             NagisumiTheme {
-                val apps by (application as NagisumiApp).container.appRepository.apps
-                    .collectAsStateWithLifecycle()
-                HomePlaceholder(appCount = apps.size)
+                val clock by viewModel.clock.collectAsStateWithLifecycle()
+                HomeScreen(clock = clock, onClockClick = ::openAlarms)
             }
-        }
-    }
-}
-
-@Composable
-private fun HomePlaceholder(appCount: Int) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(NgColors.HomeScrimTop, NgColors.HomeScrimBottom),
-                ),
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            LargeTitle(title = stringResource(R.string.app_name))
-            // Temporary debug readout for the owner check; removed when the drawer lands.
-            BasicText(
-                text = stringResource(R.string.debug_app_count, appCount),
-                style = TextStyle(color = NgColors.TextSecondary),
-            )
         }
     }
 }

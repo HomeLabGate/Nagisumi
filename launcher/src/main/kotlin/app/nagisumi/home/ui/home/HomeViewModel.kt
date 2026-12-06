@@ -1,0 +1,65 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Pourya FA
+package app.nagisumi.home.ui.home
+
+import android.app.Application
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.text.format.DateFormat
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+
+/** Already-formatted clock lines, so the screen stays stateless and locale-free. */
+data class ClockState(val time: String, val date: String)
+
+class HomeViewModel(application: Application) : AndroidViewModel(application) {
+    // TIME_TICK fires once a minute and can only be registered dynamically.
+    private val ticks = callbackFlow {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                trySend(Unit)
+            }
+        }
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_TIME_TICK)
+            addAction(Intent.ACTION_TIME_CHANGED)
+            addAction(Intent.ACTION_TIMEZONE_CHANGED)
+        }
+        getApplication<Application>().registerReceiver(receiver, filter)
+        trySend(Unit)
+        awaitClose { getApplication<Application>().unregisterReceiver(receiver) }
+    }
+
+    val clock: StateFlow<ClockState> = ticks
+        .map { format(LocalDateTime.now()) }
+        .stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+            format(LocalDateTime.now()),
+        )
+
+    private fun format(now: LocalDateTime): ClockState {
+        val locale = Locale.getDefault()
+        val is24 = DateFormat.is24HourFormat(getApplication())
+        val timePattern = if (is24) "HH:mm" else "h:mm"
+        return ClockState(
+            time = now.format(DateTimeFormatter.ofPattern(timePattern, locale)),
+            date = now.format(DateTimeFormatter.ofPattern("EEEE, d MMMM", locale)),
+        )
+    }
+
+    private companion object {
+        const val STOP_TIMEOUT_MS = 5_000L
+    }
+}

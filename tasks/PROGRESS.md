@@ -26,7 +26,7 @@ _Nothing blocked._
 - [x] 011 [`:launcher-core` models, ordering and search ranking](011-launcher-core-module.md) — 2026-12-06 — unit tests
 - [x] 012 [HOME role and wallpaper window](012-home-role-window.md) — 2026-12-06 — build only
 - [x] 013 [App repository with profiles and live updates](013-app-repository.md) — 2026-12-06 — build only
-- [ ] 014 [Home layout: clock, date and dock frame](014-home-layout.md)
+- [x] 014 [Home layout: clock, date and dock frame](014-home-layout.md) — 2026-12-06 — build only
 - [ ] 015 [Launcher settings model and DataStore](015-settings-store.md)
 - [ ] 016 [App drawer sheet](016-app-drawer.md)
 - [ ] 017 [Search in the drawer](017-drawer-search.md)

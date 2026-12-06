@@ -10,6 +10,9 @@
     <!-- The intent-only visibility form could not be phone-checked separately in this session. -->
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
 
+    <!-- Samsung's alarm-list activity enforces the platform alarm permission directly. -->
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
+
     <!-- Package visibility for DefaultAppResolver's intent lookups (Android 11+). -->
     <queries>
         <intent>

@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Pourya FA
 package app.nagisumi.home
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Bundle
 import android.provider.AlarmClock
@@ -10,6 +11,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import app.nagisumi.core.common.SafeLog
 import app.nagisumi.core.design.theme.NagisumiTheme
 import app.nagisumi.home.widgets.WidgetController
 import app.nagisumi.home.ui.AppNav
@@ -21,6 +23,23 @@ class MainActivity : ComponentActivity() {
     private fun openAlarms() {
         // Some ROMs have no alarm app; ignoring keeps the clock tap harmless.
         runCatching { startActivity(Intent(AlarmClock.ACTION_SHOW_ALARMS)) }
+    }
+
+    private fun openAlarmCard() {
+        try {
+            startActivity(Intent(AlarmClock.ACTION_SHOW_ALARMS))
+            return
+        } catch (_: SecurityException) {
+            // Some vendor activities reject the explicit alarm intent even with SET_ALARM.
+        } catch (_: ActivityNotFoundException) {
+            // Fall through to the clock package's ordinary launcher activity.
+        }
+
+        val container = (application as NagisumiApp).container
+        val clockKey = container.defaultApps.clock(container.appRepository.apps.value)
+        if (clockKey == null || !container.appRepository.launch(clockKey, null)) {
+            SafeLog.w("AlarmCard") { "Unable to open alarms or the default clock app" }
+        }
     }
 
     override fun onStart() {
@@ -55,7 +74,11 @@ class MainActivity : ComponentActivity() {
         )
         setContent {
             NagisumiTheme {
-                AppNav(viewModel = viewModel, onClockClick = ::openAlarms)
+                AppNav(
+                    viewModel = viewModel,
+                    onClockClick = ::openAlarms,
+                    onAlarmClick = ::openAlarmCard,
+                )
             }
         }
     }

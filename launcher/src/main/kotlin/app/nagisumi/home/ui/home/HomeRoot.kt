@@ -58,6 +58,7 @@ private const val PAGE_COUNT = 2
 fun HomeRoot(
     viewModel: HomeViewModel,
     onClockClick: () -> Unit,
+    onAlarmClick: () -> Unit,
     onOpenHiddenApps: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
@@ -155,7 +156,7 @@ fun HomeRoot(
             onPinchIn = onOpenSettings,
             onLongPressEmpty = { point -> homeMenuAt = point },
             glance = glance,
-            onAlarmClick = onClockClick,
+            onAlarmClick = onAlarmClick,
             onBatteryClick = {
                 val intent = Intent(Intent.ACTION_POWER_USAGE_SUMMARY)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

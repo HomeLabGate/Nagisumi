@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.provider.AlarmClock
 import android.provider.MediaStore
 import app.nagisumi.launcher.core.AppEntry
 import app.nagisumi.launcher.core.AppKey
@@ -19,6 +20,12 @@ class DefaultAppResolver(context: Context) {
         .mapNotNull { pkg -> apps.firstOrNull { it.packageName == pkg && !it.isWorkProfile } }
         .map { it.key }
         .distinct()
+
+    /** The personal-profile launchable activity from the package that handles alarms. */
+    fun clock(apps: List<AppEntry>): AppKey? {
+        val pkg = handlerPackage(Intent(AlarmClock.ACTION_SHOW_ALARMS)) ?: return null
+        return apps.firstOrNull { it.packageName == pkg && !it.isWorkProfile }?.key
+    }
 
     private fun handlerPackage(intent: Intent): String? {
         val info = packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)

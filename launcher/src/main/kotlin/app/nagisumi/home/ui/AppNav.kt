@@ -43,7 +43,11 @@ object Routes {
 
 /** Home is the start destination; every other screen is one back press away. */
 @Composable
-fun AppNav(viewModel: HomeViewModel, onClockClick: () -> Unit) {
+fun AppNav(
+    viewModel: HomeViewModel,
+    onClockClick: () -> Unit,
+    onAlarmClick: () -> Unit,
+) {
     val nav = rememberNavController()
     NavHost(
         navController = nav,
@@ -57,6 +61,7 @@ fun AppNav(viewModel: HomeViewModel, onClockClick: () -> Unit) {
             HomeRoot(
                 viewModel = viewModel,
                 onClockClick = onClockClick,
+                onAlarmClick = onAlarmClick,
                 onOpenHiddenApps = { nav.navigate(Routes.HIDDEN) },
                 onOpenSettings = { nav.navigate(Routes.SETTINGS) },
             )

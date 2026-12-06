@@ -15,3 +15,8 @@ All dependencies must be GPL-3.0 compatible.
 | AndroidX and Jetpack Compose (core, activity, lifecycle, navigation, datastore, compose UI, foundation, material3, icons) | Apache-2.0 | https://developer.android.com/jetpack/androidx | `:core:design`, `:launcher` |
 | Kotlin standard library, kotlinx.coroutines and kotlinx.serialization | Apache-2.0 | https://github.com/JetBrains/kotlin | all modules |
 | Haze (glass blur) | Apache-2.0 | https://github.com/chrisbanes/haze | `:core:design` |
+| AndroidX Media3 data source | Apache-2.0 | https://developer.android.com/media/media3 | `:core:servers` |
+| Coil 3 image loading | Apache-2.0 | https://github.com/coil-kt/coil | `:core:servers` |
+| sshj (SSH/SFTP) | Apache-2.0 | https://github.com/hierynomus/sshj | `:core:servers` |
+| smbj (SMB2/SMB3) | Apache-2.0 | https://github.com/hierynomus/smbj | `:core:servers` |
+| Bouncy Castle (`bcprov-jdk18on`, `bcpkix-jdk18on`) | MIT | https://www.bouncycastle.org | `:core:servers` |

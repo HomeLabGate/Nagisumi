@@ -12,6 +12,7 @@ android {
 
     defaultConfig {
         minSdk = 33
+        consumerProguardFiles("consumer-rules.pro")
     }
 
     compileOptions {
@@ -23,6 +24,12 @@ android {
 dependencies {
     implementation(libs.coroutines.core)
     implementation(libs.okhttp)
+    implementation(libs.sshj)
+    implementation(libs.smbj)
+    implementation(libs.bouncycastle.prov)
+    implementation(libs.bouncycastle.pkix)
+    implementation(libs.media3.datasource)
+    implementation(libs.coil.core)
     testImplementation(libs.junit)
     testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.org.json)

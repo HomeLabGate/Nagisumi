@@ -59,7 +59,7 @@ Phase 1 fixes first (found by the owner's A54 phone checks; tasks 031a-031e, not
 - [x] 031d [FIX search results: long-press opens the app menu](031d-fix-search-result-long-press.md) — 2026-12-06 — unit tests
 - [x] 031e [Drawer search must not open the keyboard by default](031e-drawer-search-no-autofocus.md) — 2026-12-06 — unit tests
 
-- [ ] 032 [`:core:contracts` suite IDs, deep links and catalog model](032-core-contracts.md)
+- [x] 032 [`:core:contracts` suite IDs, deep links and catalog model](032-core-contracts.md) — 2026-12-06 — unit tests
 - [ ] 033 [`:core:crash` local crash log](033-core-crash.md)
 - [ ] 034 [`:core:servers` part 1: accounts, credentials, HTTP](034-servers-http.md)
 - [ ] 035 [`:core:servers` part 2: WebDAV and Nextcloud](035-servers-webdav.md)

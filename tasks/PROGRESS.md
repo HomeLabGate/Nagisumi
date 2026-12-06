@@ -30,7 +30,7 @@ _Nothing blocked._
 - [x] 015 [Launcher settings model and DataStore](015-settings-store.md) — 2026-12-06 — unit tests
 - [x] 016 [App drawer sheet](016-app-drawer.md) — 2026-12-06 — build only
 - [x] 017 [Search in the drawer](017-drawer-search.md) — 2026-12-06 — build only
-- [ ] 018 [Letter scrubber with haptics](018-letter-scrubber.md)
+- [x] 018 [Letter scrubber with haptics](018-letter-scrubber.md) — 2026-12-06 — unit tests
 - [ ] 019 [Long-press app menu](019-app-long-press-menu.md)
 - [ ] 020 [Dock with default apps](020-dock.md)
 - [ ] 021 [Hidden apps screen and rename dialog](021-hidden-rename.md)

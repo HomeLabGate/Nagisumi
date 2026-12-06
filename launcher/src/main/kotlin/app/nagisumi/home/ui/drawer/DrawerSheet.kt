@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.saveable.rememberSaveable
 import app.nagisumi.home.R
+import app.nagisumi.launcher.core.LetterIndex
 import app.nagisumi.launcher.core.SearchRanker
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -208,14 +209,22 @@ fun DrawerSheet(
             modifier = Modifier.padding(horizontal = NgSpace.screenH, vertical = NgSpace.m),
         )
         if (query.isBlank()) {
-            AppGrid(
-                apps = apps,
-                columns = columns,
-                iconLoader = iconLoader,
-                gridState = gridState,
-                onLaunch = launch,
-                modifier = Modifier.fillMaxWidth().weight(1f),
-            )
+            val letters = remember(apps) { LetterIndex.build(apps) }
+            Row(Modifier.fillMaxWidth().weight(1f)) {
+                AppGrid(
+                    apps = apps,
+                    columns = columns,
+                    iconLoader = iconLoader,
+                    gridState = gridState,
+                    onLaunch = launch,
+                    modifier = Modifier.weight(1f),
+                )
+                LetterScrubber(
+                    letters = letters,
+                    onJump = { index -> scope.launch { gridState.scrollToItem(index) } },
+                    modifier = Modifier.padding(end = NgSpace.xs),
+                )
+            }
         } else {
             SearchResults(
                 query = query,

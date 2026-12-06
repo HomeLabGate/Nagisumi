@@ -16,6 +16,19 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
+import android.graphics.Rect
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import app.nagisumi.home.R
+import app.nagisumi.launcher.core.AppKey
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,6 +52,11 @@ private val DockSlotSize = 56.dp
 fun HomeScreen(
     clock: ClockState,
     onClockClick: () -> Unit,
+    dock: List<AppKey?>,
+    dockIcon: @Composable (AppKey) -> Unit,
+    onDockClick: (AppKey, Rect) -> Unit,
+    onDockLongClick: (AppKey, Rect) -> Unit,
+    onEmptySlotClick: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Box(
@@ -63,27 +81,70 @@ fun HomeScreen(
                 style = NgType.body.copy(color = NgColors.TextSecondary),
             )
         }
-        Dock(modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = NgSpace.l))
+        Dock(
+            dock = dock,
+            icon = dockIcon,
+            onClick = onDockClick,
+            onLongClick = onDockLongClick,
+            onEmptyClick = onEmptySlotClick,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = NgSpace.l),
+        )
     }
 }
 
-/** Empty frame; task 019 fills the slots with apps. */
+/** Glass pill with one circular slot per dock position; empty slots show a faint plus. */
 @Composable
-private fun Dock(modifier: Modifier = Modifier) {
+private fun Dock(
+    dock: List<AppKey?>,
+    icon: @Composable (AppKey) -> Unit,
+    onClick: (AppKey, Rect) -> Unit,
+    onLongClick: (AppKey, Rect) -> Unit,
+    onEmptyClick: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Row(
         modifier = modifier
             .chromeGlass(NgRadius.Pill)
             .padding(NgSpace.m),
         horizontalArrangement = Arrangement.spacedBy(NgSpace.l),
     ) {
-        repeat(DOCK_SLOTS) {
-            Box(
-                modifier = Modifier
-                    .size(DockSlotSize)
-                    .clip(CircleShape)
-                    .background(NgColors.TextTertiary.copy(alpha = 0.15f)),
-            )
+        dock.forEachIndexed { slot, key ->
+            if (key == null) {
+                EmptySlot(onClick = { onEmptyClick(slot) })
+            } else {
+                var bounds by remember { mutableStateOf(Rect()) }
+                Box(
+                    Modifier
+                        .size(DockSlotSize)
+                        .onGloballyPositioned { coords ->
+                            val r = coords.boundsInWindow()
+                            bounds = Rect(
+                                r.left.toInt(), r.top.toInt(), r.right.toInt(), r.bottom.toInt(),
+                            )
+                        }
+                        .combinedClickable(
+                            onLongClick = { onLongClick(key, bounds) },
+                            onClick = { onClick(key, bounds) },
+                        ),
+                ) { icon(key) }
+            }
         }
+    }
+}
+
+@Composable
+private fun EmptySlot(onClick: () -> Unit) {
+    val label = stringResource(R.string.dock_add_app)
+    Box(
+        modifier = Modifier
+            .size(DockSlotSize)
+            .clip(CircleShape)
+            .background(NgColors.TextTertiary.copy(alpha = 0.15f))
+            .semantics { contentDescription = label }
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        BasicText("+", style = NgType.title.copy(color = NgColors.TextTertiary))
     }
 }
 
@@ -91,6 +152,14 @@ private fun Dock(modifier: Modifier = Modifier) {
 @Composable
 private fun HomeScreenPreview() {
     NagisumiTheme {
-        HomeScreen(clock = ClockState("9:41", "Sunday, 6 December"), onClockClick = {})
+        HomeScreen(
+            clock = ClockState("9:41", "Sunday, 6 December"),
+            onClockClick = {},
+            dock = listOf(null, null, null, null),
+            dockIcon = {},
+            onDockClick = { _, _ -> },
+            onDockLongClick = { _, _ -> },
+            onEmptySlotClick = {},
+        )
     }
 }

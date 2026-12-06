@@ -20,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.nagisumi.home.ui.common.AppIcon
 import app.nagisumi.home.ui.drawer.DrawerSheet
 import app.nagisumi.home.ui.drawer.drawerDraggable
 import app.nagisumi.home.ui.drawer.rememberDrawerState
@@ -40,6 +41,7 @@ fun HomeRoot(viewModel: HomeViewModel, onClockClick: () -> Unit) {
     val drawer = rememberDrawerState(initiallyOpen = openSaved)
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    var pickSlot by remember { mutableStateOf<Int?>(null) }
     var menu by remember { mutableStateOf<MenuTarget?>(null) }
     val menuActions = remember(viewModel, settings.hasFreeDockSlot) {
         AppMenuActions(
@@ -67,18 +69,45 @@ fun HomeRoot(viewModel: HomeViewModel, onClockClick: () -> Unit) {
         )
     }
 
-    LaunchedEffect(drawer.draggable.settledValue) { openSaved = drawer.isOpen }
+    LaunchedEffect(drawer.draggable.settledValue) {
+        openSaved = drawer.isOpen
+        if (drawer.isClosed) pickSlot = null
+    }
     BackHandler(enabled = !drawer.isClosed) { scope.launch { drawer.close() } }
 
     Box(Modifier.fillMaxSize().drawerDraggable(drawer)) {
-        HomeScreen(clock = clock, onClockClick = onClockClick)
+        HomeScreen(
+            clock = clock,
+            onClockClick = onClockClick,
+            dock = settings.dock,
+            dockIcon = { key -> AppIcon(key, viewModel.iconLoader) },
+            onDockClick = { key, bounds -> viewModel.launch(key, bounds) },
+            onDockLongClick = { key, bounds ->
+                val label = apps.firstOrNull { it.key == key }?.label ?: key.packageName
+                menu = MenuTarget(key, label, bounds, inDock = true)
+            },
+            onEmptySlotClick = { slot ->
+                pickSlot = slot
+                scope.launch { drawer.open() }
+            },
+        )
         DrawerSheet(
             state = drawer,
             apps = apps,
             columns = settings.drawerColumns,
             iconLoader = viewModel.iconLoader,
             openKeyboardOnDrawer = settings.openKeyboardOnDrawer,
-            onLaunch = viewModel::launch,
+            onLaunch = { key, bounds ->
+                val slot = pickSlot
+                if (slot != null) {
+                    // "Pick for dock" mode: the tapped app fills the slot instead of launching.
+                    viewModel.edit { it.withDockSlot(slot, key) }
+                    pickSlot = null
+                    true
+                } else {
+                    viewModel.launch(key, bounds)
+                }
+            },
             onLongPress = { app, bounds ->
                 menu = MenuTarget(app.key, app.label, bounds, inDock = app.key in settings.dock)
             },

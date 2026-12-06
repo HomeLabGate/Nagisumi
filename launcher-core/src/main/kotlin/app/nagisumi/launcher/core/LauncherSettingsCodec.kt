@@ -20,6 +20,7 @@ object LauncherSettingsCodec {
         val drawerColumns: Int = LauncherSettings.DEFAULT_COLUMNS,
         val openKeyboardOnDrawer: Boolean = false,
         val dockSize: Int = LauncherSettings.DEFAULT_DOCK_SIZE,
+        val dockInitialized: Boolean = false,
         val schemaVersion: Int = LauncherSettings.SCHEMA_VERSION,
     )
 
@@ -32,6 +33,7 @@ object LauncherSettingsCodec {
             drawerColumns = settings.drawerColumns,
             openKeyboardOnDrawer = settings.openKeyboardOnDrawer,
             dockSize = settings.dockSize,
+            dockInitialized = settings.dockInitialized,
             schemaVersion = settings.schemaVersion,
         ),
     )
@@ -54,6 +56,7 @@ object LauncherSettingsCodec {
                 ?: LauncherSettings.DEFAULT_COLUMNS,
             openKeyboardOnDrawer = stored.openKeyboardOnDrawer,
             dockSize = size,
+            dockInitialized = stored.dockInitialized,
         )
     }
 }

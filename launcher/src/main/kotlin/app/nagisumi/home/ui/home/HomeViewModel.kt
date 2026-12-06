@@ -15,6 +15,7 @@ import app.nagisumi.launcher.core.AppEntry
 import app.nagisumi.launcher.core.AppKey
 import app.nagisumi.launcher.core.LauncherSettings
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -42,6 +43,16 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         apps.filter { it.key !in settings.hidden }
             .map { it.copy(label = settings.displayLabel(it)) }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    init {
+        // First run: place default apps once the list is known. The transform re-checks the
+        // stored flag, so the not-yet-loaded initial settings value cannot cause a refill.
+        viewModelScope.launch {
+            val apps = container.appRepository.apps.first { it.isNotEmpty() }
+            val defaults = container.defaultApps.resolve(apps)
+            container.settingsRepository.update { it.withDefaultDock(defaults) }
+        }
+    }
 
     private val repo get() = container.appRepository
     private val settingsRepo get() = container.settingsRepository

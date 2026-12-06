@@ -10,6 +10,8 @@ data class LauncherSettings(
     val drawerColumns: Int = DEFAULT_COLUMNS,
     val openKeyboardOnDrawer: Boolean = false,
     val dockSize: Int = DEFAULT_DOCK_SIZE,
+    /** Set once default apps were placed, so an emptied dock is not refilled on next start. */
+    val dockInitialized: Boolean = false,
     val schemaVersion: Int = SCHEMA_VERSION,
 ) {
     /** The label to show: the user's rename when set, else the system label. */
@@ -38,6 +40,13 @@ data class LauncherSettings(
 
     fun withDockRemove(key: AppKey): LauncherSettings =
         copy(dock = dock.map { if (it == key) null else it })
+
+    /** First-run fill: [defaults] go to the first slots, then the dock counts as initialised. */
+    fun withDefaultDock(defaults: List<AppKey>): LauncherSettings {
+        if (dockInitialized) return this
+        val slots = List(dock.size) { defaults.distinct().getOrNull(it) }
+        return copy(dock = slots, dockInitialized = true)
+    }
 
     /** Fills one specific empty or occupied slot (used by "pick for dock"). */
     fun withDockSlot(slot: Int, key: AppKey): LauncherSettings {

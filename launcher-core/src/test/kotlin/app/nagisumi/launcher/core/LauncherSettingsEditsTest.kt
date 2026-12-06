@@ -46,4 +46,14 @@ class LauncherSettingsEditsTest {
         val s = LauncherSettings().withDockAdd(a).withDockSlot(2, a)
         assertEquals(listOf<AppKey?>(null, null, a, null), s.dock)
     }
+
+    @Test
+    fun defaultDockFillsOnceAndSurvivesRoundTrip() {
+        val filled = LauncherSettings().withDefaultDock(listOf(a, a, b))
+        assertEquals(listOf<AppKey?>(a, b, null, null), filled.dock)
+        val emptied = filled.withDockRemove(a).withDockRemove(b)
+        assertEquals(emptied, emptied.withDefaultDock(listOf(a)))
+        val decoded = LauncherSettingsCodec.decode(LauncherSettingsCodec.encode(emptied))
+        assertTrue(decoded.dockInitialized)
+    }
 }

@@ -11,4 +11,5 @@
     <string name="menu_add_to_dock">Add to dock</string>
     <string name="menu_remove_from_dock">Remove from dock</string>
     <string name="menu_hidden_apps">Hidden apps…</string>
+    <string name="dock_add_app">Add app to dock</string>
 </resources>

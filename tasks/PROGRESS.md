@@ -1,8 +1,12 @@
 # Progress
 
-The agent works on the **first `- [ ]` line**, one task per session, then stops.
+**Continuous mode.** The agent works on the **first `- [ ]` line**, finishes it, then immediately
+continues with the next one without waiting for the owner (AGENTS.md section 1). It stops only at
+the end of a phase (after the wiki step, AGENTS.md section 1b), when blocked, when a push fails,
+or when the next task needs something from the owner.
 Mark done as `- [x] NNN ... — YYYY-MM-DD — <verification level>`.
-Owner-gated tasks waiting for the owner are marked `- [~]` with a reason (AGENTS.md 1a).
+Owner-gated tasks waiting for the owner are marked `- [~]` with a reason (AGENTS.md 1a); the agent
+skips them and goes on unless a later task depends on them.
 
 ## Blocked
 
@@ -43,9 +47,17 @@ _Nothing blocked._
 - [x] 028 [Glance cards on home](028-home-glance.md) — 2026-12-06 — build only
 - [x] 029 [Backup and restore launcher settings](029-settings-backup.md) — 2026-12-06 — unit tests
 - [x] 030 [About and open-source licences](030-about-licenses.md) — 2026-12-06 — build only
-- [x] 031 [Launcher MVP device checklist](031-mvp-device-checklist.md) — 2026-12-06 — not tested
+- [~] 031 [Launcher MVP device checklist](031-mvp-device-checklist.md) (checklist written 2026-12-06; waiting for owner: phone checks in progress, results in `docs/testing/launcher-mvp.md`)
 
 ## Phase 2: Shared libraries from Scrollback
+
+Phase 1 fixes first (found by the owner's A54 phone checks; tasks 031a-031e, not a phase of their own):
+
+- [ ] 031a [FIX crash: drawer settle throws IllegalArgumentException](031a-fix-drawer-crash.md)
+- [ ] 031b [FIX the drawer showing only 32 of about 201 apps](031b-fix-app-visibility.md)
+- [ ] 031c [FIX next-alarm card tap: Permission Denial](031c-fix-alarm-card-tap.md)
+- [ ] 031d [FIX search results: long-press opens the app menu](031d-fix-search-result-long-press.md)
+- [ ] 031e [Drawer search must not open the keyboard by default](031e-drawer-search-no-autofocus.md)
 
 - [ ] 032 [`:core:contracts` suite IDs, deep links and catalog model](032-core-contracts.md)
 - [ ] 033 [`:core:crash` local crash log](033-core-crash.md)
@@ -95,19 +107,23 @@ _Nothing blocked._
 
 ## Phase 5: Nagisumi Voice (on-device dictation)
 
+Built on Dewtype's tinyasr engine (see `docs/VOICE.md`); Dewtype is GPL-3.0-or-later since 2026-12-05.
+
 - [ ] 071 [`:voice:core` text pipeline from Dewtype](071-voice-core.md)
-- [ ] 072 [`:voice:audio` recorder and VAD from Dewtype](072-voice-audio.md)
+- [ ] 072 [`:voice:audio` recorder, VAD and PCM helpers from Dewtype](072-voice-audio.md)
 - [ ] 073 [`:voice:asr` engine interface and server engine](073-voice-asr-api.md)
-- [ ] 074 [`:voice:models` download manager](074-voice-models.md)
-- [ ] 075 [On-device engine with sherpa-onnx (Moonshine)](075-voice-sherpa-engine.md)
-- [ ] 076 [Zipformer streaming and Whisper configs](076-voice-more-engines.md)
+- [ ] 074 [`:voice:models` tinyasr pack store and verified downloader](074-voice-models.md)
+- [ ] 075 [Vendor tinyasr and build the native library](075-voice-native-build.md)
+- [ ] 075a [tinyasr JNI bindings for whole recordings](075a-voice-native-jni.md)
+- [ ] 076 [Live tinyasr sessions and `TinyAsrSpeechEngine`](076-voice-tinyasr-engine.md)
 - [ ] 077 [ASR benchmark screen (debug only)](077-voice-benchmark.md)
 - [ ] 078 [Voice IME service skeleton](078-voice-ime-skeleton.md)
 - [ ] 079 [Live dictation into the text field](079-voice-ime-dictation.md)
+- [ ] 079a [Dictation polish: hold-to-talk, auto-stop, sensitive fields, feedback](079a-voice-ime-polish.md)
 - [ ] 080 [Voice settings and onboarding](080-voice-settings.md)
 - [ ] 081 [Mic in launcher search](081-voice-launcher-search.md)
 - [ ] 082 [Optional server engine (Dewtype profile)](082-voice-server-fallback.md)
-- [ ] 083 [Record ASR results and choose the default model](083-voice-bench-results.md) (owner-gated)
+- [ ] 083 [Record ASR results and choose the default pack](083-voice-bench-results.md) (owner-gated)
 
 ## Phase 6: Speak & Rewrite (Telegram-inspired)
 

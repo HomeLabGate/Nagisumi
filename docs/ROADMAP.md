@@ -1,6 +1,6 @@
 # Roadmap
 
-105 small, sequential tasks in 10 phases. The live checklist is [tasks/PROGRESS.md](../tasks/PROGRESS.md);
+112 small, sequential tasks (105 planned + 075a, 079a + the Phase 1 fix tasks 031a-031e) in 10 phases. The live checklist is [tasks/PROGRESS.md](../tasks/PROGRESS.md);
 this page explains the phases and their exit criteria. Owner device checks happen at the end of
 Phases 1, 3, 5 and 6.
 
@@ -11,7 +11,7 @@ Phases 1, 3, 5 and 6.
 | **2. Shared libraries** | 032–044 (13) | Scrollback's reusable layers ported into `core/*`: contracts, crash, servers (HTTP, WebDAV/Nextcloud, Subsonic/Jellyfin, SFTP/SMB, UI), media (DB, sources, utils), files, playback, update/installer. All ported tests pass |
 | **3. Suite apps** | 045–061 (17) | Eight standalone APKs (Notes, Office, Gallery, Feed, Music, Player+Watch, Files, Nearby), each installable alone, with intent filters and `nagisumi://` deep links. Owner runs `docs/testing/suite-apps.md` |
 | **4. Integration & packages** | 062–070 (9) | Launcher prefers suite apps as defaults, catalog + release scripts, Settings → Apps installer (download, verify, PackageInstaller), onboarding "Choose your apps", updates, shared server accounts |
-| **5. Nagisumi Voice** | 071–083 (13) | Dewtype pipeline ported, sherpa-onnx on-device ASR, model manager, benchmark on the A54, voice IME with live dictation, settings, search mic, optional server engine, default model chosen from real results |
+| **5. Nagisumi Voice** | 071–083 plus 075a, 079a (15) | Dewtype pipeline ported (GPL), vendored tinyasr on-device ASR with live sessions, pack store, benchmark on the A54, voice IME with live dictation and polish, settings, search mic, optional server engine, default pack chosen from real results |
 | **6. Speak & Rewrite** | 084–090 (7) | Rule + on-device LLM rewrite engines, benchmark, rewrite chips with undo, command mode on selection, custom styles, runtime/model decided from results |
 | **7. Icons & wallpapers** | 091–097 (7) | Icon pack support (ADW/Nova), themed icons, asset import script, Nagisumi icon pack, final app icons, wallpaper picker and wallpaper pack (Gemini art from the owner) |
 | **8. Release & polish** | 098–102 (5) | Signing for every APK, accessibility and performance passes, docs and guide, v0.1.0 release checklist (owner publishes) |

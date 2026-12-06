@@ -40,10 +40,10 @@ Shared code lives in `core/*` libraries; each APK is a thin app module on top of
 | `:apps:notes` | app | Markdown notes editor | Scrollback `feature/notes`, `notes/` |
 | `:apps:office` | app | PDF/DOCX/XLSX/PPTX viewer, CSV editor | Scrollback `feature/office`, `office/` |
 | `:apps:nearby` | app | Nearby Share (LocalSend v2) | Scrollback `nearby/`, `feature/nearby` |
-| `:voice:core` | Kotlin lib | text pipeline: cleanup rules, dictionary/snippets, transcript guard, styles (English) | Dewtype `text/`, `data/` (MIT) |
-| `:voice:audio` | Android lib | recorder, energy VAD, silence guard, session limit, WAV | Dewtype `audio/` (MIT) |
-| `:voice:asr` | Android lib | `SpeechEngine` interface; on-device engine (sherpa-onnx); optional server engine | new + Dewtype `network/` |
-| `:voice:models` | Android lib | model catalog, download, SHA-256 check, storage, delete | new |
+| `:voice:core` | Kotlin lib | text pipeline: cleanup rules, dictionary/snippets, transcript guard, styles (English) | Dewtype `text/`, `data/` (GPL-3.0-or-later) |
+| `:voice:audio` | Android lib | recorder, energy VAD, silence guard, session limit, WAV | Dewtype `audio/` (GPL-3.0-or-later) |
+| `:voice:asr` | Android lib | `SpeechEngine` interface; on-device engine = vendored tinyasr (Rust, JNI, live sessions); optional server engine | Dewtype `engine/`, `network/` + `native/` (GPL-3.0-or-later) |
+| `:voice:models` | Android lib | tinyasr pack catalog (pinned commit), verified downloader, storage, delete | Dewtype `engine/ModelPacks`, `PackStore` |
 | `:voice:rewrite` | Android lib | `RewriteEngine` interface; rule-based + on-device LLM engine | new |
 | `:voice:ime` | Android lib | `InputMethodService`, voice panel UI, rewrite chips | new |
 | `:packs:icons` | app | `app.nagisumi.icons`, ADW/Nova-format icon pack | new (Gemini art) |
@@ -130,7 +130,7 @@ becomes an **input method (IME)** inside the launcher APK:
   speaking, Speak & Rewrite chips.
 - Live text goes into the field with `InputConnection.setComposingText`, final text with
   `commitText`. No accessibility service, no overlay permission.
-- Engines: on-device ASR via sherpa-onnx (candidates in `docs/VOICE.md`), plus the old Dewtype
+- Engines: on-device ASR via **tinyasr** (Dewtype's engine since 0.5; `docs/VOICE.md`), plus the old Dewtype
   server profile as an optional fallback engine.
 - Models: downloaded on demand by `:voice:models` into `filesDir/models/`, SHA-256 checked,
   removable. The launcher APK stays small.

@@ -4,6 +4,9 @@
     <!-- ACTION_DELETE needs this on Android 9+; used by the long-press Uninstall row. -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
 
+    <!-- Lets the swipe-down gesture open the notification shade. -->
+    <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
+
     <!-- Package visibility for DefaultAppResolver's intent lookups (Android 11+). -->
     <queries>
         <intent><action android:name="android.intent.action.DIAL" /></intent>

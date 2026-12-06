@@ -57,6 +57,8 @@ fun HomeScreen(
     onDockClick: (AppKey, Rect) -> Unit,
     onDockLongClick: (AppKey, Rect) -> Unit,
     onEmptySlotClick: (Int) -> Unit,
+    onSwipeDown: () -> Unit,
+    onPinchIn: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Box(
@@ -67,7 +69,9 @@ fun HomeScreen(
                     colors = listOf(NgColors.HomeScrimTop, NgColors.HomeScrimBottom),
                 ),
             )
+            // Inside the insets, so a pull from the status bar edge is not our gesture.
             .windowInsetsPadding(WindowInsets.safeDrawing)
+            .homeGestures(onSwipeDown, onPinchIn)
             .padding(horizontal = NgSpace.screenH),
     ) {
         Column(modifier = Modifier.align(Alignment.TopStart).padding(top = NgSpace.xl)) {
@@ -160,6 +164,8 @@ private fun HomeScreenPreview() {
             onDockClick = { _, _ -> },
             onDockLongClick = { _, _ -> },
             onEmptySlotClick = {},
+            onSwipeDown = {},
+            onPinchIn = {},
         )
     }
 }

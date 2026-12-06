@@ -13,9 +13,11 @@ import androidx.navigation.compose.rememberNavController
 import app.nagisumi.home.ui.home.HomeRoot
 import app.nagisumi.home.ui.home.HomeViewModel
 import app.nagisumi.home.ui.settings.HiddenAppsScreen
+import app.nagisumi.home.ui.settings.SettingsScreen
 
 object Routes {
     const val HOME = "home"
+    const val SETTINGS = "settings"
     const val HIDDEN = "settings/hidden"
 }
 
@@ -36,7 +38,11 @@ fun AppNav(viewModel: HomeViewModel, onClockClick: () -> Unit) {
                 viewModel = viewModel,
                 onClockClick = onClockClick,
                 onOpenHiddenApps = { nav.navigate(Routes.HIDDEN) },
+                onOpenSettings = { nav.navigate(Routes.SETTINGS) },
             )
+        }
+        composable(Routes.SETTINGS) {
+            SettingsScreen(onBack = { nav.popBackStack() })
         }
         composable(Routes.HIDDEN) {
             val hidden by viewModel.hiddenApps.collectAsStateWithLifecycle()

@@ -19,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.nagisumi.home.system.StatusBar
 import app.nagisumi.home.ui.common.AppIcon
 import app.nagisumi.home.ui.drawer.DrawerSheet
 import app.nagisumi.home.ui.drawer.drawerDraggable
@@ -35,6 +36,7 @@ fun HomeRoot(
     viewModel: HomeViewModel,
     onClockClick: () -> Unit,
     onOpenHiddenApps: () -> Unit,
+    onOpenSettings: () -> Unit,
 ) {
     val clock by viewModel.clock.collectAsStateWithLifecycle()
     val apps by viewModel.visibleApps.collectAsStateWithLifecycle()
@@ -88,6 +90,8 @@ fun HomeRoot(
                 val label = apps.firstOrNull { it.key == key }?.label ?: key.packageName
                 menu = MenuTarget(key, label, bounds, inDock = true)
             },
+            onSwipeDown = { StatusBar.expandNotifications(context) },
+            onPinchIn = onOpenSettings,
             onEmptySlotClick = { slot ->
                 pickSlot = slot
                 scope.launch { drawer.open() }

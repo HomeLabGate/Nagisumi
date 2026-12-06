@@ -5,7 +5,6 @@ package app.nagisumi.home.ui.home
 import android.app.SearchManager
 import android.content.Intent
 import android.net.Uri
-import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,13 +26,16 @@ import app.nagisumi.home.ui.drawer.rememberDrawerState
 import app.nagisumi.home.ui.menu.AppMenu
 import app.nagisumi.home.ui.menu.AppMenuActions
 import app.nagisumi.home.ui.menu.MenuTarget
+import app.nagisumi.home.ui.menu.RenameDialog
 import kotlinx.coroutines.launch
-
-private const val TAG = "HomeRoot"
 
 /** Home page plus the drawer, sharing one drag state. */
 @Composable
-fun HomeRoot(viewModel: HomeViewModel, onClockClick: () -> Unit) {
+fun HomeRoot(
+    viewModel: HomeViewModel,
+    onClockClick: () -> Unit,
+    onOpenHiddenApps: () -> Unit,
+) {
     val clock by viewModel.clock.collectAsStateWithLifecycle()
     val apps by viewModel.visibleApps.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
@@ -42,6 +44,7 @@ fun HomeRoot(viewModel: HomeViewModel, onClockClick: () -> Unit) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var pickSlot by remember { mutableStateOf<Int?>(null) }
+    var renaming by remember { mutableStateOf<MenuTarget?>(null) }
     var menu by remember { mutableStateOf<MenuTarget?>(null) }
     val menuActions = remember(viewModel, settings.hasFreeDockSlot) {
         AppMenuActions(
@@ -56,14 +59,13 @@ fun HomeRoot(viewModel: HomeViewModel, onClockClick: () -> Unit) {
                 runCatching { context.startActivity(intent) }
             },
             onHide = { target -> viewModel.edit { it.withHidden(target.key, true) } },
-            // Replaced by the rename dialog in task 021.
-            onRename = { Log.i(TAG, "rename requested") },
+            onRename = { renaming = it },
             onToggleDock = { target ->
                 viewModel.edit {
                     if (target.inDock) it.withDockRemove(target.key) else it.withDockAdd(target.key)
                 }
             },
-            onHiddenApps = { Log.i(TAG, "hidden apps requested") },
+            onHiddenApps = onOpenHiddenApps,
             isSystemApp = viewModel::isSystemApp,
             canAddToDock = settings.hasFreeDockSlot,
         )
@@ -122,6 +124,21 @@ fun HomeRoot(viewModel: HomeViewModel, onClockClick: () -> Unit) {
                 }
             },
         )
+        renaming?.let { target ->
+            RenameDialog(
+                currentName = settings.renamed[target.key].orEmpty(),
+                originalLabel = viewModel.originalLabel(target.key),
+                onSave = { name ->
+                    viewModel.edit { it.withRename(target.key, name) }
+                    renaming = null
+                },
+                onReset = {
+                    viewModel.edit { it.withRename(target.key, null) }
+                    renaming = null
+                },
+                onDismiss = { renaming = null },
+            )
+        }
         menu?.let { target ->
             AppMenu(target, menuActions, onDismiss = { menu = null })
         }

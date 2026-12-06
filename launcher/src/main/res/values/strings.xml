@@ -12,4 +12,11 @@
     <string name="menu_remove_from_dock">Remove from dock</string>
     <string name="menu_hidden_apps">Hidden apps…</string>
     <string name="dock_add_app">Add app to dock</string>
+    <string name="hidden_apps_title">Hidden apps</string>
+    <string name="hidden_apps_empty">No hidden apps. Long-press an app and choose Hide.</string>
+    <string name="hidden_apps_unhide">Unhide</string>
+    <string name="rename_title">Rename app</string>
+    <string name="rename_cancel">Cancel</string>
+    <string name="rename_reset">Reset</string>
+    <string name="rename_save">Save</string>
 </resources>

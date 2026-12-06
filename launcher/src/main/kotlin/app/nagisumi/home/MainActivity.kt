@@ -11,7 +11,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import app.nagisumi.core.design.theme.NagisumiTheme
-import app.nagisumi.home.ui.home.HomeRoot
+import app.nagisumi.home.ui.AppNav
 import app.nagisumi.home.ui.home.HomeViewModel
 
 class MainActivity : ComponentActivity() {
@@ -35,7 +35,7 @@ class MainActivity : ComponentActivity() {
         )
         setContent {
             NagisumiTheme {
-                HomeRoot(viewModel = viewModel, onClockClick = ::openAlarms)
+                AppNav(viewModel = viewModel, onClockClick = ::openAlarms)
             }
         }
     }

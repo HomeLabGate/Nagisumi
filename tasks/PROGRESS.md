@@ -33,7 +33,7 @@ _Nothing blocked._
 - [x] 018 [Letter scrubber with haptics](018-letter-scrubber.md) — 2026-12-06 — unit tests
 - [x] 019 [Long-press app menu](019-app-long-press-menu.md) — 2026-12-06 — unit tests
 - [x] 020 [Dock with default apps](020-dock.md) — 2026-12-06 — unit tests
-- [ ] 021 [Hidden apps screen and rename dialog](021-hidden-rename.md)
+- [x] 021 [Hidden apps screen and rename dialog](021-hidden-rename.md) — 2026-12-06 — build only
 - [ ] 022 [Home gestures](022-home-gestures.md)
 - [ ] 023 [Set-as-default onboarding card](023-default-home-onboarding.md)
 - [ ] 024 [Launcher settings screen](024-launcher-settings.md)

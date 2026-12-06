@@ -57,6 +57,7 @@ dependencies {
     implementation(libs.compose.ui.tooling.preview)
     implementation(libs.datastore.preferences)
     implementation(libs.lifecycle.runtime.compose)
+    implementation(libs.navigation.compose)
     implementation(libs.lifecycle.viewmodel.compose)
     debugImplementation(libs.compose.icons.extended)
     debugImplementation(libs.compose.material3)

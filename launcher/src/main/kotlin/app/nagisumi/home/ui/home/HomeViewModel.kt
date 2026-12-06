@@ -54,6 +54,19 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Hidden apps, shown on the Hidden apps screen so they can be restored. */
+    val hiddenApps: StateFlow<List<AppEntry>> = combine(
+        container.appRepository.apps,
+        container.settingsRepository.settings,
+    ) { apps, settings ->
+        apps.filter { it.key in settings.hidden }
+            .map { it.copy(label = settings.displayLabel(it)) }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** The system label, ignoring any rename. */
+    fun originalLabel(key: AppKey): String =
+        container.appRepository.apps.value.firstOrNull { it.key == key }?.label ?: key.packageName
+
     private val repo get() = container.appRepository
     private val settingsRepo get() = container.settingsRepository
 

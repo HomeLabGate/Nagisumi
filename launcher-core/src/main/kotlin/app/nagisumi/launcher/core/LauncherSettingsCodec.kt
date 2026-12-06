@@ -1,0 +1,59 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Pourya FA
+package app.nagisumi.launcher.core
+
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+/** JSON encoding of [LauncherSettings]; bad input never throws, it yields defaults. */
+object LauncherSettingsCodec {
+    private val json = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+    }
+
+    @Serializable
+    private data class Stored(
+        val dock: List<String?> = emptyList(),
+        val hidden: List<String> = emptyList(),
+        val renamed: Map<String, String> = emptyMap(),
+        val drawerColumns: Int = LauncherSettings.DEFAULT_COLUMNS,
+        val openKeyboardOnDrawer: Boolean = false,
+        val dockSize: Int = LauncherSettings.DEFAULT_DOCK_SIZE,
+        val schemaVersion: Int = LauncherSettings.SCHEMA_VERSION,
+    )
+
+    fun encode(settings: LauncherSettings): String = json.encodeToString(
+        Stored.serializer(),
+        Stored(
+            dock = settings.dock.map { it?.serialize() },
+            hidden = settings.hidden.map { it.serialize() },
+            renamed = settings.renamed.mapKeys { it.key.serialize() },
+            drawerColumns = settings.drawerColumns,
+            openKeyboardOnDrawer = settings.openKeyboardOnDrawer,
+            dockSize = settings.dockSize,
+            schemaVersion = settings.schemaVersion,
+        ),
+    )
+
+    fun decode(text: String?): LauncherSettings {
+        if (text.isNullOrBlank()) return LauncherSettings()
+        val stored = runCatching { json.decodeFromString(Stored.serializer(), text) }
+            .getOrNull() ?: return LauncherSettings()
+        val size = stored.dockSize.takeIf { it in LauncherSettings.DOCK_SIZES }
+            ?: LauncherSettings.DEFAULT_DOCK_SIZE
+        // Malformed keys are dropped so one bad entry cannot break the whole home screen.
+        val dock = List(size) { index -> stored.dock.getOrNull(index)?.let(AppKey::parse) }
+        return LauncherSettings(
+            dock = dock,
+            hidden = stored.hidden.mapNotNull(AppKey::parse).toSet(),
+            renamed = stored.renamed.mapNotNull { (key, label) ->
+                AppKey.parse(key)?.let { it to label }
+            }.toMap(),
+            drawerColumns = stored.drawerColumns.takeIf { it in LauncherSettings.COLUMN_OPTIONS }
+                ?: LauncherSettings.DEFAULT_COLUMNS,
+            openKeyboardOnDrawer = stored.openKeyboardOnDrawer,
+            dockSize = size,
+        )
+    }
+}

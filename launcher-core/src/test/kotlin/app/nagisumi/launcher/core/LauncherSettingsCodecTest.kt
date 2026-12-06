@@ -1,0 +1,46 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Pourya FA
+package app.nagisumi.launcher.core
+
+import org.junit.Test
+import org.junit.Assert.assertEquals
+
+class LauncherSettingsCodecTest {
+    private val a = AppKey("com.example.a", "com.example.a.Main", 0)
+    private val b = AppKey("com.example.b", "com.example.b.Main", 10)
+
+    @Test
+    fun roundTripKeepsEveryField() {
+        val settings = LauncherSettings(
+            dock = listOf(a, null, b, null, null),
+            hidden = setOf(b),
+            renamed = mapOf(a to "Alpha"),
+            drawerColumns = 5,
+            openKeyboardOnDrawer = true,
+            dockSize = 5,
+        )
+        assertEquals(settings, LauncherSettingsCodec.decode(LauncherSettingsCodec.encode(settings)))
+    }
+
+    @Test
+    fun unknownKeysAreIgnored() {
+        val text = """{"drawerColumns":5,"future":{"x":1}}"""
+        assertEquals(5, LauncherSettingsCodec.decode(text).drawerColumns)
+    }
+
+    @Test
+    fun invalidInputReturnsDefaults() {
+        assertEquals(LauncherSettings(), LauncherSettingsCodec.decode("not json"))
+        assertEquals(LauncherSettings(), LauncherSettingsCodec.decode(null))
+    }
+
+    @Test
+    fun outOfRangeValuesFallBackAndBadKeysAreDropped() {
+        val text = """{"drawerColumns":9,"dockSize":2,"hidden":["bad"],"dock":["bad"]}"""
+        val decoded = LauncherSettingsCodec.decode(text)
+        assertEquals(4, decoded.drawerColumns)
+        assertEquals(4, decoded.dockSize)
+        assertEquals(emptySet<AppKey>(), decoded.hidden)
+        assertEquals(List<AppKey?>(4) { null }, decoded.dock)
+    }
+}

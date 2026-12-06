@@ -1,0 +1,38 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Pourya FA
+package app.nagisumi.home.data
+
+import android.content.Context
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import app.nagisumi.launcher.core.LauncherSettings
+import app.nagisumi.launcher.core.LauncherSettingsCodec
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+
+private val Context.launcherStore by preferencesDataStore(name = "launcher_settings")
+
+/** Launcher settings stored as one encoded string in Preferences DataStore. */
+class SettingsRepository(context: Context, scope: CoroutineScope) {
+    private val store = context.applicationContext.launcherStore
+
+    val settings: StateFlow<LauncherSettings> = store.data
+        .map { LauncherSettingsCodec.decode(it[KEY]) }
+        .stateIn(scope, SharingStarted.Eagerly, LauncherSettings())
+
+    /** Edits run inside the DataStore transaction, so concurrent updates cannot lose writes. */
+    suspend fun update(transform: (LauncherSettings) -> LauncherSettings) {
+        store.edit { prefs ->
+            val next = transform(LauncherSettingsCodec.decode(prefs[KEY]))
+            prefs[KEY] = LauncherSettingsCodec.encode(next)
+        }
+    }
+
+    private companion object {
+        val KEY = stringPreferencesKey("settings_json")
+    }
+}

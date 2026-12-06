@@ -16,7 +16,7 @@ Enable music servers using `:core:servers` UI.
 ## Steps
 
 1. Settings → Servers uses `ServersScreen` from `:core:servers`; remote songs appear and stream; 'hide duplicates across servers' setting (`MusicMerge`).
-2. Tick this task in `tasks/PROGRESS.md`, commit as `task 054: <summary>`, push, report, stop.
+2. Tick this task in `tasks/PROGRESS.md`, commit as `task 054: <summary>`, push, then continue with the next task (AGENTS.md section 1).
 
 ## Acceptance criteria
 
@@ -34,7 +34,7 @@ scripts/check-private.sh
 
 ## Owner check (on the Galaxy A54)
 
-Put these in your final report; only the owner can do them:
+Only the owner can do these. Do not wait for them; mention the task number in the one-line report.
 
 - Add your Navidrome/Jellyfin, stream a song.
 
@@ -44,3 +44,4 @@ Put these in your final report; only the owner can do them:
 - Other tasks' scope: do not start the next task
 - docs/OPEN_QUESTIONS.md defaults (add questions, never change defaults)
 - LICENSE, NOTICE (unless this task says so)
+- `~/Work` (the wiki): only the phase-end step in AGENTS.md section 1b may touch it

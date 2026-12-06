@@ -19,7 +19,7 @@ Make every suite app reachable by `nagisumi://` deep links and check intent filt
 2. Declare the signature permission `app.nagisumi.permission.SUITE` in every app manifest (`<permission android:protectionLevel="signature">` + `<uses-permission>`).
 3. Add `docs/INTENTS.md` table: app, intent filters, deep links.
 4. A unit test in `:core:contracts` asserts every SuiteApp has at least one route.
-5. Tick this task in `tasks/PROGRESS.md`, commit as `task 060: <summary>`, push, report, stop.
+5. Tick this task in `tasks/PROGRESS.md`, commit as `task 060: <summary>`, push, then continue with the next task (AGENTS.md section 1).
 
 ## Acceptance criteria
 
@@ -41,3 +41,4 @@ scripts/check-private.sh
 - Other tasks' scope: do not start the next task
 - docs/OPEN_QUESTIONS.md defaults (add questions, never change defaults)
 - LICENSE, NOTICE (unless this task says so)
+- `~/Work` (the wiki): only the phase-end step in AGENTS.md section 1b may touch it

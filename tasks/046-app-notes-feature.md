@@ -21,7 +21,7 @@ Port Scrollback's notes list, editor and Markdown view.
 2. Notes folder: use SAF folder grant (ask on first run) as in Scrollback; files stay plain `.md`.
 3. Opening a `.md` from another app (VIEW intent) opens the editor.
 4. Port the Markdown unit tests.
-5. Tick this task in `tasks/PROGRESS.md`, commit as `task 046: <summary>`, push, report, stop.
+5. Tick this task in `tasks/PROGRESS.md`, commit as `task 046: <summary>`, push, then continue with the next task (AGENTS.md section 1).
 
 ## Acceptance criteria
 
@@ -39,7 +39,7 @@ scripts/check-private.sh
 
 ## Owner check (on the Galaxy A54)
 
-Put these in your final report; only the owner can do them:
+Only the owner can do these. Do not wait for them; mention the task number in the one-line report.
 
 - Create, edit and reopen a note; open a .md from Files.
 
@@ -49,3 +49,4 @@ Put these in your final report; only the owner can do them:
 - Other tasks' scope: do not start the next task
 - docs/OPEN_QUESTIONS.md defaults (add questions, never change defaults)
 - LICENSE, NOTICE (unless this task says so)
+- `~/Work` (the wiki): only the phase-end step in AGENTS.md section 1b may touch it

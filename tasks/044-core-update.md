@@ -26,7 +26,7 @@ Generalise Scrollback's updater for many packages and the suite catalog.
 6. `ApkVerifier.verify(file, expectedPackage, expectedSha256, expectedCertSha256): Outcome<Unit>` using `MessageDigest` and `PackageManager.getPackageArchiveInfo(GET_SIGNING_CERTIFICATES)`; the pure SHA part is unit-tested.
 7. `SuiteInstaller.install(file): Flow<InstallState>` with a `PackageInstaller` session and a `PendingIntent` status receiver; sets `setRequireUserAction(USER_ACTION_NOT_REQUIRED)` on API 31+.
 8. `AbiPicker.pick(assets, Build.SUPPORTED_ABIS)` (pure, tested).
-9. Tick this task in `tasks/PROGRESS.md`, commit as `task 044: <summary>`, push, report, stop.
+9. Tick this task in `tasks/PROGRESS.md`, commit as `task 044: <summary>`, push, then continue with the next task (AGENTS.md section 1).
 
 ## Acceptance criteria
 
@@ -48,3 +48,4 @@ scripts/check-private.sh
 - Other tasks' scope: do not start the next task
 - docs/OPEN_QUESTIONS.md defaults (add questions, never change defaults)
 - LICENSE, NOTICE (unless this task says so)
+- `~/Work` (the wiki): only the phase-end step in AGENTS.md section 1b may touch it

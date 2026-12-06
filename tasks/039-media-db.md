@@ -23,7 +23,7 @@ Port the media index database (entities, DAOs, schemas) and media settings store
 4. Port the matching unit tests from `../Scrollback/app/src/test/` (search by class name with `rg -l`).
 5. Apply KSP + Room; export schemas to `core/media/schemas`. Start at version 1 (fresh database; do NOT copy Scrollback's migrations).
 6. Note: each suite app will have its own copy of the database file (per-app storage); that is expected.
-7. Tick this task in `tasks/PROGRESS.md`, commit as `task 039: <summary>`, push, report, stop.
+7. Tick this task in `tasks/PROGRESS.md`, commit as `task 039: <summary>`, push, then continue with the next task (AGENTS.md section 1).
 
 ## Acceptance criteria
 
@@ -45,3 +45,4 @@ scripts/check-private.sh
 - Other tasks' scope: do not start the next task
 - docs/OPEN_QUESTIONS.md defaults (add questions, never change defaults)
 - LICENSE, NOTICE (unless this task says so)
+- `~/Work` (the wiki): only the phase-end step in AGENTS.md section 1b may touch it

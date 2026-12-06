@@ -25,7 +25,7 @@ Gallery app `app.nagisumi.gallery`: pictures grid + full-screen viewer.
 7. Manifest intent filters: VIEW for `image/*`.
 8. Install the crash reporter in `onCreate`.
 9. Port `PicturesScreen.kt` and `FoldersScreen.kt` (folder picking feeds the media index from `:core:media`).
-10. Tick this task in `tasks/PROGRESS.md`, commit as `task 049: <summary>`, push, report, stop.
+10. Tick this task in `tasks/PROGRESS.md`, commit as `task 049: <summary>`, push, then continue with the next task (AGENTS.md section 1).
 
 ## Acceptance criteria
 
@@ -43,7 +43,7 @@ scripts/check-private.sh
 
 ## Owner check (on the Galaxy A54)
 
-Put these in your final report; only the owner can do them:
+Only the owner can do these. Do not wait for them; mention the task number in the one-line report.
 
 - Add a folder, see the grid, swipe in the viewer, open an image from another app.
 
@@ -53,3 +53,4 @@ Put these in your final report; only the owner can do them:
 - Other tasks' scope: do not start the next task
 - docs/OPEN_QUESTIONS.md defaults (add questions, never change defaults)
 - LICENSE, NOTICE (unless this task says so)
+- `~/Work` (the wiki): only the phase-end step in AGENTS.md section 1b may touch it

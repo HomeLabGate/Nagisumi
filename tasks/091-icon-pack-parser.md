@@ -17,7 +17,7 @@ Read installed ADW/Nova-format icon packs.
 
 1. launcher-core: `AppFilterParser.parse(xmlText): IconPackMap` (component → drawable name, plus iconback/iconmask/iconupon/scale) using `org.xmlpull` via kxml2 (catalog has it) so it runs on the JVM; tests with a fixture XML.
 2. launcher: `IconPackRepository` finds packs via intents `org.adw.launcher.THEMES` and `com.novalauncher.THEME`, loads `appfilter` from `res/xml` or `assets/appfilter.xml` via `createPackageContext`, resolves drawables by name.
-3. Tick this task in `tasks/PROGRESS.md`, commit as `task 091: <summary>`, push, report, stop.
+3. Tick this task in `tasks/PROGRESS.md`, commit as `task 091: <summary>`, push, then continue with the next task (AGENTS.md section 1).
 
 ## Acceptance criteria
 
@@ -39,3 +39,4 @@ scripts/check-private.sh
 - Other tasks' scope: do not start the next task
 - docs/OPEN_QUESTIONS.md defaults (add questions, never change defaults)
 - LICENSE, NOTICE (unless this task says so)
+- `~/Work` (the wiki): only the phase-end step in AGENTS.md section 1b may touch it

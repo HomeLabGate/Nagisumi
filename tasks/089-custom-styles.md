@@ -16,7 +16,7 @@ Users add their own styles (name + instruction) shown as chips.
 
 1. Settings → Voice → Rewrite styles: list, add, edit, delete, reorder (max 6). Stored in DataStore. Chips show custom styles after the built-ins.
 2. Settings → Voice → Rewrite model: choose/download/delete LLM models.
-3. Tick this task in `tasks/PROGRESS.md`, commit as `task 089: <summary>`, push, report, stop.
+3. Tick this task in `tasks/PROGRESS.md`, commit as `task 089: <summary>`, push, then continue with the next task (AGENTS.md section 1).
 
 ## Acceptance criteria
 
@@ -38,3 +38,4 @@ scripts/check-private.sh
 - Other tasks' scope: do not start the next task
 - docs/OPEN_QUESTIONS.md defaults (add questions, never change defaults)
 - LICENSE, NOTICE (unless this task says so)
+- `~/Work` (the wiki): only the phase-end step in AGENTS.md section 1b may touch it

@@ -17,7 +17,7 @@ Show available suite apps with install state, version and size.
 
 1. Screen `ui/apps/SuiteAppsScreen.kt` + ViewModel: fetch catalog via `ReleaseClient` (tap-to-refresh, no background polling); list each app with icon placeholder, summary, size for this ABI, state: Not installed / Installed vX / Update available.
 2. Offline or 404: friendly error with 'Try again'. Optional token field hidden under 'Advanced' (stored with the Keystore credential store from `:core:servers`) for the private-repo phase.
-3. Tick this task in `tasks/PROGRESS.md`, commit as `task 065: <summary>`, push, report, stop.
+3. Tick this task in `tasks/PROGRESS.md`, commit as `task 065: <summary>`, push, then continue with the next task (AGENTS.md section 1).
 
 ## Acceptance criteria
 
@@ -39,3 +39,4 @@ scripts/check-private.sh
 - Other tasks' scope: do not start the next task
 - docs/OPEN_QUESTIONS.md defaults (add questions, never change defaults)
 - LICENSE, NOTICE (unless this task says so)
+- `~/Work` (the wiki): only the phase-end step in AGENTS.md section 1b may touch it

@@ -17,7 +17,7 @@ TalkBack labels, font scale, reduced motion across the launcher.
 1. Every icon button has a string `contentDescription`; drawer/dock items announce app names; menus focus correctly.
 2. Check layouts at font scale 2.0 in previews; fix clipping.
 3. When `NgMotion.reduced` is true, replace springs/scale with short fades.
-4. Tick this task in `tasks/PROGRESS.md`, commit as `task 099: <summary>`, push, report, stop.
+4. Tick this task in `tasks/PROGRESS.md`, commit as `task 099: <summary>`, push, then continue with the next task (AGENTS.md section 1).
 
 ## Acceptance criteria
 
@@ -39,3 +39,4 @@ scripts/check-private.sh
 - Other tasks' scope: do not start the next task
 - docs/OPEN_QUESTIONS.md defaults (add questions, never change defaults)
 - LICENSE, NOTICE (unless this task says so)
+- `~/Work` (the wiki): only the phase-end step in AGENTS.md section 1b may touch it

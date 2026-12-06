@@ -25,7 +25,7 @@ Office viewer app `app.nagisumi.office` with the OOXML/CSV parsers.
 7. Manifest intent filters: VIEW for `application/pdf`, docx/xlsx/pptx MIME types, `text/csv`.
 8. Install the crash reporter in `onCreate`.
 9. Port `office/Office.kt` and `office/OfficeIo.kt` and their unit tests (fixtures included; check `scripts/make-office-fixtures.py` in Scrollback if fixtures are generated).
-10. Tick this task in `tasks/PROGRESS.md`, commit as `task 047: <summary>`, push, report, stop.
+10. Tick this task in `tasks/PROGRESS.md`, commit as `task 047: <summary>`, push, then continue with the next task (AGENTS.md section 1).
 
 ## Acceptance criteria
 
@@ -47,3 +47,4 @@ scripts/check-private.sh
 - Other tasks' scope: do not start the next task
 - docs/OPEN_QUESTIONS.md defaults (add questions, never change defaults)
 - LICENSE, NOTICE (unless this task says so)
+- `~/Work` (the wiki): only the phase-end step in AGENTS.md section 1b may touch it

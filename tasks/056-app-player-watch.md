@@ -18,7 +18,7 @@ Port Watch into the Player app.
 
 1. Port `WatchScreens.kt`, `WatchPlayer.kt`, `watch/Watch.kt`; Player gets tabs Local | Watch.
 2. Servers settings via `:core:servers` UI.
-3. Tick this task in `tasks/PROGRESS.md`, commit as `task 056: <summary>`, push, report, stop.
+3. Tick this task in `tasks/PROGRESS.md`, commit as `task 056: <summary>`, push, then continue with the next task (AGENTS.md section 1).
 
 ## Acceptance criteria
 
@@ -40,3 +40,4 @@ scripts/check-private.sh
 - Other tasks' scope: do not start the next task
 - docs/OPEN_QUESTIONS.md defaults (add questions, never change defaults)
 - LICENSE, NOTICE (unless this task says so)
+- `~/Work` (the wiki): only the phase-end step in AGENTS.md section 1b may touch it

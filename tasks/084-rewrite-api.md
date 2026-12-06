@@ -20,7 +20,7 @@ Define `RewriteEngine` and an instant rule-based engine.
 2. `enum class RewriteStyle { FIX, SHORTER, FORMAL, FRIENDLY, LIST, CUSTOM }`; `interface RewriteEngine { suspend fun rewrite(text: String, style: RewriteStyle, instruction: String? = null): Outcome<String>; val supports: Set<RewriteStyle> }`.
 3. `RuleRewriteEngine` supports FIX (cleanup rules from `:voice:core` + sentence capitalisation + final punctuation + remove doubled words) and LIST (split sentences into `- ` bullets).
 4. Tests: ≥ 8 cases.
-5. Tick this task in `tasks/PROGRESS.md`, commit as `task 084: <summary>`, push, report, stop.
+5. Tick this task in `tasks/PROGRESS.md`, commit as `task 084: <summary>`, push, then continue with the next task (AGENTS.md section 1).
 
 ## Acceptance criteria
 
@@ -42,3 +42,4 @@ scripts/check-private.sh
 - Other tasks' scope: do not start the next task
 - docs/OPEN_QUESTIONS.md defaults (add questions, never change defaults)
 - LICENSE, NOTICE (unless this task says so)
+- `~/Work` (the wiki): only the phase-end step in AGENTS.md section 1b may touch it

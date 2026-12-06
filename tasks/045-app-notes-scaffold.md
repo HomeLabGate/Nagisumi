@@ -24,7 +24,7 @@ First standalone suite app shell: `app.nagisumi.notes`.
 6. About screen reusing `OpenSourceLicensesScreen` from `:core:design`.
 7. Manifest intent filters: VIEW and EDIT for `text/markdown` and `text/plain`.
 8. Install the crash reporter in `onCreate`.
-9. Tick this task in `tasks/PROGRESS.md`, commit as `task 045: <summary>`, push, report, stop.
+9. Tick this task in `tasks/PROGRESS.md`, commit as `task 045: <summary>`, push, then continue with the next task (AGENTS.md section 1).
 
 ## Acceptance criteria
 
@@ -46,3 +46,4 @@ scripts/check-private.sh
 - Other tasks' scope: do not start the next task
 - docs/OPEN_QUESTIONS.md defaults (add questions, never change defaults)
 - LICENSE, NOTICE (unless this task says so)
+- `~/Work` (the wiki): only the phase-end step in AGENTS.md section 1b may touch it

@@ -32,28 +32,25 @@
 ## The prompt (paste at the start of every session)
 
 ```text
-You are the coding agent for Nagisumi v2. Work strictly sequentially: one tool call at a time,
-no subagents, no Task/Agent tool, no parallel commands (my NVIDIA endpoint allows only one stream).
-
-1. Read CLAUDE.md and AGENTS.md fully, then tasks/PROGRESS.md.
-2. Pick ONLY the first line marked "- [ ]" (if I wrote "retry NNN", do that task instead).
-3. Open that task file in tasks/, read it and every file under "Read first".
-4. Do exactly its steps, nothing outside its scope.
-5. Run its "Verify" commands until they pass (max 3 fix attempts; then follow the Blocked rule).
-6. Tick the task in tasks/PROGRESS.md with today's date and the verification level.
-7. Make one commit "task NNN: <summary>" and run git push origin main.
-8. Report: task number, files changed, verify output summary, and the owner checks for my phone.
-Then STOP and wait. Do not start the next task until I say "next".
+You are the coding agent for Nagisumi v2. Read CLAUDE.md and AGENTS.md fully, then tasks/PROGRESS.md.
+Work in continuous mode: do the first "- [ ]" task, then the next, and so on without waiting for me.
+Strictly one task and one tool call at a time: no subagents, no Task/Agent tool, no parallel
+commands (my NVIDIA endpoint allows one stream). For each task: read its file and "Read first",
+do its steps, run its Verify commands (max 3 fix attempts), tick PROGRESS.md, commit
+"task NNN: <summary>", git push origin main, print a 1-2 line report, continue.
+Do NOT touch the wiki (~/Work) or run any wiki/obsidian-wiki command; it is updated only at the end
+of a phase (AGENTS.md section 1b). Stop only at a phase end (after that wiki step), when blocked,
+on a failed push, or when a task needs me and cannot be skipped. Start now with the first "- [ ]".
 ```
 
 ## Continuing
 
-After each task, review the commit, do any owner checks on the phone, then type `next` (same
-session) or start a new `fcc-claude` session and paste the prompt again. A fresh session every few
-tasks keeps the context small and the model sharp.
+Nothing to do between tasks. When the agent stops at a phase end, review the summary, do the phone
+checks listed in the task files (`Owner check`), then paste the prompt again (or type `continue`).
+A fresh `fcc-claude` session per phase keeps the context small and the model sharp.
 
 Useful one-liners:
 
-- `next` → do the next task.
-- `retry 083` → retry an owner-gated task after you added the CSV or art.
-- `stop` → the agent should only report status.
+- `continue` -> carry on with the first unchecked task.
+- `retry 083` -> retry an owner-gated task after you added the CSV or art.
+- `stop` -> finish the current task, then only report status.

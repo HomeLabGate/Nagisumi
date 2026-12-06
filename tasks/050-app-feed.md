@@ -26,7 +26,7 @@ Feed app `app.nagisumi.feed`: the TikTok-style Random/Saved feed.
 7. No special intent filters yet.
 8. Install the crash reporter in `onCreate`.
 9. Port `feature/feed/*` (FeedScreen, FeedPage, FeedSheets, FeedSpec, FolderChooser) and `feed_player_view.xml`. Reuse `FoldersScreen` approach from Gallery (copy into the app for now; a later cleanup may move it to `:core:media`).
-10. Tick this task in `tasks/PROGRESS.md`, commit as `task 050: <summary>`, push, report, stop.
+10. Tick this task in `tasks/PROGRESS.md`, commit as `task 050: <summary>`, push, then continue with the next task (AGENTS.md section 1).
 
 ## Acceptance criteria
 
@@ -44,7 +44,7 @@ scripts/check-private.sh
 
 ## Owner check (on the Galaxy A54)
 
-Put these in your final report; only the owner can do them:
+Only the owner can do these. Do not wait for them; mention the task number in the one-line report.
 
 - Feed plays videos smoothly on the A54, like, double-tap, hold 2x work.
 
@@ -54,3 +54,4 @@ Put these in your final report; only the owner can do them:
 - Other tasks' scope: do not start the next task
 - docs/OPEN_QUESTIONS.md defaults (add questions, never change defaults)
 - LICENSE, NOTICE (unless this task says so)
+- `~/Work` (the wiki): only the phase-end step in AGENTS.md section 1b may touch it

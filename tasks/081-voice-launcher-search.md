@@ -14,8 +14,8 @@ The drawer search pill gets a mic that dictates the query.
 
 ## Steps
 
-1. Mic button in the search pill → in-app dictation with the same engine (no IME needed) → fills the query live. Hidden when no model is installed (tap shows 'Download a voice model' → Settings → Voice).
-2. Tick this task in `tasks/PROGRESS.md`, commit as `task 081: <summary>`, push, report, stop.
+1. Mic button in the search pill → in-app dictation with the same `TinyAsrSpeechEngine` (no IME needed) → fills the query live. Hidden when no voice pack is installed (tap shows 'Download a voice pack' → Settings → Voice).
+2. Tick this task in `tasks/PROGRESS.md`, commit as `task 081: <summary>`, push, then continue with the next task (AGENTS.md section 1).
 
 ## Acceptance criteria
 
@@ -37,3 +37,4 @@ scripts/check-private.sh
 - Other tasks' scope: do not start the next task
 - docs/OPEN_QUESTIONS.md defaults (add questions, never change defaults)
 - LICENSE, NOTICE (unless this task says so)
+- `~/Work` (the wiki): only the phase-end step in AGENTS.md section 1b may touch it

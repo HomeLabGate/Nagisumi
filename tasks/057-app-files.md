@@ -25,7 +25,7 @@ Files app `app.nagisumi.files`.
 8. Install the crash reporter in `onCreate`.
 9. Port `FilesHomeScreen`, `FileBrowserScreen`, `CategoryScreen`, `TrashScreen`, `FileUi`, `FileRoute`. Keep the optional `MANAGE_EXTERNAL_STORAGE` explanation flow from Scrollback.
 10. Opening a file uses `Intent.ACTION_VIEW` (so Nagisumi Player/Office/Notes/Gallery are offered when installed).
-11. Tick this task in `tasks/PROGRESS.md`, commit as `task 057: <summary>`, push, report, stop.
+11. Tick this task in `tasks/PROGRESS.md`, commit as `task 057: <summary>`, push, then continue with the next task (AGENTS.md section 1).
 
 ## Acceptance criteria
 
@@ -47,3 +47,4 @@ scripts/check-private.sh
 - Other tasks' scope: do not start the next task
 - docs/OPEN_QUESTIONS.md defaults (add questions, never change defaults)
 - LICENSE, NOTICE (unless this task says so)
+- `~/Work` (the wiki): only the phase-end step in AGENTS.md section 1b may touch it

@@ -1,9 +1,16 @@
 {
   "permissions": {
-    "deny": ["Task", "Agent"]
+    "deny": [
+      "Task",
+      "Agent"
+    ]
   },
   "env": {
     "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
-    "DISABLE_NON_ESSENTIAL_MODEL_CALLS": "1"
+    "DISABLE_NON_ESSENTIAL_MODEL_CALLS": "1",
+    "WIKI_STOP_CAPTURE": "off",
+    "HIVEMIND_CAPTURE": "off",
+    "WIKI_SESSION_RECAP": "off",
+    "WIKI_PROMPT_RECALL": "off"
   }
 }

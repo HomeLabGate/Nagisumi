@@ -18,7 +18,7 @@
 1. Python 3 + Pillow only. Subcommands: `app-icon <png|svg> --module apps/music` (writes foreground 432 px webp per density or vector for SVG, monochrome, 512 px store icon, checks the glyph bounding box fits the 66 dp safe zone), `pack-icon <png|svg> --name phone`, `wallpaper <png> --name still-sea [--bundle launcher|pack]` (1440x3120 webp q90 cover-crop, 360x780 thumbnail, mean luminance ≤ 12% check).
 2. SVG → Android vector: support Lucide subset (path, circle, rect, line, polyline; stroke attributes) with a small converter; refuse other elements.
 3. `--self-test` generates fake inputs in a temp dir and checks outputs. Document usage in docs/ASSETS.md section 5.
-4. Tick this task in `tasks/PROGRESS.md`, commit as `task 093: <summary>`, push, report, stop.
+4. Tick this task in `tasks/PROGRESS.md`, commit as `task 093: <summary>`, push, then continue with the next task (AGENTS.md section 1).
 
 ## Acceptance criteria
 
@@ -40,3 +40,4 @@ scripts/check-private.sh
 - Other tasks' scope: do not start the next task
 - docs/OPEN_QUESTIONS.md defaults (add questions, never change defaults)
 - LICENSE, NOTICE (unless this task says so)
+- `~/Work` (the wiki): only the phase-end step in AGENTS.md section 1b may touch it

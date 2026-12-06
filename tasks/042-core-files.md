@@ -21,7 +21,7 @@ Port the file manager backend layer.
 3. Rename `Sb*` tokens to `Ng*`, replace `app.scrollback` imports, keep behaviour. Add only the dependencies these files need (from the version catalog).
 4. Port the matching unit tests from `../Scrollback/app/src/test/` (search by class name with `rg -l`).
 5. Add Apache Commons Compress and XZ to THIRD_PARTY_NOTICES.md.
-6. Tick this task in `tasks/PROGRESS.md`, commit as `task 042: <summary>`, push, report, stop.
+6. Tick this task in `tasks/PROGRESS.md`, commit as `task 042: <summary>`, push, then continue with the next task (AGENTS.md section 1).
 
 ## Acceptance criteria
 
@@ -43,3 +43,4 @@ scripts/check-private.sh
 - Other tasks' scope: do not start the next task
 - docs/OPEN_QUESTIONS.md defaults (add questions, never change defaults)
 - LICENSE, NOTICE (unless this task says so)
+- `~/Work` (the wiki): only the phase-end step in AGENTS.md section 1b may touch it

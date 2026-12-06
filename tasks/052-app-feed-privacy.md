@@ -19,7 +19,7 @@ Port the lock screen, hidden items and the duplicate finder screen.
 
 1. Port `LockScreen.kt` (keypad) and `DuplicatesScreen.kt`; wire PIN using `PinHasher` from `:core:media`.
 2. Feed settings screen: folders, playback, privacy (PIN), duplicates.
-3. Tick this task in `tasks/PROGRESS.md`, commit as `task 052: <summary>`, push, report, stop.
+3. Tick this task in `tasks/PROGRESS.md`, commit as `task 052: <summary>`, push, then continue with the next task (AGENTS.md section 1).
 
 ## Acceptance criteria
 
@@ -41,3 +41,4 @@ scripts/check-private.sh
 - Other tasks' scope: do not start the next task
 - docs/OPEN_QUESTIONS.md defaults (add questions, never change defaults)
 - LICENSE, NOTICE (unless this task says so)
+- `~/Work` (the wiki): only the phase-end step in AGENTS.md section 1b may touch it

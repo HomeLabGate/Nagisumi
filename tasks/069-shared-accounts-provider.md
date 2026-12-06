@@ -18,7 +18,7 @@ Let suite apps read server accounts added once in the launcher.
 
 1. Launcher: Settings → Servers (reuse `ServersScreen`). Add `AccountsProvider` (`authorities=app.nagisumi.home.accounts`, `readPermission=app.nagisumi.permission.SUITE`, exported) returning accounts with credentials decrypted on request.
 2. Contract (`:core:contracts`): column names and URIs.
-3. Tick this task in `tasks/PROGRESS.md`, commit as `task 069: <summary>`, push, report, stop.
+3. Tick this task in `tasks/PROGRESS.md`, commit as `task 069: <summary>`, push, then continue with the next task (AGENTS.md section 1).
 
 ## Acceptance criteria
 
@@ -40,3 +40,4 @@ scripts/check-private.sh
 - Other tasks' scope: do not start the next task
 - docs/OPEN_QUESTIONS.md defaults (add questions, never change defaults)
 - LICENSE, NOTICE (unless this task says so)
+- `~/Work` (the wiki): only the phase-end step in AGENTS.md section 1b may touch it

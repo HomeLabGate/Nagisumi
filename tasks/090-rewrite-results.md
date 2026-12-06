@@ -19,7 +19,7 @@ Summarise the rewrite benchmark and set the default model.
 
 1. If no `docs/benchmarks/rewrite-bench-*.csv`: this task is owner-gated: mark it `[~]` (waiting for owner rewrite benchmark) as AGENTS.md section 1a says.
 2. Add 'Rewrite results' to VOICE.md: per model tokens/s, median latency, mean rating per style, verdict vs pass bar. Set `defaultRewriteModel`. If none pass: default to rules only and add a question to OPEN_QUESTIONS about llama.cpp or the server (Ollama) engine.
-3. Tick this task in `tasks/PROGRESS.md`, commit as `task 090: <summary>`, push, report, stop.
+3. Tick this task in `tasks/PROGRESS.md`, commit as `task 090: <summary>`, push, then continue with the next task (AGENTS.md section 1).
 
 ## Acceptance criteria
 
@@ -40,3 +40,4 @@ scripts/check-private.sh
 - Other tasks' scope: do not start the next task
 - docs/OPEN_QUESTIONS.md defaults (add questions, never change defaults)
 - LICENSE, NOTICE (unless this task says so)
+- `~/Work` (the wiki): only the phase-end step in AGENTS.md section 1b may touch it

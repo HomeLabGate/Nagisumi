@@ -17,7 +17,7 @@
 1. Create `packs/wallpapers` app: wallpapers in `assets/wallpapers/*.webp` + thumbnails + `index.json` (id, name). Exported `ContentProvider` (`app.nagisumi.wallpapers.provider`, read permission = SUITE) serving files; a simple gallery activity with Apply.
 2. Launcher picker reads it via the provider.
 3. If `assets/raw/wallpapers/` is empty, ship 2 generated dark gradient placeholders (owner adds art later; this does not block the task).
-4. Tick this task in `tasks/PROGRESS.md`, commit as `task 097: <summary>`, push, report, stop.
+4. Tick this task in `tasks/PROGRESS.md`, commit as `task 097: <summary>`, push, then continue with the next task (AGENTS.md section 1).
 
 ## Acceptance criteria
 
@@ -35,7 +35,7 @@ scripts/check-private.sh
 
 ## Owner check (on the Galaxy A54)
 
-Put these in your final report; only the owner can do them:
+Only the owner can do these. Do not wait for them; mention the task number in the one-line report.
 
 - Generate 12 wallpapers with Gemini, import them, rebuild.
 
@@ -45,3 +45,4 @@ Put these in your final report; only the owner can do them:
 - Other tasks' scope: do not start the next task
 - docs/OPEN_QUESTIONS.md defaults (add questions, never change defaults)
 - LICENSE, NOTICE (unless this task says so)
+- `~/Work` (the wiki): only the phase-end step in AGENTS.md section 1b may touch it

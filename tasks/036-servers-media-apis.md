@@ -20,7 +20,7 @@ Port the Subsonic and Jellyfin clients (music and video).
 2. Port these Scrollback files into package `app.nagisumi.core.servers` (keep sub-packages): `remote/music/Subsonic.kt`, `remote/music/Jellyfin.kt`, `remote/jellyfin/JellyfinVideoApi.kt`, `remote/jellyfin/JellyfinVideo.kt`, `remote/jellyfin/JellyfinErrors.kt`, `accounts/MusicServers.kt (rest of it)`.
 3. Rename `Sb*` tokens to `Ng*`, replace `app.scrollback` imports, keep behaviour. Add only the dependencies these files need (from the version catalog).
 4. Port the matching unit tests from `../Scrollback/app/src/test/` (search by class name with `rg -l`).
-5. Tick this task in `tasks/PROGRESS.md`, commit as `task 036: <summary>`, push, report, stop.
+5. Tick this task in `tasks/PROGRESS.md`, commit as `task 036: <summary>`, push, then continue with the next task (AGENTS.md section 1).
 
 ## Acceptance criteria
 
@@ -42,3 +42,4 @@ scripts/check-private.sh
 - Other tasks' scope: do not start the next task
 - docs/OPEN_QUESTIONS.md defaults (add questions, never change defaults)
 - LICENSE, NOTICE (unless this task says so)
+- `~/Work` (the wiki): only the phase-end step in AGENTS.md section 1b may touch it

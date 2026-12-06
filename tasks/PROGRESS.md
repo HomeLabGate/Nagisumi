@@ -40,7 +40,7 @@ _Nothing blocked._
 - [x] 025 [Blur behind the drawer](025-wallpaper-blur.md) — 2026-12-06 — build only
 - [x] 026 [Home pages with page dots](026-home-pager.md) — 2026-12-06 — build only
 - [x] 027 [App widgets on the widgets page](027-widgets-host.md) — 2026-12-06 — unit tests
-- [ ] 028 [Glance cards on home](028-home-glance.md)
+- [x] 028 [Glance cards on home](028-home-glance.md) — 2026-12-06 — build only
 - [ ] 029 [Backup and restore launcher settings](029-settings-backup.md)
 - [ ] 030 [About and open-source licences](030-about-licenses.md)
 - [ ] 031 [Launcher MVP device checklist](031-mvp-device-checklist.md)

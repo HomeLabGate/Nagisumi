@@ -11,6 +11,8 @@ import android.text.format.DateFormat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.nagisumi.home.NagisumiApp
+import app.nagisumi.home.system.GlanceState
+import app.nagisumi.home.system.glanceFlow
 import app.nagisumi.launcher.core.AppEntry
 import app.nagisumi.launcher.core.AppKey
 import app.nagisumi.launcher.core.LauncherSettings
@@ -109,6 +111,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         trySend(Unit)
         awaitClose { getApplication<Application>().unregisterReceiver(receiver) }
     }
+
+    val glance: StateFlow<GlanceState> = glanceFlow(application)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), GlanceState())
 
     val clock: StateFlow<ClockState> = ticks
         .map { format(LocalDateTime.now()) }

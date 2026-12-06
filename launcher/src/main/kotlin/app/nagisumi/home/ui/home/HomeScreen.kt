@@ -28,6 +28,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import app.nagisumi.home.R
+import app.nagisumi.home.system.GlanceState
 import app.nagisumi.launcher.core.AppKey
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.pager.HorizontalPager
@@ -66,6 +67,9 @@ fun HomeScreen(
     onSwipeDown: () -> Unit,
     onPinchIn: () -> Unit,
     onLongPressEmpty: (IntOffset) -> Unit,
+    glance: GlanceState,
+    onAlarmClick: () -> Unit,
+    onBatteryClick: () -> Unit,
     pagerState: PagerState,
     widgetsPage: @Composable () -> Unit,
     modifier: Modifier = Modifier,
@@ -104,6 +108,12 @@ fun HomeScreen(
                     BasicText(
                         text = clock.date,
                         style = NgType.body.copy(color = NgColors.TextSecondary),
+                    )
+                    GlanceCards(
+                        state = glance,
+                        onAlarmClick = onAlarmClick,
+                        onBatteryClick = onBatteryClick,
+                        modifier = Modifier.padding(top = NgSpace.l),
                     )
                 }
             } else {
@@ -202,6 +212,9 @@ private fun HomeScreenPreview() {
             onSwipeDown = {},
             onPinchIn = {},
             onLongPressEmpty = {},
+            glance = GlanceState(),
+            onAlarmClick = {},
+            onBatteryClick = {},
             pagerState = rememberPagerState { 2 },
             widgetsPage = {},
         )

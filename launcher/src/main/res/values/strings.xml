@@ -45,4 +45,8 @@
     <string name="widgets_add">Add widget</string>
     <string name="menu_widgets">Widgets</string>
     <string name="widget_remove">Remove widget</string>
+    <string name="glance_alarm">Next alarm</string>
+    <string name="glance_battery_title">Battery</string>
+    <string name="glance_battery">%1$d%%</string>
+    <string name="glance_battery_charging">%1$d%% · charging</string>
 </resources>

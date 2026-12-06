@@ -63,6 +63,7 @@ fun HomeRoot(
 ) {
     val clock by viewModel.clock.collectAsStateWithLifecycle()
     val apps by viewModel.visibleApps.collectAsStateWithLifecycle()
+    val glance by viewModel.glance.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     var openSaved by rememberSaveable { mutableStateOf(false) }
     val drawer = rememberDrawerState(initiallyOpen = openSaved)
@@ -153,6 +154,13 @@ fun HomeRoot(
             onSwipeDown = { StatusBar.expandNotifications(context) },
             onPinchIn = onOpenSettings,
             onLongPressEmpty = { point -> homeMenuAt = point },
+            glance = glance,
+            onAlarmClick = onClockClick,
+            onBatteryClick = {
+                val intent = Intent(Intent.ACTION_POWER_USAGE_SUMMARY)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                runCatching { context.startActivity(intent) }
+            },
             pagerState = pagerState,
             widgetsPage = {
                 WidgetsPage(

@@ -34,6 +34,7 @@ fun SettingsScreen(
     onRestore: () -> Unit,
     onOpenSource: () -> Unit,
     onOpenLicences: () -> Unit,
+    onOpenCrashLog: () -> Unit,
     onBack: () -> Unit,
 ) {
     val listState = rememberLazyListState()
@@ -161,6 +162,12 @@ fun SettingsScreen(
                         title = stringResource(R.string.settings_licences),
                         subtitle = stringResource(R.string.settings_licences_summary),
                         onClick = onOpenLicences,
+                    )
+                    RowDivider()
+                    SettingsRow(
+                        title = stringResource(R.string.settings_crash_log),
+                        subtitle = stringResource(R.string.settings_crash_log_summary),
+                        onClick = onOpenCrashLog,
                     )
                 }
             }

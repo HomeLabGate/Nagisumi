@@ -37,6 +37,8 @@
     <string name="settings_hidden_count">%1$d hidden</string>
     <string name="settings_section_about">About</string>
     <string name="settings_version">Version</string>
+    <string name="settings_crash_log">Crash log</string>
+    <string name="settings_crash_log_summary">Sanitized reports stored only on this device</string>
     <string name="settings_licences">Open-source licences</string>
     <string name="settings_licences_summary">GPL-3.0 and third-party notices</string>
     <string name="settings_based_on">Based on Nagisumi by Pourya FA</string>

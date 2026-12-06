@@ -22,8 +22,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import app.nagisumi.core.crash.feature.settings.CrashLogScreen
 import app.nagisumi.core.design.components.LicenseText
 import app.nagisumi.core.design.components.OpenSourceLicensesScreen
+import app.nagisumi.home.NagisumiApp
 import app.nagisumi.home.R
 import app.nagisumi.home.system.HomeRole
 import app.nagisumi.home.ui.home.HomeRoot
@@ -38,6 +40,7 @@ object Routes {
     const val HOME = "home"
     const val SETTINGS = "settings"
     const val LICENCES = "settings/licences"
+    const val CRASH = "settings/crash"
     const val HIDDEN = "settings/hidden"
 }
 
@@ -126,6 +129,7 @@ fun AppNav(
                     runCatching { context.startActivity(intent) }
                 },
                 onOpenLicences = { nav.navigate(Routes.LICENCES) },
+                onOpenCrashLog = { nav.navigate(Routes.CRASH) },
                 onBack = { nav.popBackStack() },
             )
         }
@@ -151,6 +155,13 @@ fun AppNav(
                 texts = texts,
                 onBack = { nav.popBackStack() },
             )
+        }
+        composable(Routes.CRASH) {
+            val context = LocalContext.current
+            val store = remember(context) {
+                (context.applicationContext as NagisumiApp).container.crashLog
+            }
+            CrashLogScreen(store = store, onBack = { nav.popBackStack() })
         }
         composable(Routes.HIDDEN) {
             val hidden by viewModel.hiddenApps.collectAsStateWithLifecycle()

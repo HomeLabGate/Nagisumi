@@ -18,6 +18,7 @@ rootProject.name = "Nagisumi"
 // modules are added by later tasks
 include(":core:common")
 include(":core:contracts")
+include(":core:crash")
 include(":core:design")
 include(":launcher")
 include(":launcher-core")

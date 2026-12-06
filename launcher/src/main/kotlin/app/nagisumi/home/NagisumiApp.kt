@@ -3,6 +3,7 @@
 package app.nagisumi.home
 
 import android.app.Application
+import app.nagisumi.core.crash.CrashReporter
 
 class NagisumiApp : Application() {
     lateinit var container: AppContainer
@@ -11,5 +12,6 @@ class NagisumiApp : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+        CrashReporter.install(this, container.crashLog)
     }
 }

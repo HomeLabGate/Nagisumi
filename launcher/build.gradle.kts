@@ -48,6 +48,7 @@ android {
 
 dependencies {
     implementation(project(":core:common"))
+    implementation(project(":core:crash"))
     implementation(project(":core:design"))
     implementation(project(":launcher-core"))
     implementation(libs.androidx.activity.compose)

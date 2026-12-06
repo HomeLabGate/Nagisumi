@@ -60,6 +60,7 @@ fun HomeScreen(
     onSwipeDown: () -> Unit,
     onPinchIn: () -> Unit,
     modifier: Modifier = Modifier,
+    banner: (@Composable () -> Unit)? = null,
 ) {
     Box(
         modifier = modifier
@@ -85,14 +86,20 @@ fun HomeScreen(
                 style = NgType.body.copy(color = NgColors.TextSecondary),
             )
         }
-        Dock(
-            dock = dock,
-            icon = dockIcon,
-            onClick = onDockClick,
-            onLongClick = onDockLongClick,
-            onEmptyClick = onEmptySlotClick,
+        Column(
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = NgSpace.l),
-        )
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(NgSpace.l),
+        ) {
+            banner?.invoke()
+            Dock(
+                dock = dock,
+                icon = dockIcon,
+                onClick = onDockClick,
+                onLongClick = onDockLongClick,
+                onEmptyClick = onEmptySlotClick,
+            )
+        }
     }
 }
 

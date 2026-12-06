@@ -21,6 +21,7 @@ object LauncherSettingsCodec {
         val openKeyboardOnDrawer: Boolean = false,
         val dockSize: Int = LauncherSettings.DEFAULT_DOCK_SIZE,
         val dockInitialized: Boolean = false,
+        val homePromptDismissed: Boolean = false,
         val schemaVersion: Int = LauncherSettings.SCHEMA_VERSION,
     )
 
@@ -34,6 +35,7 @@ object LauncherSettingsCodec {
             openKeyboardOnDrawer = settings.openKeyboardOnDrawer,
             dockSize = settings.dockSize,
             dockInitialized = settings.dockInitialized,
+            homePromptDismissed = settings.homePromptDismissed,
             schemaVersion = settings.schemaVersion,
         ),
     )
@@ -57,6 +59,7 @@ object LauncherSettingsCodec {
             openKeyboardOnDrawer = stored.openKeyboardOnDrawer,
             dockSize = size,
             dockInitialized = stored.dockInitialized,
+            homePromptDismissed = stored.homePromptDismissed,
         )
     }
 }

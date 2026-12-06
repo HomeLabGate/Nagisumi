@@ -18,6 +18,8 @@ class LauncherSettingsCodecTest {
             drawerColumns = 5,
             openKeyboardOnDrawer = true,
             dockSize = 5,
+            dockInitialized = true,
+            homePromptDismissed = true,
         )
         assertEquals(settings, LauncherSettingsCodec.decode(LauncherSettingsCodec.encode(settings)))
     }

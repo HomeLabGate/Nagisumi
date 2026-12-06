@@ -12,6 +12,8 @@ data class LauncherSettings(
     val dockSize: Int = DEFAULT_DOCK_SIZE,
     /** Set once default apps were placed, so an emptied dock is not refilled on next start. */
     val dockInitialized: Boolean = false,
+    /** The user closed the "make Nagisumi your home screen" card. */
+    val homePromptDismissed: Boolean = false,
     val schemaVersion: Int = SCHEMA_VERSION,
 ) {
     /** The label to show: the user's rename when set, else the system label. */

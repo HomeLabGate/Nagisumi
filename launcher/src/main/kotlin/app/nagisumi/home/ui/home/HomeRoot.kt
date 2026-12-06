@@ -6,6 +6,8 @@ import android.app.SearchManager
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -18,7 +20,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.nagisumi.home.system.HomeRole
 import app.nagisumi.home.system.StatusBar
 import app.nagisumi.home.ui.common.AppIcon
 import app.nagisumi.home.ui.drawer.DrawerSheet
@@ -45,6 +49,15 @@ fun HomeRoot(
     val drawer = rememberDrawerState(initiallyOpen = openSaved)
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    var isHome by remember { mutableStateOf(HomeRole.isHeld(context)) }
+    // The role can change while we are away (system dialog or Settings), so re-check on resume.
+    LifecycleResumeEffect(Unit) {
+        isHome = HomeRole.isHeld(context)
+        onPauseOrDispose {}
+    }
+    val roleRequest = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+    ) { isHome = HomeRole.isHeld(context) }
     var pickSlot by remember { mutableStateOf<Int?>(null) }
     var renaming by remember { mutableStateOf<MenuTarget?>(null) }
     var menu by remember { mutableStateOf<MenuTarget?>(null) }
@@ -92,6 +105,16 @@ fun HomeRoot(
             },
             onSwipeDown = { StatusBar.expandNotifications(context) },
             onPinchIn = onOpenSettings,
+            banner = if (isHome || settings.homePromptDismissed) {
+                null
+            } else {
+                {
+                    DefaultHomeCard(
+                        onSetDefault = { roleRequest.launch(HomeRole.requestIntent(context)) },
+                        onDismiss = { viewModel.edit { it.copy(homePromptDismissed = true) } },
+                    )
+                }
+            },
             onEmptySlotClick = { slot ->
                 pickSlot = slot
                 scope.launch { drawer.open() }

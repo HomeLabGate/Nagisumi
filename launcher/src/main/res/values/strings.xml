@@ -20,4 +20,7 @@
     <string name="rename_reset">Reset</string>
     <string name="rename_save">Save</string>
     <string name="settings_title">Settings</string>
+    <string name="home_prompt_title">Make Nagisumi your home screen</string>
+    <string name="home_prompt_action">Set</string>
+    <string name="home_prompt_dismiss">Dismiss</string>
 </resources>

@@ -35,7 +35,7 @@ _Nothing blocked._
 - [x] 020 [Dock with default apps](020-dock.md) — 2026-12-06 — unit tests
 - [x] 021 [Hidden apps screen and rename dialog](021-hidden-rename.md) — 2026-12-06 — build only
 - [x] 022 [Home gestures](022-home-gestures.md) — 2026-12-06 — build only
-- [ ] 023 [Set-as-default onboarding card](023-default-home-onboarding.md)
+- [x] 023 [Set-as-default onboarding card](023-default-home-onboarding.md) — 2026-12-06 — build only
 - [ ] 024 [Launcher settings screen](024-launcher-settings.md)
 - [ ] 025 [Blur behind the drawer](025-wallpaper-blur.md)
 - [ ] 026 [Home pages with page dots](026-home-pager.md)

@@ -26,6 +26,15 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.runtime.saveable.rememberSaveable
+import app.nagisumi.home.R
+import app.nagisumi.launcher.core.SearchRanker
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -143,15 +152,27 @@ fun DrawerSheet(
     apps: List<AppEntry>,
     columns: Int,
     iconLoader: IconLoader,
+    openKeyboardOnDrawer: Boolean,
     onLaunch: (AppKey, Rect?) -> Boolean,
+    onWebSearch: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var query by rememberSaveable { mutableStateOf("") }
+    val results = remember(query, apps) { SearchRanker.rank(query, apps) }
     val haptics = rememberHaptics()
     val scope = rememberCoroutineScope()
     val gridState = rememberLazyGridState()
 
     LaunchedEffect(state.draggable.settledValue) {
-        if (state.isOpen) haptics.tick() else gridState.scrollToItem(0)
+        if (state.isOpen) {
+            haptics.tick()
+        } else {
+            gridState.scrollToItem(0)
+            query = ""
+        }
+    }
+    val launch: (AppKey, Rect?) -> Unit = { key, bounds ->
+        if (onLaunch(key, bounds)) scope.launch { state.close() }
     }
 
     Column(
@@ -174,16 +195,37 @@ fun DrawerSheet(
             .background(NgColors.Surface.copy(alpha = 0.96f), NgRadius.Sheet)
             .windowInsetsPadding(WindowInsets.safeDrawing),
     ) {
-        AppGrid(
-            apps = apps,
-            columns = columns,
-            iconLoader = iconLoader,
-            gridState = gridState,
-            onLaunch = { key, bounds ->
-                if (onLaunch(key, bounds)) scope.launch { state.close() }
+        SearchPill(
+            query = query,
+            onQueryChange = { query = it },
+            onGo = {
+                val top = results.firstOrNull()
+                if (top != null) launch(top.key, null) else if (query.isNotBlank()) {
+                    onWebSearch(query.trim())
+                }
             },
-            modifier = Modifier.fillMaxWidth().weight(1f),
+            focusOnOpen = openKeyboardOnDrawer && state.isOpen,
+            modifier = Modifier.padding(horizontal = NgSpace.screenH, vertical = NgSpace.m),
         )
+        if (query.isBlank()) {
+            AppGrid(
+                apps = apps,
+                columns = columns,
+                iconLoader = iconLoader,
+                gridState = gridState,
+                onLaunch = launch,
+                modifier = Modifier.fillMaxWidth().weight(1f),
+            )
+        } else {
+            SearchResults(
+                query = query,
+                results = results,
+                iconLoader = iconLoader,
+                onLaunch = launch,
+                onWebSearch = { onWebSearch(query.trim()) },
+                modifier = Modifier.fillMaxWidth().weight(1f),
+            )
+        }
     }
 }
 
@@ -230,5 +272,45 @@ private fun AppCell(app: AppEntry, iconLoader: IconLoader, onLaunch: (AppKey, Re
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = 2.dp),
         )
+    }
+}
+
+@Composable
+private fun SearchResults(
+    query: String,
+    results: List<AppEntry>,
+    iconLoader: IconLoader,
+    onLaunch: (AppKey, Rect?) -> Unit,
+    onWebSearch: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    LazyColumn(modifier.padding(horizontal = NgSpace.m)) {
+        if (results.isEmpty()) {
+            item {
+                BasicText(
+                    text = stringResource(R.string.search_web, query.trim()),
+                    style = NgType.body.copy(color = NgColors.TextPrimary),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(onClick = onWebSearch)
+                        .padding(NgSpace.l),
+                )
+            }
+        }
+        itemsIndexed(results, key = { _, app -> app.key.serialize() }) { index, app ->
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(NgRadius.Small)
+                    .background(if (index == 0) NgColors.ChromeHighlight else Color.Transparent)
+                    .clickable { onLaunch(app.key, null) }
+                    .padding(NgSpace.m),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(NgSpace.l),
+            ) {
+                AppIcon(app.key, iconLoader, size = 40.dp)
+                BasicText(app.label, style = NgType.body.copy(color = NgColors.TextPrimary))
+            }
+        }
     }
 }

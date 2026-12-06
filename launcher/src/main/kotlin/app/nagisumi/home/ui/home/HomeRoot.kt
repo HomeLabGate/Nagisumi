@@ -2,6 +2,8 @@
 // Copyright (C) 2026 Pourya FA
 package app.nagisumi.home.ui.home
 
+import android.app.SearchManager
+import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,6 +15,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nagisumi.home.ui.drawer.DrawerSheet
 import app.nagisumi.home.ui.drawer.drawerDraggable
@@ -28,6 +31,7 @@ fun HomeRoot(viewModel: HomeViewModel, onClockClick: () -> Unit) {
     var openSaved by rememberSaveable { mutableStateOf(false) }
     val drawer = rememberDrawerState(initiallyOpen = openSaved)
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
 
     LaunchedEffect(drawer.draggable.settledValue) { openSaved = drawer.isOpen }
     BackHandler(enabled = !drawer.isClosed) { scope.launch { drawer.close() } }
@@ -39,7 +43,18 @@ fun HomeRoot(viewModel: HomeViewModel, onClockClick: () -> Unit) {
             apps = apps,
             columns = settings.drawerColumns,
             iconLoader = viewModel.iconLoader,
+            openKeyboardOnDrawer = settings.openKeyboardOnDrawer,
             onLaunch = viewModel::launch,
+            onWebSearch = { query ->
+                // Only the intent: with no browser the search is simply ignored.
+                runCatching {
+                    context.startActivity(
+                        Intent(Intent.ACTION_WEB_SEARCH)
+                            .putExtra(SearchManager.QUERY, query)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
+                }
+            },
         )
     }
 }

@@ -347,6 +347,7 @@ private fun AppCell(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun SearchResults(
     query: String,
@@ -371,12 +372,25 @@ private fun SearchResults(
             }
         }
         itemsIndexed(results, key = { _, app -> app.key.serialize() }) { index, app ->
+            var bounds by remember { mutableStateOf(Rect()) }
             Row(
                 Modifier
                     .fillMaxWidth()
                     .clip(NgRadius.Small)
                     .background(if (index == 0) NgColors.ChromeHighlight else Color.Transparent)
-                    .clickable { onLaunch(app.key, null) }
+                    .onGloballyPositioned { coords ->
+                        val r = coords.boundsInWindow()
+                        bounds = Rect(
+                            r.left.toInt(),
+                            r.top.toInt(),
+                            r.right.toInt(),
+                            r.bottom.toInt(),
+                        )
+                    }
+                    .combinedClickable(
+                        onLongClick = { onLongPress(app, bounds) },
+                        onClick = { onLaunch(app.key, bounds) },
+                    )
                     .padding(NgSpace.m),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(NgSpace.l),

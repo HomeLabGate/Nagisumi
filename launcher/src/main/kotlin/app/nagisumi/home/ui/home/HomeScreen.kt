@@ -30,6 +30,9 @@ import androidx.compose.ui.semantics.semantics
 import app.nagisumi.home.R
 import app.nagisumi.launcher.core.AppKey
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.IntOffset
@@ -47,7 +50,7 @@ import app.nagisumi.core.design.theme.NgRadius
 import app.nagisumi.core.design.theme.NgSpace
 import app.nagisumi.core.design.theme.NgType
 
-private const val DOCK_SLOTS = 4
+private val WIDGETS_BOTTOM_RESERVE = 190.dp
 private val DockSlotSize = 56.dp
 
 /** Home page: clock and date top-left, empty glass dock floating above the gesture bar. */
@@ -63,6 +66,8 @@ fun HomeScreen(
     onSwipeDown: () -> Unit,
     onPinchIn: () -> Unit,
     onLongPressEmpty: (IntOffset) -> Unit,
+    pagerState: PagerState,
+    widgetsPage: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     banner: (@Composable () -> Unit)? = null,
 ) {
@@ -87,16 +92,26 @@ fun HomeScreen(
             }
             .padding(horizontal = NgSpace.screenH),
     ) {
-        Column(modifier = Modifier.align(Alignment.TopStart).padding(top = NgSpace.xl)) {
-            BasicText(
-                text = clock.time,
-                style = NgType.clockLarge.copy(color = NgColors.TextPrimary),
-                modifier = Modifier.clickable(onClick = onClockClick),
-            )
-            BasicText(
-                text = clock.date,
-                style = NgType.body.copy(color = NgColors.TextSecondary),
-            )
+        // Horizontal pager here, vertical drawer drag on the root: the axes do not compete.
+        HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
+            if (page == 0) {
+                Column(Modifier.padding(top = NgSpace.xl)) {
+                    BasicText(
+                        text = clock.time,
+                        style = NgType.clockLarge.copy(color = NgColors.TextPrimary),
+                        modifier = Modifier.clickable(onClick = onClockClick),
+                    )
+                    BasicText(
+                        text = clock.date,
+                        style = NgType.body.copy(color = NgColors.TextSecondary),
+                    )
+                }
+            } else {
+                // Keeps the widgets clear of the dock and page dots below.
+                Box(Modifier.fillMaxSize().padding(bottom = WIDGETS_BOTTOM_RESERVE)) {
+                    widgetsPage()
+                }
+            }
         }
         Column(
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = NgSpace.l),
@@ -104,6 +119,7 @@ fun HomeScreen(
             verticalArrangement = Arrangement.spacedBy(NgSpace.l),
         ) {
             banner?.invoke()
+            PageDots(count = pagerState.pageCount, current = pagerState.currentPage)
             Dock(
                 dock = dock,
                 icon = dockIcon,
@@ -186,6 +202,8 @@ private fun HomeScreenPreview() {
             onSwipeDown = {},
             onPinchIn = {},
             onLongPressEmpty = {},
+            pagerState = rememberPagerState { 2 },
+            widgetsPage = {},
         )
     }
 }

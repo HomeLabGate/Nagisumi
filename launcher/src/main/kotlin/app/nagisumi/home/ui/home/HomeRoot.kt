@@ -11,6 +11,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
@@ -47,6 +48,7 @@ import kotlinx.coroutines.launch
 private const val SCRIM_ALPHA_BLURRED = 0.35f
 private const val SCRIM_ALPHA_SOLID = 0.85f
 private const val HOME_SHRINK = 0.06f
+private const val PAGE_COUNT = 2
 
 /** Home page plus the drawer, sharing one drag state. */
 @Composable
@@ -73,6 +75,8 @@ fun HomeRoot(
         ActivityResultContracts.StartActivityForResult(),
     ) { isHome = HomeRole.isHeld(context) }
     var pickSlot by remember { mutableStateOf<Int?>(null) }
+    // rememberPagerState is saveable, so the current page survives rotation.
+    val pagerState = rememberPagerState { PAGE_COUNT }
     var homeMenuAt by remember { mutableStateOf<IntOffset?>(null) }
     var renaming by remember { mutableStateOf<MenuTarget?>(null) }
     var menu by remember { mutableStateOf<MenuTarget?>(null) }
@@ -138,6 +142,8 @@ fun HomeRoot(
             onSwipeDown = { StatusBar.expandNotifications(context) },
             onPinchIn = onOpenSettings,
             onLongPressEmpty = { point -> homeMenuAt = point },
+            pagerState = pagerState,
+            widgetsPage = { WidgetsEmptyState(onAddWidget = {}) },
             banner = if (isHome || settings.homePromptDismissed) {
                 null
             } else {
@@ -191,6 +197,9 @@ fun HomeRoot(
                 anchor = point,
                 items = listOf(
                     HomeMenuItem(stringResource(R.string.menu_settings), onOpenSettings),
+                    HomeMenuItem(stringResource(R.string.menu_widgets)) {
+                        scope.launch { pagerState.animateScrollToPage(1) }
+                    },
                     HomeMenuItem(stringResource(R.string.menu_wallpaper)) {
                         val intent = Intent(Intent.ACTION_SET_WALLPAPER)
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

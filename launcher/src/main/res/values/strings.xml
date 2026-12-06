@@ -41,4 +41,7 @@
     <string name="settings_open">Open settings</string>
     <string name="menu_settings">Settings</string>
     <string name="menu_wallpaper">Wallpaper</string>
+    <string name="widgets_empty">No widgets yet</string>
+    <string name="widgets_add">Add widget</string>
+    <string name="menu_widgets">Widgets</string>
 </resources>

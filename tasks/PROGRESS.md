@@ -43,7 +43,7 @@ _Nothing blocked._
 - [x] 028 [Glance cards on home](028-home-glance.md) — 2026-12-06 — build only
 - [x] 029 [Backup and restore launcher settings](029-settings-backup.md) — 2026-12-06 — unit tests
 - [x] 030 [About and open-source licences](030-about-licenses.md) — 2026-12-06 — build only
-- [ ] 031 [Launcher MVP device checklist](031-mvp-device-checklist.md)
+- [x] 031 [Launcher MVP device checklist](031-mvp-device-checklist.md) — 2026-12-06 — not tested
 
 ## Phase 2: Shared libraries from Scrollback
 

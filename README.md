@@ -62,6 +62,7 @@ each output name. Additional local secret patterns can be kept in the gitignored
 | [docs/ASSETS.md](docs/ASSETS.md) | Icon and wallpaper specs, Gemini prompts, import pipeline |
 | [docs/VOICE.md](docs/VOICE.md) | Nagisumi Voice and Speak & Rewrite, model evaluation plan |
 | [docs/OPEN_QUESTIONS.md](docs/OPEN_QUESTIONS.md) | Decisions waiting on the owner |
+| [docs/testing/launcher-mvp.md](docs/testing/launcher-mvp.md) | Phase 1 device checklist for the A54 |
 | [tasks/](tasks/) | Numbered, small, sequential tasks with acceptance criteria |
 
 ## Related repositories (read only from this project)

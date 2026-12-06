@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Pourya FA
 package app.nagisumi.launcher.core
 
+import org.junit.Assert.assertFalse
 import org.junit.Test
 import org.junit.Assert.assertEquals
 
@@ -23,6 +24,17 @@ class LauncherSettingsCodecTest {
             widgets = listOf(7, 9),
         )
         assertEquals(settings, LauncherSettingsCodec.decode(LauncherSettingsCodec.encode(settings)))
+    }
+
+    @Test
+    fun drawerKeyboardIsOffByDefault() {
+        assertFalse(LauncherSettings().openKeyboardOnDrawer)
+    }
+
+    @Test
+    fun missingDrawerKeyboardKeyDecodesAsOff() {
+        val restored = LauncherSettingsCodec.decode("""{"drawerColumns":5}""")
+        assertFalse(restored.openKeyboardOnDrawer)
     }
 
     @Test

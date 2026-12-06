@@ -3,6 +3,7 @@
 package app.nagisumi.launcher.core
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -23,6 +24,15 @@ class SettingsBackupTest {
     fun roundTripKeepsSettingsButNotWidgetIds() {
         val result = SettingsBackup.import(SettingsBackup.export(sample))
         assertEquals(Outcome.Success(sample.copy(widgets = emptyList())), result)
+    }
+
+    @Test
+    fun backupWithoutKeyboardKeyRestoresOff() {
+        val text = """
+            {"format":"nagisumi-launcher-settings","schemaVersion":1,"settings":{}}
+        """.trimIndent()
+        val restored = SettingsBackup.import(text) as Outcome.Success<LauncherSettings>
+        assertFalse(restored.value.openKeyboardOnDrawer)
     }
 
     @Test

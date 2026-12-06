@@ -29,7 +29,8 @@
     <string name="settings_default_home_no">Another launcher is your home screen</string>
     <string name="settings_section_drawer">Drawer</string>
     <string name="settings_columns">Columns</string>
-    <string name="settings_open_keyboard">Open keyboard with the drawer</string>
+    <string name="settings_open_keyboard">Open keyboard when the drawer opens</string>
+    <string name="settings_open_keyboard_summary">Off by default. Tap the search box to type.</string>
     <string name="settings_section_dock">Dock</string>
     <string name="settings_dock_size">Dock size</string>
     <string name="settings_section_apps">Apps</string>

@@ -57,7 +57,7 @@ Phase 1 fixes first (found by the owner's A54 phone checks; tasks 031a-031e, not
 - [x] 031b [FIX the drawer showing only 32 of about 201 apps](031b-fix-app-visibility.md) — 2026-12-06 — build only
 - [x] 031c [FIX next-alarm card tap: Permission Denial](031c-fix-alarm-card-tap.md) — 2026-12-06 — unit tests
 - [x] 031d [FIX search results: long-press opens the app menu](031d-fix-search-result-long-press.md) — 2026-12-06 — unit tests
-- [ ] 031e [Drawer search must not open the keyboard by default](031e-drawer-search-no-autofocus.md)
+- [x] 031e [Drawer search must not open the keyboard by default](031e-drawer-search-no-autofocus.md) — 2026-12-06 — unit tests
 
 - [ ] 032 [`:core:contracts` suite IDs, deep links and catalog model](032-core-contracts.md)
 - [ ] 033 [`:core:crash` local crash log](033-core-crash.md)

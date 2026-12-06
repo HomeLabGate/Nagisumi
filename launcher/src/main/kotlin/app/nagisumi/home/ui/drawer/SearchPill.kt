@@ -41,7 +41,7 @@ fun SearchPill(
     query: String,
     onQueryChange: (String) -> Unit,
     onGo: () -> Unit,
-    focusOnOpen: Boolean,
+    focusOnOpen: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val focus = remember { FocusRequester() }

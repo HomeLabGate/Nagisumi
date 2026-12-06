@@ -93,6 +93,7 @@ fun SettingsScreen(
                     RowDivider()
                     SettingsRow(
                         title = stringResource(R.string.settings_open_keyboard),
+                        subtitle = stringResource(R.string.settings_open_keyboard_summary),
                         trailing = {
                             NgSwitch(
                                 checked = settings.openKeyboardOnDrawer,

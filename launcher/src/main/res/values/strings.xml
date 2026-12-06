@@ -4,4 +4,11 @@
     <string name="search_hint">Search apps</string>
     <string name="search_clear">Clear search</string>
     <string name="search_web">Search the web for “%1$s”</string>
+    <string name="menu_app_info">App info</string>
+    <string name="menu_uninstall">Uninstall</string>
+    <string name="menu_hide">Hide</string>
+    <string name="menu_rename">Rename</string>
+    <string name="menu_add_to_dock">Add to dock</string>
+    <string name="menu_remove_from_dock">Remove from dock</string>
+    <string name="menu_hidden_apps">Hidden apps…</string>
 </resources>

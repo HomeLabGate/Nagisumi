@@ -62,6 +62,47 @@ class AppRepository(context: Context) {
         }.isSuccess
     }
 
+    fun showAppInfo(key: AppKey, sourceBounds: android.graphics.Rect?) {
+        val info = activities.value[key] ?: return
+        runCatching {
+            launcherApps.startAppDetailsActivity(info.componentName, info.user, sourceBounds, null)
+        }
+    }
+
+    fun isSystemApp(key: AppKey): Boolean {
+        val flags = activities.value[key]?.applicationInfo?.flags ?: return true
+        return flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM != 0
+    }
+
+    /** Up to [limit] dynamic, manifest or pinned shortcuts; empty without host permission. */
+    suspend fun shortcuts(key: AppKey, limit: Int): List<android.content.pm.ShortcutInfo> =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val info = activities.value[key] ?: return@withContext emptyList()
+            if (!launcherApps.hasShortcutHostPermission()) return@withContext emptyList()
+            val query = LauncherApps.ShortcutQuery()
+                .setPackage(key.packageName)
+                .setActivity(info.componentName)
+                .setQueryFlags(
+                    LauncherApps.ShortcutQuery.FLAG_MATCH_DYNAMIC or
+                        LauncherApps.ShortcutQuery.FLAG_MATCH_MANIFEST or
+                        LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED,
+                )
+            runCatching { launcherApps.getShortcuts(query, info.user) }
+                .getOrNull().orEmpty().filter { it.isEnabled }.take(limit)
+        }
+
+    fun startShortcut(
+        shortcut: android.content.pm.ShortcutInfo,
+        sourceBounds: android.graphics.Rect?,
+    ) {
+        runCatching {
+            launcherApps.startShortcut(shortcut, sourceBounds, null)
+        }
+    }
+
+    /** The profile owning [key], needed for the uninstall intent of work-profile apps. */
+    fun userHandle(key: AppKey): UserHandle? = activities.value[key]?.user
+
     fun refresh() {
         worker.execute { load() }
     }

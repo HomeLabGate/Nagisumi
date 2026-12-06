@@ -15,6 +15,37 @@ data class LauncherSettings(
     /** The label to show: the user's rename when set, else the system label. */
     fun displayLabel(entry: AppEntry): String = renamed[entry.key] ?: entry.label
 
+    fun withHidden(key: AppKey, hide: Boolean): LauncherSettings = copy(
+        hidden = if (hide) hidden + key else hidden - key,
+        // A hidden app must not linger in the dock.
+        dock = if (hide) dock.map { if (it == key) null else it } else dock,
+    )
+
+    /** Blank names reset to the system label. */
+    fun withRename(key: AppKey, name: String?): LauncherSettings {
+        val clean = name?.trim().orEmpty()
+        return copy(renamed = if (clean.isEmpty()) renamed - key else renamed + (key to clean))
+    }
+
+    val hasFreeDockSlot: Boolean get() = dock.any { it == null }
+
+    /** Puts [key] in the first empty slot; unchanged when full or already docked. */
+    fun withDockAdd(key: AppKey): LauncherSettings {
+        if (key in dock) return this
+        val slot = dock.indexOfFirst { it == null }
+        return if (slot < 0) this else copy(dock = dock.toMutableList().also { it[slot] = key })
+    }
+
+    fun withDockRemove(key: AppKey): LauncherSettings =
+        copy(dock = dock.map { if (it == key) null else it })
+
+    /** Fills one specific empty or occupied slot (used by "pick for dock"). */
+    fun withDockSlot(slot: Int, key: AppKey): LauncherSettings {
+        if (slot !in dock.indices) return this
+        val cleared = dock.map { if (it == key) null else it }
+        return copy(dock = cleared.toMutableList().also { it[slot] = key })
+    }
+
     companion object {
         const val SCHEMA_VERSION = 1
         const val DEFAULT_DOCK_SIZE = 4

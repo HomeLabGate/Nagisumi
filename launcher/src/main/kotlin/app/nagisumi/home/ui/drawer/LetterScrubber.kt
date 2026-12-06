@@ -95,7 +95,8 @@ fun LetterScrubber(
                 Modifier
                     // The bubble floats left of the strip so a thumb does not cover it.
                     .offset {
-                        IntOffset(-BUBBLE_GAP.roundToPx(), (touchY - BUBBLE_SIZE.toPx() / 2).toInt())
+                        val top = (touchY - BUBBLE_SIZE.toPx() / 2).toInt()
+                        IntOffset(-BUBBLE_GAP.roundToPx(), top)
                     }
                     .size(BUBBLE_SIZE)
                     .chromeGlass(NgRadius.Large),

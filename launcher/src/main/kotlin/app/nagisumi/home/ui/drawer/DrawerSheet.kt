@@ -6,6 +6,7 @@ import android.graphics.Rect
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.AnchoredDraggableState
 import androidx.compose.foundation.gestures.DraggableAnchors
 import androidx.compose.foundation.gestures.Orientation
@@ -155,6 +156,7 @@ fun DrawerSheet(
     iconLoader: IconLoader,
     openKeyboardOnDrawer: Boolean,
     onLaunch: (AppKey, Rect?) -> Boolean,
+    onLongPress: (AppEntry, Rect) -> Unit,
     onWebSearch: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -217,6 +219,7 @@ fun DrawerSheet(
                     iconLoader = iconLoader,
                     gridState = gridState,
                     onLaunch = launch,
+                    onLongPress = onLongPress,
                     modifier = Modifier.weight(1f),
                 )
                 LetterScrubber(
@@ -231,6 +234,7 @@ fun DrawerSheet(
                 results = results,
                 iconLoader = iconLoader,
                 onLaunch = launch,
+                onLongPress = onLongPress,
                 onWebSearch = { onWebSearch(query.trim()) },
                 modifier = Modifier.fillMaxWidth().weight(1f),
             )
@@ -245,6 +249,7 @@ private fun AppGrid(
     iconLoader: IconLoader,
     gridState: LazyGridState,
     onLaunch: (AppKey, Rect?) -> Unit,
+    onLongPress: (AppEntry, Rect) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LazyVerticalGrid(
@@ -255,21 +260,29 @@ private fun AppGrid(
         contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = NgSpace.xl),
     ) {
         items(apps, key = { it.key.serialize() }) { app ->
-            AppCell(app, iconLoader, onLaunch)
+            AppCell(app, iconLoader, onLaunch, onLongPress)
         }
     }
 }
 
 @Composable
-private fun AppCell(app: AppEntry, iconLoader: IconLoader, onLaunch: (AppKey, Rect?) -> Unit) {
-    var bounds by remember { mutableStateOf<Rect?>(null) }
+private fun AppCell(
+    app: AppEntry,
+    iconLoader: IconLoader,
+    onLaunch: (AppKey, Rect?) -> Unit,
+    onLongPress: (AppEntry, Rect) -> Unit,
+) {
+    var bounds by remember { mutableStateOf(Rect()) }
     Column(
         modifier = Modifier
             .onGloballyPositioned { coords ->
                 val r = coords.boundsInWindow()
                 bounds = Rect(r.left.toInt(), r.top.toInt(), r.right.toInt(), r.bottom.toInt())
             }
-            .clickable { onLaunch(app.key, bounds) },
+            .combinedClickable(
+                onLongClick = { onLongPress(app, bounds) },
+                onClick = { onLaunch(app.key, bounds) },
+            ),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(NgSpace.xs),
     ) {
@@ -290,6 +303,7 @@ private fun SearchResults(
     results: List<AppEntry>,
     iconLoader: IconLoader,
     onLaunch: (AppKey, Rect?) -> Unit,
+    onLongPress: (AppEntry, Rect) -> Unit,
     onWebSearch: () -> Unit,
     modifier: Modifier = Modifier,
 ) {

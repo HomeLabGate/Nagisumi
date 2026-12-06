@@ -15,6 +15,7 @@ import app.nagisumi.launcher.core.AppEntry
 import app.nagisumi.launcher.core.AppKey
 import app.nagisumi.launcher.core.LauncherSettings
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -41,6 +42,22 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         apps.filter { it.key !in settings.hidden }
             .map { it.copy(label = settings.displayLabel(it)) }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    private val repo get() = container.appRepository
+    private val settingsRepo get() = container.settingsRepository
+
+    fun showAppInfo(key: AppKey, bounds: android.graphics.Rect?) = repo.showAppInfo(key, bounds)
+    fun isSystemApp(key: AppKey): Boolean = repo.isSystemApp(key)
+    fun userHandle(key: AppKey) = repo.userHandle(key)
+    suspend fun shortcuts(key: AppKey) = repo.shortcuts(key, MAX_SHORTCUTS)
+    fun startShortcut(
+        shortcut: android.content.pm.ShortcutInfo,
+        bounds: android.graphics.Rect?,
+    ) = repo.startShortcut(shortcut, bounds)
+
+    fun edit(transform: (LauncherSettings) -> LauncherSettings) {
+        viewModelScope.launch { settingsRepo.update(transform) }
+    }
 
     fun launch(key: AppKey, bounds: android.graphics.Rect?): Boolean =
         container.appRepository.launch(key, bounds)
@@ -82,5 +99,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L
+        const val MAX_SHORTCUTS = 4
     }
 }

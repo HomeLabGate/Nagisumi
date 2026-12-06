@@ -1,0 +1,49 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Pourya FA
+package app.nagisumi.launcher.core
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class LauncherSettingsEditsTest {
+    private val a = AppKey("com.example.a", "A", 0)
+    private val b = AppKey("com.example.b", "B", 0)
+
+    @Test
+    fun hidingRemovesFromDock() {
+        val s = LauncherSettings().withDockAdd(a).withHidden(a, true)
+        assertTrue(a in s.hidden)
+        assertFalse(a in s.dock)
+        assertFalse(a in s.withHidden(a, false).hidden)
+    }
+
+    @Test
+    fun renameTrimsAndBlankResets() {
+        val s = LauncherSettings().withRename(a, "  Alpha ")
+        assertEquals("Alpha", s.renamed[a])
+        assertTrue(s.withRename(a, "  ").renamed.isEmpty())
+    }
+
+    @Test
+    fun dockAddFillsFirstFreeSlotOnce() {
+        val s = LauncherSettings().withDockAdd(a).withDockAdd(a).withDockAdd(b)
+        assertEquals(listOf<AppKey?>(a, b, null, null), s.dock)
+        assertEquals(listOf<AppKey?>(null, b, null, null), s.withDockRemove(a).dock)
+    }
+
+    @Test
+    fun fullDockIgnoresAdd() {
+        var s = LauncherSettings()
+        repeat(4) { s = s.withDockAdd(AppKey("p$it", "A", 0)) }
+        assertFalse(s.hasFreeDockSlot)
+        assertEquals(s, s.withDockAdd(a))
+    }
+
+    @Test
+    fun dockSlotMovesAppWithoutDuplicating() {
+        val s = LauncherSettings().withDockAdd(a).withDockSlot(2, a)
+        assertEquals(listOf<AppKey?>(null, null, a, null), s.dock)
+    }
+}

@@ -4,11 +4,14 @@ package app.nagisumi.home.ui.home
 
 import android.app.SearchManager
 import android.content.Intent
+import android.net.Uri
+import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -20,7 +23,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nagisumi.home.ui.drawer.DrawerSheet
 import app.nagisumi.home.ui.drawer.drawerDraggable
 import app.nagisumi.home.ui.drawer.rememberDrawerState
+import app.nagisumi.home.ui.menu.AppMenu
+import app.nagisumi.home.ui.menu.AppMenuActions
+import app.nagisumi.home.ui.menu.MenuTarget
 import kotlinx.coroutines.launch
+
+private const val TAG = "HomeRoot"
 
 /** Home page plus the drawer, sharing one drag state. */
 @Composable
@@ -32,6 +40,32 @@ fun HomeRoot(viewModel: HomeViewModel, onClockClick: () -> Unit) {
     val drawer = rememberDrawerState(initiallyOpen = openSaved)
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    var menu by remember { mutableStateOf<MenuTarget?>(null) }
+    val menuActions = remember(viewModel, settings.hasFreeDockSlot) {
+        AppMenuActions(
+            shortcuts = viewModel::shortcuts,
+            onShortcut = viewModel::startShortcut,
+            onAppInfo = { viewModel.showAppInfo(it.key, it.bounds) },
+            onUninstall = { target ->
+                val uri = Uri.parse("package:${target.key.packageName}")
+                val intent = Intent(Intent.ACTION_DELETE, uri)
+                    .putExtra(Intent.EXTRA_USER, viewModel.userHandle(target.key))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                runCatching { context.startActivity(intent) }
+            },
+            onHide = { target -> viewModel.edit { it.withHidden(target.key, true) } },
+            // Replaced by the rename dialog in task 021.
+            onRename = { Log.i(TAG, "rename requested") },
+            onToggleDock = { target ->
+                viewModel.edit {
+                    if (target.inDock) it.withDockRemove(target.key) else it.withDockAdd(target.key)
+                }
+            },
+            onHiddenApps = { Log.i(TAG, "hidden apps requested") },
+            isSystemApp = viewModel::isSystemApp,
+            canAddToDock = settings.hasFreeDockSlot,
+        )
+    }
 
     LaunchedEffect(drawer.draggable.settledValue) { openSaved = drawer.isOpen }
     BackHandler(enabled = !drawer.isClosed) { scope.launch { drawer.close() } }
@@ -45,6 +79,9 @@ fun HomeRoot(viewModel: HomeViewModel, onClockClick: () -> Unit) {
             iconLoader = viewModel.iconLoader,
             openKeyboardOnDrawer = settings.openKeyboardOnDrawer,
             onLaunch = viewModel::launch,
+            onLongPress = { app, bounds ->
+                menu = MenuTarget(app.key, app.label, bounds, inDock = app.key in settings.dock)
+            },
             onWebSearch = { query ->
                 // Only the intent: with no browser the search is simply ignored.
                 runCatching {
@@ -56,5 +93,8 @@ fun HomeRoot(viewModel: HomeViewModel, onClockClick: () -> Unit) {
                 }
             },
         )
+        menu?.let { target ->
+            AppMenu(target, menuActions, onDismiss = { menu = null })
+        }
     }
 }

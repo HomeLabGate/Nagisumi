@@ -59,7 +59,7 @@ off for this repo in `.claude/settings.json`.)
 
 **Phase-end wiki step**, once, right after the last task of a phase is committed and pushed:
 
-1. `cd ~/Work && git -c credential.helper='!gh auth git-credential' pull --rebase` (skip if offline).
+1. `cd ~/Work && git -c credential.helper= -c credential.helper='!gh auth git-credential' pull --rebase` (skip if offline).
 2. Edit `wiki/projects/nagisumi-v2/nagisumi-v2.md`: update the status of the phase just finished
    (task range, date, verification levels, what the owner still has to check on the phone, what is
    next). Set `updated:` in its frontmatter to today. Keep it short.
@@ -69,7 +69,7 @@ off for this repo in `.claude/settings.json`.)
    Page tags include `agent/kimi`; add `captured_by: kimi YYYY-MM-DD-HHMM` in frontmatter of new pages.
 4. Do not edit `index.md`, `log.md`, `hot.md`, `.manifest.json` or any other page.
 5. One commit and push:
-   `cd ~/Work && git add wiki/projects/nagisumi-v2 wiki/journal && git commit -m "[kimi] $(date +%Y-%m-%d-%H%M): Nagisumi v2 phase N complete" && git -c credential.helper='!gh auth git-credential' pull --rebase && git -c credential.helper='!gh auth git-credential' push`.
+   `cd ~/Work && git add wiki/projects/nagisumi-v2 wiki/journal && git commit -m "[kimi] $(date +%Y-%m-%d-%H%M): Nagisumi v2 phase N complete" && git -c credential.helper= -c credential.helper='!gh auth git-credential' pull --rebase && git -c credential.helper= -c credential.helper='!gh auth git-credential' push`.
    If it fails, report it and stop; do not retry in a loop.
 6. Back in this repo, stop and print the phase summary.
 

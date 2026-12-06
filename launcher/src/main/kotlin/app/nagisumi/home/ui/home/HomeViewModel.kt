@@ -10,6 +10,11 @@ import android.content.IntentFilter
 import android.text.format.DateFormat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import app.nagisumi.home.NagisumiApp
+import app.nagisumi.launcher.core.AppEntry
+import app.nagisumi.launcher.core.AppKey
+import app.nagisumi.launcher.core.LauncherSettings
+import kotlinx.coroutines.flow.combine
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -24,6 +29,22 @@ import kotlinx.coroutines.flow.stateIn
 data class ClockState(val time: String, val date: String)
 
 class HomeViewModel(application: Application) : AndroidViewModel(application) {
+    private val container = (application as NagisumiApp).container
+    val iconLoader = container.iconLoader
+    val settings: StateFlow<LauncherSettings> = container.settingsRepository.settings
+
+    /** Drawer apps: hidden ones removed and user renames applied, so search sees them too. */
+    val visibleApps: StateFlow<List<AppEntry>> = combine(
+        container.appRepository.apps,
+        container.settingsRepository.settings,
+    ) { apps, settings ->
+        apps.filter { it.key !in settings.hidden }
+            .map { it.copy(label = settings.displayLabel(it)) }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    fun launch(key: AppKey, bounds: android.graphics.Rect?): Boolean =
+        container.appRepository.launch(key, bounds)
+
     // TIME_TICK fires once a minute and can only be registered dynamically.
     private val ticks = callbackFlow {
         val receiver = object : BroadcastReceiver() {

@@ -54,6 +54,14 @@ class AppRepository(context: Context) {
     /** Resolves the live activity so icons and launches use the system's own object. */
     fun activityInfo(key: AppKey): LauncherActivityInfo? = activities.value[key]
 
+    /** Starts the app's main activity; false when it vanished or the system refused. */
+    fun launch(key: AppKey, sourceBounds: android.graphics.Rect?): Boolean {
+        val info = activities.value[key] ?: return false
+        return runCatching {
+            launcherApps.startMainActivity(info.componentName, info.user, sourceBounds, null)
+        }.isSuccess
+    }
+
     fun refresh() {
         worker.execute { load() }
     }

@@ -10,10 +10,8 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import androidx.compose.runtime.getValue
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nagisumi.core.design.theme.NagisumiTheme
-import app.nagisumi.home.ui.home.HomeScreen
+import app.nagisumi.home.ui.home.HomeRoot
 import app.nagisumi.home.ui.home.HomeViewModel
 
 class MainActivity : ComponentActivity() {
@@ -37,8 +35,7 @@ class MainActivity : ComponentActivity() {
         )
         setContent {
             NagisumiTheme {
-                val clock by viewModel.clock.collectAsStateWithLifecycle()
-                HomeScreen(clock = clock, onClockClick = ::openAlarms)
+                HomeRoot(viewModel = viewModel, onClockClick = ::openAlarms)
             }
         }
     }

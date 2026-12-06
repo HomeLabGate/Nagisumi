@@ -20,6 +20,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.IntOffset
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nagisumi.home.system.HomeRole
@@ -30,6 +32,9 @@ import app.nagisumi.home.ui.drawer.drawerDraggable
 import app.nagisumi.home.ui.drawer.rememberDrawerState
 import app.nagisumi.home.ui.menu.AppMenu
 import app.nagisumi.home.ui.menu.AppMenuActions
+import app.nagisumi.home.R
+import app.nagisumi.home.ui.menu.HomeMenu
+import app.nagisumi.home.ui.menu.HomeMenuItem
 import app.nagisumi.home.ui.menu.MenuTarget
 import app.nagisumi.home.ui.menu.RenameDialog
 import kotlinx.coroutines.launch
@@ -59,6 +64,7 @@ fun HomeRoot(
         ActivityResultContracts.StartActivityForResult(),
     ) { isHome = HomeRole.isHeld(context) }
     var pickSlot by remember { mutableStateOf<Int?>(null) }
+    var homeMenuAt by remember { mutableStateOf<IntOffset?>(null) }
     var renaming by remember { mutableStateOf<MenuTarget?>(null) }
     var menu by remember { mutableStateOf<MenuTarget?>(null) }
     val menuActions = remember(viewModel, settings.hasFreeDockSlot) {
@@ -105,6 +111,7 @@ fun HomeRoot(
             },
             onSwipeDown = { StatusBar.expandNotifications(context) },
             onPinchIn = onOpenSettings,
+            onLongPressEmpty = { point -> homeMenuAt = point },
             banner = if (isHome || settings.homePromptDismissed) {
                 null
             } else {
@@ -140,6 +147,7 @@ fun HomeRoot(
             onLongPress = { app, bounds ->
                 menu = MenuTarget(app.key, app.label, bounds, inDock = app.key in settings.dock)
             },
+            onOpenSettings = onOpenSettings,
             onWebSearch = { query ->
                 // Only the intent: with no browser the search is simply ignored.
                 runCatching {
@@ -151,6 +159,20 @@ fun HomeRoot(
                 }
             },
         )
+        homeMenuAt?.let { point ->
+            HomeMenu(
+                anchor = point,
+                items = listOf(
+                    HomeMenuItem(stringResource(R.string.menu_settings), onOpenSettings),
+                    HomeMenuItem(stringResource(R.string.menu_wallpaper)) {
+                        val intent = Intent(Intent.ACTION_SET_WALLPAPER)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        runCatching { context.startActivity(intent) }
+                    },
+                ),
+                onDismiss = { homeMenuAt = null },
+            )
+        }
         renaming?.let { target ->
             RenameDialog(
                 currentName = settings.renamed[target.key].orEmpty(),

@@ -56,4 +56,13 @@ class LauncherSettingsEditsTest {
         val decoded = LauncherSettingsCodec.decode(LauncherSettingsCodec.encode(emptied))
         assertTrue(decoded.dockInitialized)
     }
+
+    @Test
+    fun dockResizeKeepsLeadingSlots() {
+        val five = LauncherSettings().withDockAdd(a).withDockAdd(b).withDockSize(5)
+        assertEquals(listOf<AppKey?>(a, b, null, null, null), five.dock)
+        assertEquals(5, five.dockSize)
+        assertEquals(listOf<AppKey?>(a, b, null, null), five.withDockSize(4).dock)
+        assertEquals(five, five.withDockSize(9))
+    }
 }

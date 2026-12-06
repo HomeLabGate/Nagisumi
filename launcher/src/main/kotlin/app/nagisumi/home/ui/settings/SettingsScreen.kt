@@ -2,25 +2,144 @@
 // Copyright (C) 2026 Pourya FA
 package app.nagisumi.home.ui.settings
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
+import app.nagisumi.core.design.components.GlassPill
 import app.nagisumi.core.design.components.GlassScreen
 import app.nagisumi.core.design.components.LargeTitle
+import app.nagisumi.core.design.components.NgSwitch
+import app.nagisumi.core.design.components.RowDivider
+import app.nagisumi.core.design.components.SectionCard
+import app.nagisumi.core.design.components.SegmentedToggle
+import app.nagisumi.core.design.components.SettingsRow
 import app.nagisumi.core.design.components.collapsedState
+import app.nagisumi.core.design.theme.NgSpace
 import app.nagisumi.home.R
+import app.nagisumi.launcher.core.LauncherSettings
 
-/** Placeholder opened by the pinch gesture; task 024 fills in the real sections. */
+/** One UI-style launcher settings; every change is written straight to the settings store. */
 @Composable
-fun SettingsScreen(onBack: () -> Unit) {
+fun SettingsScreen(
+    settings: LauncherSettings,
+    isDefaultHome: Boolean,
+    versionName: String,
+    onEdit: ((LauncherSettings) -> LauncherSettings) -> Unit,
+    onSetDefaultHome: () -> Unit,
+    onOpenHiddenApps: () -> Unit,
+    onBack: () -> Unit,
+) {
     val listState = rememberLazyListState()
     val collapsed by listState.collapsedState()
     val title = stringResource(R.string.settings_title)
+    val columnBase = LauncherSettings.COLUMN_OPTIONS.first
+    val dockBase = LauncherSettings.DOCK_SIZES.first
+    val columnOptions = LauncherSettings.COLUMN_OPTIONS.map { it.toString() }
+    val dockOptions = LauncherSettings.DOCK_SIZES.map { it.toString() }
+
     GlassScreen(title = title, collapsed = collapsed, onBack = onBack) { contentModifier ->
-        LazyColumn(modifier = contentModifier, state = listState) {
+        LazyColumn(
+            modifier = contentModifier,
+            state = listState,
+            contentPadding = PaddingValues(bottom = NgSpace.xxl),
+        ) {
             item { LargeTitle(title = title) }
+            item {
+                SectionCard(title = stringResource(R.string.settings_section_home)) {
+                    SettingsRow(
+                        title = stringResource(R.string.settings_default_home),
+                        subtitle = stringResource(
+                            if (isDefaultHome) {
+                                R.string.settings_default_home_yes
+                            } else {
+                                R.string.settings_default_home_no
+                            },
+                        ),
+                        trailing = if (isDefaultHome) {
+                            null
+                        } else {
+                            {
+                                GlassPill(
+                                    text = stringResource(R.string.home_prompt_action),
+                                    selected = true,
+                                    onClick = onSetDefaultHome,
+                                )
+                            }
+                        },
+                    )
+                }
+            }
+            item {
+                SectionCard(title = stringResource(R.string.settings_section_drawer)) {
+                    SettingsRow(
+                        title = stringResource(R.string.settings_columns),
+                        trailing = {
+                            SegmentedToggle(
+                                options = columnOptions,
+                                selected = settings.drawerColumns - columnBase,
+                                onSelect = { index ->
+                                    onEdit { it.copy(drawerColumns = columnBase + index) }
+                                },
+                            )
+                        },
+                    )
+                    RowDivider()
+                    SettingsRow(
+                        title = stringResource(R.string.settings_open_keyboard),
+                        trailing = {
+                            NgSwitch(
+                                checked = settings.openKeyboardOnDrawer,
+                                onChange = { on -> onEdit { it.copy(openKeyboardOnDrawer = on) } },
+                            )
+                        },
+                    )
+                }
+            }
+            item {
+                SectionCard(title = stringResource(R.string.settings_section_dock)) {
+                    SettingsRow(
+                        title = stringResource(R.string.settings_dock_size),
+                        trailing = {
+                            SegmentedToggle(
+                                options = dockOptions,
+                                selected = settings.dockSize - dockBase,
+                                onSelect = { index ->
+                                    onEdit { it.withDockSize(dockBase + index) }
+                                },
+                            )
+                        },
+                    )
+                }
+            }
+            item {
+                SectionCard(title = stringResource(R.string.settings_section_apps)) {
+                    SettingsRow(
+                        title = stringResource(R.string.hidden_apps_title),
+                        subtitle = stringResource(
+                            R.string.settings_hidden_count,
+                            settings.hidden.size,
+                        ),
+                        onClick = onOpenHiddenApps,
+                    )
+                }
+            }
+            item {
+                SectionCard(title = stringResource(R.string.settings_section_about)) {
+                    SettingsRow(
+                        title = stringResource(R.string.settings_version),
+                        subtitle = versionName,
+                    )
+                    RowDivider()
+                    SettingsRow(
+                        title = stringResource(R.string.settings_licences),
+                        subtitle = stringResource(R.string.settings_licences_soon),
+                        enabled = false,
+                    )
+                }
+            }
         }
     }
 }

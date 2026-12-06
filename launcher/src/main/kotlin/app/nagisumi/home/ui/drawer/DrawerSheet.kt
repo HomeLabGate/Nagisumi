@@ -54,6 +54,8 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -157,6 +159,7 @@ fun DrawerSheet(
     openKeyboardOnDrawer: Boolean,
     onLaunch: (AppKey, Rect?) -> Boolean,
     onLongPress: (AppEntry, Rect) -> Unit,
+    onOpenSettings: () -> Unit,
     onWebSearch: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -198,18 +201,33 @@ fun DrawerSheet(
             .background(NgColors.Surface.copy(alpha = 0.96f), NgRadius.Sheet)
             .windowInsetsPadding(WindowInsets.safeDrawing),
     ) {
-        SearchPill(
-            query = query,
-            onQueryChange = { query = it },
-            onGo = {
-                val top = results.firstOrNull()
-                if (top != null) launch(top.key, null) else if (query.isNotBlank()) {
-                    onWebSearch(query.trim())
-                }
-            },
-            focusOnOpen = openKeyboardOnDrawer && state.isOpen,
-            modifier = Modifier.padding(horizontal = NgSpace.screenH, vertical = NgSpace.m),
-        )
+        Row(
+            Modifier.padding(horizontal = NgSpace.screenH, vertical = NgSpace.m),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(NgSpace.m),
+        ) {
+            SearchPill(
+                query = query,
+                onQueryChange = { query = it },
+                onGo = {
+                    val top = results.firstOrNull()
+                    if (top != null) launch(top.key, null) else if (query.isNotBlank()) {
+                        onWebSearch(query.trim())
+                    }
+                },
+                focusOnOpen = openKeyboardOnDrawer && state.isOpen,
+                modifier = Modifier.weight(1f),
+            )
+            val settingsLabel = stringResource(R.string.settings_open)
+            BasicText(
+                text = "⚙",
+                style = NgType.title.copy(color = NgColors.TextSecondary),
+                modifier = Modifier
+                    .semantics { contentDescription = settingsLabel }
+                    .clickable(onClick = onOpenSettings)
+                    .padding(NgSpace.xs),
+            )
+        }
         if (query.isBlank()) {
             val letters = remember(apps) { LetterIndex.build(apps) }
             Row(Modifier.fillMaxWidth().weight(1f)) {

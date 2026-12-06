@@ -50,6 +50,13 @@ data class LauncherSettings(
         return copy(dock = slots, dockInitialized = true)
     }
 
+    /** Grows with empty slots or drops trailing ones; out-of-range sizes are ignored. */
+    fun withDockSize(size: Int): LauncherSettings {
+        if (size !in DOCK_SIZES || size == dockSize) return this
+        val slots = List(size) { dock.getOrNull(it) }
+        return copy(dock = slots, dockSize = size)
+    }
+
     /** Fills one specific empty or occupied slot (used by "pick for dock"). */
     fun withDockSlot(slot: Int, key: AppKey): LauncherSettings {
         if (slot !in dock.indices) return this

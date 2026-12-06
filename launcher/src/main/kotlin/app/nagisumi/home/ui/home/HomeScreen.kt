@@ -29,7 +29,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import app.nagisumi.home.R
 import app.nagisumi.launcher.core.AppKey
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -59,6 +62,7 @@ fun HomeScreen(
     onEmptySlotClick: (Int) -> Unit,
     onSwipeDown: () -> Unit,
     onPinchIn: () -> Unit,
+    onLongPressEmpty: (IntOffset) -> Unit,
     modifier: Modifier = Modifier,
     banner: (@Composable () -> Unit)? = null,
 ) {
@@ -73,6 +77,14 @@ fun HomeScreen(
             // Inside the insets, so a pull from the status bar edge is not our gesture.
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .homeGestures(onSwipeDown, onPinchIn)
+            .pointerInput(onLongPressEmpty) {
+                // Children (clock, dock) handle their own presses; this fires on bare space.
+                detectTapGestures(
+                    onLongPress = { offset ->
+                        onLongPressEmpty(IntOffset(offset.x.toInt(), offset.y.toInt()))
+                    },
+                )
+            }
             .padding(horizontal = NgSpace.screenH),
     ) {
         Column(modifier = Modifier.align(Alignment.TopStart).padding(top = NgSpace.xl)) {
@@ -173,6 +185,7 @@ private fun HomeScreenPreview() {
             onEmptySlotClick = {},
             onSwipeDown = {},
             onPinchIn = {},
+            onLongPressEmpty = {},
         )
     }
 }

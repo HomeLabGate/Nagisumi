@@ -20,6 +20,7 @@ class LauncherSettingsCodecTest {
             dockSize = 5,
             dockInitialized = true,
             homePromptDismissed = true,
+            widgets = listOf(7, 9),
         )
         assertEquals(settings, LauncherSettingsCodec.decode(LauncherSettingsCodec.encode(settings)))
     }

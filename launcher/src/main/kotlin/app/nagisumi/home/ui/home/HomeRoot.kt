@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Pourya FA
 package app.nagisumi.home.ui.home
 
+import android.app.Activity
 import android.app.SearchManager
 import android.content.Intent
 import android.net.Uri
@@ -43,6 +44,8 @@ import app.nagisumi.home.ui.menu.HomeMenu
 import app.nagisumi.home.ui.menu.HomeMenuItem
 import app.nagisumi.home.ui.menu.MenuTarget
 import app.nagisumi.home.ui.menu.RenameDialog
+import app.nagisumi.home.ui.widgets.WidgetPicker
+import app.nagisumi.home.ui.widgets.WidgetsPage
 import kotlinx.coroutines.launch
 
 private const val SCRIM_ALPHA_BLURRED = 0.35f
@@ -77,6 +80,14 @@ fun HomeRoot(
     var pickSlot by remember { mutableStateOf<Int?>(null) }
     // rememberPagerState is saveable, so the current page survives rotation.
     val pagerState = rememberPagerState { PAGE_COUNT }
+    val activity = context as Activity
+    var pickingWidget by remember { mutableStateOf(false) }
+    var widgetMenu by remember { mutableStateOf<Pair<Int, IntOffset>?>(null) }
+    val bindRequest = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+    ) { result ->
+        viewModel.widgetController.onBindResult(activity, result.resultCode == Activity.RESULT_OK)
+    }
     var homeMenuAt by remember { mutableStateOf<IntOffset?>(null) }
     var renaming by remember { mutableStateOf<MenuTarget?>(null) }
     var menu by remember { mutableStateOf<MenuTarget?>(null) }
@@ -143,7 +154,14 @@ fun HomeRoot(
             onPinchIn = onOpenSettings,
             onLongPressEmpty = { point -> homeMenuAt = point },
             pagerState = pagerState,
-            widgetsPage = { WidgetsEmptyState(onAddWidget = {}) },
+            widgetsPage = {
+                WidgetsPage(
+                    ids = settings.widgets,
+                    controller = viewModel.widgetController,
+                    onAdd = { pickingWidget = true },
+                    onLongPress = { id, anchor -> widgetMenu = id to anchor },
+                )
+            },
             banner = if (isHome || settings.homePromptDismissed) {
                 null
             } else {
@@ -192,6 +210,28 @@ fun HomeRoot(
                 }
             },
         )
+        if (pickingWidget) {
+            WidgetPicker(
+                providers = viewModel.widgetController::installedProviders,
+                onPick = { provider ->
+                    // A non-null intent means the system must ask the user to allow binding.
+                    viewModel.widgetController.begin(activity, provider)
+                        ?.let { bindRequest.launch(it) }
+                },
+                onDismiss = { pickingWidget = false },
+            )
+        }
+        widgetMenu?.let { (id, anchor) ->
+            HomeMenu(
+                anchor = anchor,
+                items = listOf(
+                    HomeMenuItem(stringResource(R.string.widget_remove)) {
+                        viewModel.removeWidget(id)
+                    },
+                ),
+                onDismiss = { widgetMenu = null },
+            )
+        }
         homeMenuAt?.let { point ->
             HomeMenu(
                 anchor = point,

@@ -22,6 +22,7 @@ object LauncherSettingsCodec {
         val dockSize: Int = LauncherSettings.DEFAULT_DOCK_SIZE,
         val dockInitialized: Boolean = false,
         val homePromptDismissed: Boolean = false,
+        val widgets: List<Int> = emptyList(),
         val schemaVersion: Int = LauncherSettings.SCHEMA_VERSION,
     )
 
@@ -36,6 +37,7 @@ object LauncherSettingsCodec {
             dockSize = settings.dockSize,
             dockInitialized = settings.dockInitialized,
             homePromptDismissed = settings.homePromptDismissed,
+            widgets = settings.widgets,
             schemaVersion = settings.schemaVersion,
         ),
     )
@@ -60,6 +62,7 @@ object LauncherSettingsCodec {
             dockSize = size,
             dockInitialized = stored.dockInitialized,
             homePromptDismissed = stored.homePromptDismissed,
+            widgets = stored.widgets.distinct(),
         )
     }
 }

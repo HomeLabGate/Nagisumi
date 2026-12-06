@@ -65,4 +65,11 @@ class LauncherSettingsEditsTest {
         assertEquals(listOf<AppKey?>(a, b, null, null), five.withDockSize(4).dock)
         assertEquals(five, five.withDockSize(9))
     }
+
+    @Test
+    fun widgetsAddOnceAndRemove() {
+        val s = LauncherSettings().withWidgetAdded(5).withWidgetAdded(5).withWidgetAdded(6)
+        assertEquals(listOf(5, 6), s.widgets)
+        assertEquals(listOf(6), s.withWidgetRemoved(5).widgets)
+    }
 }

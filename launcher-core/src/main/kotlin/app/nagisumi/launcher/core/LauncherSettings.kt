@@ -14,6 +14,8 @@ data class LauncherSettings(
     val dockInitialized: Boolean = false,
     /** The user closed the "make Nagisumi your home screen" card. */
     val homePromptDismissed: Boolean = false,
+    /** AppWidgetHost ids shown on the widgets page, top to bottom. */
+    val widgets: List<Int> = emptyList(),
     val schemaVersion: Int = SCHEMA_VERSION,
 ) {
     /** The label to show: the user's rename when set, else the system label. */
@@ -49,6 +51,11 @@ data class LauncherSettings(
         val slots = List(dock.size) { defaults.distinct().getOrNull(it) }
         return copy(dock = slots, dockInitialized = true)
     }
+
+    fun withWidgetAdded(id: Int): LauncherSettings =
+        if (id in widgets) this else copy(widgets = widgets + id)
+
+    fun withWidgetRemoved(id: Int): LauncherSettings = copy(widgets = widgets - id)
 
     /** Grows with empty slots or drops trailing ones; out-of-range sizes are ignored. */
     fun withDockSize(size: Int): LauncherSettings {

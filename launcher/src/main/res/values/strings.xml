@@ -44,4 +44,5 @@
     <string name="widgets_empty">No widgets yet</string>
     <string name="widgets_add">Add widget</string>
     <string name="menu_widgets">Widgets</string>
+    <string name="widget_remove">Remove widget</string>
 </resources>

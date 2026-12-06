@@ -67,6 +67,13 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     fun originalLabel(key: AppKey): String =
         container.appRepository.apps.value.firstOrNull { it.key == key }?.label ?: key.packageName
 
+    val widgetController = container.widgets
+
+    fun removeWidget(id: Int) {
+        widgetController.delete(id)
+        edit { it.withWidgetRemoved(id) }
+    }
+
     private val repo get() = container.appRepository
     private val settingsRepo get() = container.settingsRepository
 

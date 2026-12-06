@@ -11,6 +11,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import app.nagisumi.core.design.theme.NagisumiTheme
+import app.nagisumi.home.widgets.WidgetController
 import app.nagisumi.home.ui.AppNav
 import app.nagisumi.home.ui.home.HomeViewModel
 
@@ -20,6 +21,25 @@ class MainActivity : ComponentActivity() {
     private fun openAlarms() {
         // Some ROMs have no alarm app; ignoring keeps the clock tap harmless.
         runCatching { startActivity(Intent(AlarmClock.ACTION_SHOW_ALARMS)) }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        (application as NagisumiApp).container.widgets.startListening()
+    }
+
+    override fun onStop() {
+        (application as NagisumiApp).container.widgets.stopListening()
+        super.onStop()
+    }
+
+    @Deprecated("The widget host reports configure results through this callback")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == WidgetController.REQUEST_CONFIGURE) {
+            (application as NagisumiApp).container.widgets
+                .onConfigureResult(resultCode == RESULT_OK)
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

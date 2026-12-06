@@ -62,4 +62,5 @@ dependencies {
     debugImplementation(libs.compose.icons.extended)
     debugImplementation(libs.compose.material3)
     debugImplementation(libs.haze)
+    testImplementation(libs.junit)
 }

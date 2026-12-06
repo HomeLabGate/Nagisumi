@@ -3,6 +3,7 @@
 package app.nagisumi.home.ui.drawer
 
 import android.graphics.Rect
+import androidx.compose.animation.core.exponentialDecay
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -77,12 +78,22 @@ import kotlinx.coroutines.launch
 private const val SHEET_ALPHA_BLURRED = 0.6f
 private const val SHEET_ALPHA_SOLID = 0.96f
 
+// Change anchors only after half the travel or a deliberate fling, not on every small drag.
+private const val DRAWER_POSITIONAL_THRESHOLD_FRACTION = 0.5f
+private const val DRAWER_VELOCITY_THRESHOLD = 400f
+
 enum class DrawerValue { Closed, Open }
 
 /** Drag state shared by the home page (swipe up) and the sheet itself. */
 @OptIn(ExperimentalFoundationApi::class)
 class DrawerState(initial: DrawerValue) {
-    internal val draggable = AnchoredDraggableState(initialValue = initial)
+    internal val draggable = AnchoredDraggableState(
+        initialValue = initial,
+        positionalThreshold = { distance -> distance * DRAWER_POSITIONAL_THRESHOLD_FRACTION },
+        velocityThreshold = { DRAWER_VELOCITY_THRESHOLD },
+        snapAnimationSpec = NgMotion.spring(),
+        decayAnimationSpec = exponentialDecay(),
+    )
 
     /** 0 = closed, 1 = fully open; follows the drag and the settle animation. */
     val fraction: Float

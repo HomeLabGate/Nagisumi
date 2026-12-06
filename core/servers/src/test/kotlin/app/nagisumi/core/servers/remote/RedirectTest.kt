@@ -2,8 +2,12 @@
 // Copyright (C) 2026 Pourya FA
 package app.nagisumi.core.servers.remote
 
+import app.nagisumi.core.servers.remote.nextcloud.LoginFlowV2
+import app.nagisumi.core.servers.remote.nextcloud.LoginUrls
 import java.net.ServerSocket
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.runBlocking
 import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
@@ -299,6 +303,72 @@ class RedirectTest {
                 // DirectAddress deliberately skips alternate-address fallback.
             }
         }
+    }
+
+    @Test
+    fun loginFlowStaysOnTheWorkingAddress() {
+        val polls = AtomicInteger()
+        val (server, _) = stub { r ->
+            when (r.url.encodedPath) {
+                "/index.php/login/v2" -> MockResponse.Builder().code(200).body(
+                    """{
+                        "poll":{
+                            "token":"tok",
+                            "endpoint":"http://nc.internal/login/v2/poll"
+                        },
+                        "login":"http://nc.internal/login/v2/flow/abc"
+                    }""",
+                ).build()
+                "/login/v2/poll" -> if (polls.incrementAndGet() < 2) {
+                    MockResponse.Builder().code(404).build()
+                } else {
+                    MockResponse.Builder().code(200).body(
+                        """{
+                            "server":"http://nc.internal",
+                            "loginName":"alice",
+                            "appPassword":"app-pw"
+                        }""",
+                    ).build()
+                }
+                else -> MockResponse.Builder().code(404).build()
+            }
+        }
+        server.use {
+            val base = server.url("/").toString().trimEnd('/')
+            val flow = LoginFlowV2(client(RemoteAuth()))
+            val start = flow.start(base)
+            assertEquals("$base/login/v2/flow/abc", start.loginUrl)
+            assertEquals("$base/login/v2/poll", start.pollEndpoint)
+            val result = runBlocking { flow.poll(start, timeoutMs = 20_000) }
+            assertEquals("http://nc.internal", result.server)
+            val (primary, alt) = LoginUrls.accountAddresses(base, result.server)
+            assertEquals(base, primary)
+            assertEquals("http://nc.internal", alt)
+        }
+    }
+
+    @Test
+    fun loginUrlAlignment() {
+        assertEquals(
+            "https://cloud.x/index.php/login/v2/poll",
+            LoginUrls.align("http://cloud.x/index.php/login/v2/poll", "https://cloud.x"),
+        )
+        assertEquals(
+            "https://cloud.x/nc/login/v2/flow/t",
+            LoginUrls.align("http://10.0.0.2/login/v2/flow/t", "https://cloud.x/nc"),
+        )
+        assertEquals(
+            "https://cloud.x/login/v2/poll",
+            LoginUrls.align("https://cloud.x/login/v2/poll", "https://cloud.x"),
+        )
+        assertEquals(
+            "https://cloud.x" to null,
+            LoginUrls.accountAddresses("https://cloud.x", "http://cloud.x"),
+        )
+        assertEquals(
+            "https://cloud.x" to null,
+            LoginUrls.accountAddresses("https://cloud.x", "http://localhost"),
+        )
     }
 
     @Test

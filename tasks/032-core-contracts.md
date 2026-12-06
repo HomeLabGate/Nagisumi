@@ -1,7 +1,7 @@
 # Task 032: `:core:contracts` suite IDs, deep links and catalog model
 
 **Phase:** Phase 2: Shared libraries from Scrollback  
-**Depends on:** [031](031-mvp-device-checklist.md)  
+**Depends on:** [031e](031e-drawer-search-no-autofocus.md)  
 **Size:** small (one session, one commit)
 
 ## Goal
@@ -21,7 +21,7 @@ Define the shared contract between the launcher and suite apps.
 4. `SuiteCatalog` @Serializable models matching ARCHITECTURE section 6 (`schemaVersion`, apps, assets per ABI, sha256, certSha256, sizes) + `SuiteCatalog.parse(json): Outcome<SuiteCatalog>` rejecting unknown schemaVersion > 1.
 5. Constant `SUITE_PERMISSION = "app.nagisumi.permission.SUITE"`.
 6. Tests: catalog parse (valid, missing field, newer schema), deep link round trip.
-7. Tick this task in `tasks/PROGRESS.md`, commit as `task 032: <summary>`, push, report, stop.
+7. Tick this task in `tasks/PROGRESS.md`, commit as `task 032: <summary>`, push, then continue with the next task (AGENTS.md section 1).
 
 ## Acceptance criteria
 
@@ -43,3 +43,4 @@ scripts/check-private.sh
 - Other tasks' scope: do not start the next task
 - docs/OPEN_QUESTIONS.md defaults (add questions, never change defaults)
 - LICENSE, NOTICE (unless this task says so)
+- `~/Work` (the wiki): only the phase-end step in AGENTS.md section 1b may touch it

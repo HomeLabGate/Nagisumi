@@ -15,10 +15,15 @@ import app.nagisumi.home.system.GlanceState
 import app.nagisumi.home.system.glanceFlow
 import app.nagisumi.launcher.core.AppEntry
 import app.nagisumi.launcher.core.AppKey
+import app.nagisumi.launcher.core.BackupError
 import app.nagisumi.launcher.core.LauncherSettings
+import app.nagisumi.launcher.core.Outcome
+import app.nagisumi.launcher.core.SettingsBackup
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -74,6 +79,34 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     fun removeWidget(id: Int) {
         widgetController.delete(id)
         edit { it.withWidgetRemoved(id) }
+    }
+
+    /** Writes the backup JSON to [uri]; false when the file could not be written. */
+    suspend fun exportSettings(uri: android.net.Uri): Boolean = withContext(Dispatchers.IO) {
+        runCatching {
+            val text = SettingsBackup.export(settings.value)
+            getApplication<Application>().contentResolver.openOutputStream(uri, "wt")
+                ?.use { it.write(text.toByteArray(Charsets.UTF_8)) } != null
+        }.getOrDefault(false)
+    }
+
+    /** Replaces settings only after the whole file parsed; widgets on this device are kept. */
+    suspend fun restoreSettings(uri: android.net.Uri): Outcome<Unit> = withContext(Dispatchers.IO) {
+        val text = runCatching {
+            getApplication<Application>().contentResolver.openInputStream(uri)?.use { input ->
+                // One byte past the limit is enough to know it is too big, without reading it all.
+                input.readNBytes(SettingsBackup.MAX_BYTES + 1).toString(Charsets.UTF_8)
+            }
+        }.getOrNull() ?: return@withContext Outcome.Failure(BackupError.NotJson)
+        when (val parsed = SettingsBackup.import(text)) {
+            is Outcome.Failure -> parsed
+            is Outcome.Success -> {
+                container.settingsRepository.update { current ->
+                    parsed.value.copy(widgets = current.widgets)
+                }
+                Outcome.Success(Unit)
+            }
+        }
     }
 
     private val repo get() = container.appRepository

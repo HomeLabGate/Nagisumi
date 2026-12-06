@@ -6,22 +6,28 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
 import android.content.Context
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import app.nagisumi.home.R
 import app.nagisumi.home.system.HomeRole
 import app.nagisumi.home.ui.home.HomeRoot
 import app.nagisumi.home.ui.home.HomeViewModel
 import app.nagisumi.home.ui.settings.HiddenAppsScreen
 import app.nagisumi.home.ui.settings.SettingsScreen
+import app.nagisumi.launcher.core.BackupError
+import app.nagisumi.launcher.core.Outcome
+import kotlinx.coroutines.launch
 
 object Routes {
     const val HOME = "home"
@@ -56,6 +62,42 @@ fun AppNav(viewModel: HomeViewModel, onClockClick: () -> Unit) {
             val roleRequest = rememberLauncherForActivityResult(
                 ActivityResultContracts.StartActivityForResult(),
             ) { isDefault = HomeRole.isHeld(context) }
+            val scope = rememberCoroutineScope()
+            fun toast(message: Int) = Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+            val exportPicker = rememberLauncherForActivityResult(
+                ActivityResultContracts.CreateDocument("application/json"),
+            ) { uri ->
+                if (uri != null) {
+                    scope.launch {
+                        toast(
+                            if (viewModel.exportSettings(uri)) {
+                                R.string.backup_exported
+                            } else {
+                                R.string.backup_export_failed
+                            },
+                        )
+                    }
+                }
+            }
+            val restorePicker = rememberLauncherForActivityResult(
+                ActivityResultContracts.OpenDocument(),
+            ) { uri ->
+                if (uri != null) {
+                    scope.launch {
+                        toast(
+                            when (val result = viewModel.restoreSettings(uri)) {
+                                is Outcome.Success -> R.string.backup_restored
+                                is Outcome.Failure -> when (result.reason) {
+                                    BackupError.TooBig -> R.string.backup_too_big
+                                    BackupError.NotJson -> R.string.backup_not_json
+                                    BackupError.WrongFormat -> R.string.backup_wrong_format
+                                    BackupError.NewerSchema -> R.string.backup_newer
+                                }
+                            },
+                        )
+                    }
+                }
+            }
             SettingsScreen(
                 settings = settings,
                 isDefaultHome = isDefault,
@@ -63,6 +105,10 @@ fun AppNav(viewModel: HomeViewModel, onClockClick: () -> Unit) {
                 onEdit = viewModel::edit,
                 onSetDefaultHome = { roleRequest.launch(HomeRole.requestIntent(context)) },
                 onOpenHiddenApps = { nav.navigate(Routes.HIDDEN) },
+                onExport = {
+                    exportPicker.launch(context.getString(R.string.settings_backup_file))
+                },
+                onRestore = { restorePicker.launch(arrayOf("application/json", "text/*")) },
                 onBack = { nav.popBackStack() },
             )
         }

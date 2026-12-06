@@ -30,6 +30,8 @@ fun SettingsScreen(
     onEdit: ((LauncherSettings) -> LauncherSettings) -> Unit,
     onSetDefaultHome: () -> Unit,
     onOpenHiddenApps: () -> Unit,
+    onExport: () -> Unit,
+    onRestore: () -> Unit,
     onBack: () -> Unit,
 ) {
     val listState = rememberLazyListState()
@@ -123,6 +125,19 @@ fun SettingsScreen(
                             settings.hidden.size,
                         ),
                         onClick = onOpenHiddenApps,
+                    )
+                }
+            }
+            item {
+                SectionCard(title = stringResource(R.string.settings_section_backup)) {
+                    SettingsRow(
+                        title = stringResource(R.string.settings_export),
+                        onClick = onExport,
+                    )
+                    RowDivider()
+                    SettingsRow(
+                        title = stringResource(R.string.settings_restore),
+                        onClick = onRestore,
                     )
                 }
             }

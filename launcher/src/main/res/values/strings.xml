@@ -49,4 +49,15 @@
     <string name="glance_battery_title">Battery</string>
     <string name="glance_battery">%1$d%%</string>
     <string name="glance_battery_charging">%1$d%% · charging</string>
+    <string name="settings_section_backup">Backup</string>
+    <string name="settings_export">Export settings</string>
+    <string name="settings_restore">Restore settings</string>
+    <string name="settings_backup_file">nagisumi-launcher-settings.json</string>
+    <string name="backup_exported">Settings exported</string>
+    <string name="backup_export_failed">Could not write the file</string>
+    <string name="backup_restored">Settings restored</string>
+    <string name="backup_too_big">That file is too big to be a settings backup</string>
+    <string name="backup_not_json">That file could not be read</string>
+    <string name="backup_wrong_format">That is not a Nagisumi launcher backup</string>
+    <string name="backup_newer">That backup is from a newer version of Nagisumi</string>
 </resources>

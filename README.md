@@ -35,7 +35,7 @@ One UI large titles, springy Telegram-style motion and haptics, calm X/Grok-styl
 - Offline first. No analytics, ads, trackers, Google Play services or crash SDKs.
 - Your servers only (Nextcloud, Jellyfin, Subsonic, SFTP, SMB, your own STT server).
 - On device first for AI. Models are downloaded on demand, never bundled into the launcher APK.
-- GPL-3.0-or-later, same as Scrollback. Dewtype code (MIT) is reused with attribution.
+- GPL-3.0-or-later, same as Scrollback. Dewtype (GPL-3.0-or-later since 2026-12-05) and tinyasr (GPL-3.0-or-later) code is reused with attribution; Handy's MIT notice is kept in NOTICE.
 
 ## Build
 
@@ -68,7 +68,7 @@ each output name. Additional local secret patterns can be kept in the gitignored
 ## Related repositories (read only from this project)
 
 - [Scrollback](https://github.com/PouryaFA81/Scrollback): source of the design system and the apps.
-- [Dewtype](https://github.com/PouryaFA81/Dewtype): source of the dictation pipeline (MIT).
+- [Dewtype](https://github.com/PouryaFA81/Dewtype): source of the dictation pipeline (GPL-3.0-or-later). The on-device engine is [tinyasr](https://github.com/dkaraush/tinyasr) (GPL-3.0-or-later).
 - Nagisumi v1 (private): the e-reader launcher. Some launcher logic (app list, profiles, backup)
   is worth reading; its Ink & Paper design is retired.
 

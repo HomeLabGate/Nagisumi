@@ -5,8 +5,13 @@ All dependencies must be GPL-3.0 compatible.
 
 | Component | License | Link | Used by |
 | --- | --- | --- | --- |
-| Dewtype (ported code) | MIT | https://github.com/PouryaFA81/Dewtype | `:voice:*` |
-| Handy (design reference via Dewtype) | MIT | https://github.com/cjpais/Handy | `:voice:*` |
+| Dewtype (ported code) | GPL-3.0-or-later (MIT up to 0.4.0; only the GPL versions are used) | https://github.com/PouryaFA81/Dewtype | `:voice:*` |
+| Handy (pipeline design reference via Dewtype; notice in NOTICE) | MIT | https://github.com/cjpais/Handy | `:voice:*` |
+| tinyasr by Dmitry Karaush (vendored in `native/tinyasr`, Rust, built into `libnagisumi_asr.so`) | GPL-3.0-or-later | https://github.com/dkaraush/tinyasr | `:voice:asr` |
+| tinyasr model packs (12 `.tzf` files, downloaded at run time on request, pinned commit and SHA-256) | GPL-3.0-or-later | https://github.com/dkaraush/tinyasr/tree/fd5849b95a9bc7512f0c834158451aae219191fe/models | `:voice:models` |
+| Silero VAD (`silero_vad.onnx`, downloaded with the first pack) | MIT | https://github.com/snakers4/silero-vad | `:voice:models` |
+| YODAS v3 (training data of the tinyasr models; attribution only, not distributed) | CC BY 3.0 | https://huggingface.co/datasets/espnet/yodas3 | `:voice:models` |
+| Rust toolchain, Android NDK and CMake (build time only, not shipped) | Apache-2.0 / MIT | https://www.rust-lang.org | `:voice:asr` |
 | AndroidX and Jetpack Compose (core, activity, lifecycle, navigation, datastore, compose UI, foundation, material3, icons) | Apache-2.0 | https://developer.android.com/jetpack/androidx | `:core:design`, `:launcher` |
 | Kotlin standard library, kotlinx.coroutines and kotlinx.serialization | Apache-2.0 | https://github.com/JetBrains/kotlin | all modules |
 | Haze (glass blur) | Apache-2.0 | https://github.com/chrisbanes/haze | `:core:design` |

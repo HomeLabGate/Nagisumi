@@ -20,3 +20,5 @@ All dependencies must be GPL-3.0 compatible.
 | sshj (SSH/SFTP) | Apache-2.0 | https://github.com/hierynomus/sshj | `:core:servers` |
 | smbj (SMB2/SMB3) | Apache-2.0 | https://github.com/hierynomus/smbj | `:core:servers` |
 | Bouncy Castle (`bcprov-jdk18on`, `bcpkix-jdk18on`) | MIT | https://www.bouncycastle.org | `:core:servers` |
+| Apache Commons Compress | Apache-2.0 | https://commons.apache.org/proper/commons-compress/ | `:core:files` |
+| XZ for Java | 0BSD | https://tukaani.org/xz/java.html | `:core:files` |

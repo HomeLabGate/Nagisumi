@@ -75,7 +75,7 @@ Phase 1 fixes first (found by the owner's A54 phone checks; tasks 031a-031e, not
 
 ## Phase 3: Standalone suite apps
 
-- [ ] 045 [Notes app scaffold](045-app-notes-scaffold.md)
+- [x] 045 [Notes app scaffold](045-app-notes-scaffold.md) — 2026-12-07 — build only
 - [ ] 046 [Notes app: port the Markdown notes editor](046-app-notes-feature.md)
 - [ ] 047 [Office app: scaffold and parsers](047-app-office.md)
 - [ ] 048 [Office app: viewer screens](048-app-office-screens.md)

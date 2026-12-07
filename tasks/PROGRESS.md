@@ -71,7 +71,7 @@ Phase 1 fixes first (found by the owner's A54 phone checks; tasks 031a-031e, not
 - [x] 041 [`:core:media` part 3: ordering, duplicates, tags, PIN](041-media-core-utils.md) — 2026-12-07 — unit tests
 - [x] 042 [`:core:files` file backends](042-core-files.md) — 2026-12-07 — unit tests
 - [x] 043 [`:core:playback` music service and mini player](043-core-playback.md) — 2026-12-07 — unit tests
-- [ ] 044 [`:core:update` releases, verification and installer](044-core-update.md)
+- [x] 044 [`:core:update` releases, verification and installer](044-core-update.md) — 2026-12-07 — unit tests
 
 ## Phase 3: Standalone suite apps
 

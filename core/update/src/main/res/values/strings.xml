@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_file_unreadable">The downloaded APK could not be read.</string>
+    <string name="update_sha_mismatch">The downloaded APK does not match its SHA-256 checksum.</string>
+    <string name="update_invalid_apk">The downloaded file isn\'t a valid APK.</string>
+    <string name="update_package_mismatch">The APK is for %1$s, not %2$s.</string>
+    <string name="update_certificate_mismatch">The APK is signed with a different certificate.</string>
+    <string name="update_install_cancelled">Installation cancelled.</string>
+    <string name="update_install_conflict">Android refused the update (signature or version conflict).</string>
+    <string name="update_install_storage">Not enough storage to install the app.</string>
+    <string name="update_install_failed">Installation failed.</string>
+    <string name="update_install_failed_detail">Installation failed: %1$s</string>
+</resources>

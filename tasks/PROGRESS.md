@@ -10,7 +10,11 @@ skips them and goes on unless a later task depends on them.
 
 ## Blocked
 
-_Nothing blocked._
+- **046 — 2026-12-07:** `:apps:notes:assembleDebug :apps:notes:testDebugUnitTest` failed after
+  three fix attempts. Fixed missing `HazeState` and a `setPreview` JVM signature clash; the third
+  run compiled Kotlin but failed `:apps:notes:mergeDebugJavaResource`: three Bouncy Castle 1.87
+  jars (`bcpkix`, `bcutil`, `bcprov`) contain `META-INF/LICENSE.md`. Packaging and unit tests remain
+  unverified. The implementation changes are left uncommitted.
 
 ## Phase 0: Foundation
 

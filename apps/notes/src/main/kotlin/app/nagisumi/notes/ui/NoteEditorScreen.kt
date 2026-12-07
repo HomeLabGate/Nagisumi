@@ -1,0 +1,342 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Pourya FA
+package app.nagisumi.notes.ui
+
+import android.net.Uri
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
+import androidx.compose.material.icons.outlined.CheckBox
+import androidx.compose.material.icons.outlined.Code
+import androidx.compose.material.icons.outlined.FormatBold
+import androidx.compose.material.icons.outlined.FormatItalic
+import androidx.compose.material.icons.outlined.FormatQuote
+import androidx.compose.material.icons.outlined.FormatStrikethrough
+import androidx.compose.material.icons.outlined.FormatTextdirectionLToR
+import androidx.compose.material.icons.outlined.FormatTextdirectionRToL
+import androidx.compose.material.icons.outlined.Link
+import androidx.compose.material.icons.outlined.Save
+import androidx.compose.material.icons.outlined.Title
+import androidx.compose.material.icons.outlined.Translate
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.lifecycle.viewmodel.compose.viewModel
+import app.nagisumi.core.design.components.EmptyState
+import app.nagisumi.core.design.components.GlassIconButton
+import app.nagisumi.core.design.components.SegmentedToggle
+import app.nagisumi.core.design.theme.NgColors
+import app.nagisumi.core.design.theme.NgSpace
+import app.nagisumi.notes.NotesApp
+import app.nagisumi.notes.R
+import app.nagisumi.notes.notes.MdEdit
+import app.nagisumi.notes.notes.NoteText
+import kotlinx.coroutines.launch
+
+private val EditorButtonSize = NgSpace.xxl + NgSpace.s
+
+@Composable
+fun NoteEditorRoute(uri: Uri, onBack: () -> Unit) {
+    val application = LocalContext.current.applicationContext as NotesApp
+    val editorViewModel: NoteEditorViewModel = viewModel(key = uri.toString()) {
+        NoteEditorViewModel(application.container.notes, application.container.scope, uri)
+    }
+    NoteEditorScreen(viewModel = editorViewModel, onBack = onBack)
+}
+
+/** Markdown/plain-text editor with live preview and autosave. */
+@Composable
+fun NoteEditorScreen(viewModel: NoteEditorViewModel, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val fileName = viewModel.file?.name ?: stringResource(R.string.notes_title)
+    val rtl = when (viewModel.direction) {
+        NoteEditorViewModel.RTL -> true
+        NoteEditorViewModel.LTR -> false
+        else -> NoteText.isRtl(viewModel.value.text)
+    }
+    val textDirection = when (viewModel.direction) {
+        NoteEditorViewModel.RTL -> TextDirection.Rtl
+        NoteEditorViewModel.LTR -> TextDirection.Ltr
+        else -> TextDirection.Content
+    }
+
+    fun close() {
+        scope.launch {
+            viewModel.save()
+            onBack()
+        }
+    }
+
+    BackHandler { close() }
+    LaunchedEffect(viewModel) {
+        viewModel.saveFailures.collect {
+            Toast.makeText(
+                context,
+                context.getString(R.string.editor_save_failed, fileName),
+                Toast.LENGTH_LONG,
+            ).show()
+        }
+    }
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(NgColors.Background)
+            .windowInsetsPadding(WindowInsets.statusBars)
+            .imePadding(),
+    ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = NgSpace.s, vertical = NgSpace.xs),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            GlassIconButton(
+                icon = Icons.AutoMirrored.Outlined.ArrowBack,
+                contentDescription = stringResource(R.string.editor_back),
+                onClick = { close() },
+                size = EditorButtonSize,
+            )
+            Column(Modifier.weight(1f).padding(horizontal = NgSpace.m)) {
+                Text(
+                    text = fileName,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = NgColors.TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = when {
+                        viewModel.saving -> stringResource(R.string.editor_saving)
+                        viewModel.dirty -> stringResource(R.string.editor_edited)
+                        viewModel.loaded != null -> stringResource(
+                            R.string.editor_saved_words,
+                            NoteText.words(viewModel.value.text),
+                        )
+
+                        else -> ""
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = NgColors.TextSecondary,
+                )
+            }
+            GlassIconButton(
+                icon = when (viewModel.direction) {
+                    NoteEditorViewModel.RTL -> Icons.Outlined.FormatTextdirectionRToL
+                    NoteEditorViewModel.LTR -> Icons.Outlined.FormatTextdirectionLToR
+                    else -> Icons.Outlined.Translate
+                },
+                contentDescription = stringResource(R.string.editor_direction),
+                onClick = {
+                    val message = when (viewModel.cycleDirection()) {
+                        NoteEditorViewModel.RTL -> R.string.editor_direction_rtl
+                        NoteEditorViewModel.LTR -> R.string.editor_direction_ltr
+                        else -> R.string.editor_direction_auto
+                    }
+                    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                },
+                size = EditorButtonSize,
+            )
+            Spacer(Modifier.size(NgSpace.s))
+            if (viewModel.markdown) {
+                SegmentedToggle(
+                    options = listOf(
+                        stringResource(R.string.editor_edit),
+                        stringResource(R.string.editor_preview),
+                    ),
+                    selected = if (viewModel.preview) 1 else 0,
+                    onSelect = { viewModel.setPreviewMode(it == 1) },
+                )
+            }
+            Spacer(Modifier.size(NgSpace.s))
+            GlassIconButton(
+                icon = Icons.Outlined.Save,
+                contentDescription = stringResource(R.string.editor_save),
+                onClick = {
+                    scope.launch {
+                        if (viewModel.save()) {
+                            Toast.makeText(
+                                context,
+                                R.string.editor_saved,
+                                Toast.LENGTH_SHORT,
+                            ).show()
+                        }
+                    }
+                },
+                size = EditorButtonSize,
+                tint = if (viewModel.dirty) NgColors.TextPrimary else NgColors.TextTertiary,
+            )
+        }
+        CompositionLocalProvider(
+            LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
+        ) {
+            when {
+                viewModel.failed -> EmptyState(
+                    icon = Icons.Outlined.Title,
+                    title = stringResource(R.string.editor_open_failed_title),
+                    body = stringResource(R.string.editor_open_failed),
+                    modifier = Modifier.weight(1f),
+                )
+
+                viewModel.loaded == null -> Box(
+                    Modifier.weight(1f).fillMaxWidth(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CircularProgressIndicator(color = NgColors.TextSecondary)
+                }
+
+                viewModel.preview -> Box(
+                    Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+                ) {
+                    MarkdownView(
+                        text = viewModel.value.text,
+                        modifier = Modifier
+                            .padding(horizontal = NgSpace.l, vertical = NgSpace.m)
+                            .navigationBarsPadding(),
+                    )
+                }
+
+                else -> {
+                    BasicTextField(
+                        value = viewModel.value,
+                        onValueChange = viewModel::onValueChange,
+                        textStyle = MaterialTheme.typography.bodyLarge.copy(
+                            color = NgColors.TextPrimary,
+                            fontFamily = if (viewModel.markdown) {
+                                FontFamily.Default
+                            } else {
+                                FontFamily.Monospace
+                            },
+                            textDirection = textDirection,
+                        ),
+                        cursorBrush = SolidColor(NgColors.Accent),
+                        keyboardOptions = KeyboardOptions(
+                            capitalization = KeyboardCapitalization.Sentences,
+                        ),
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = NgSpace.l, vertical = NgSpace.m),
+                        decorationBox = { inner ->
+                            if (viewModel.value.text.isEmpty()) {
+                                Text(
+                                    text = stringResource(
+                                        if (viewModel.markdown) {
+                                            R.string.editor_hint_markdown
+                                        } else {
+                                            R.string.editor_hint_plain
+                                        },
+                                    ),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = NgColors.TextTertiary,
+                                )
+                            }
+                            inner()
+                        },
+                    )
+                    if (viewModel.markdown) {
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .background(NgColors.SurfaceHigh)
+                                .horizontalScroll(rememberScrollState())
+                                .navigationBarsPadding()
+                                .padding(horizontal = NgSpace.xs),
+                            horizontalArrangement = Arrangement.spacedBy(NgSpace.xs),
+                        ) {
+                            @Composable
+                            fun tool(
+                                icon: ImageVector,
+                                label: String,
+                                edit: () -> MdEdit.Edit,
+                            ) = IconButton(onClick = { viewModel.apply(edit()) }) {
+                                Icon(icon, label, tint = NgColors.TextPrimary)
+                            }
+
+                            val selection = viewModel.value.selection
+                            val text = viewModel.value.text
+                            tool(Icons.Outlined.Title, stringResource(R.string.tool_heading)) {
+                                MdEdit.prefixLines(text, selection.start, selection.end, "## ")
+                            }
+                            tool(Icons.Outlined.FormatBold, stringResource(R.string.tool_bold)) {
+                                MdEdit.wrap(text, selection.start, selection.end, "**")
+                            }
+                            tool(
+                                Icons.Outlined.FormatItalic,
+                                stringResource(R.string.tool_italic),
+                            ) {
+                                MdEdit.wrap(text, selection.start, selection.end, "*")
+                            }
+                            tool(
+                                Icons.Outlined.FormatStrikethrough,
+                                stringResource(R.string.tool_strikethrough),
+                            ) {
+                                MdEdit.wrap(text, selection.start, selection.end, "~~")
+                            }
+                            tool(
+                                Icons.AutoMirrored.Outlined.FormatListBulleted,
+                                stringResource(R.string.tool_list),
+                            ) {
+                                MdEdit.prefixLines(text, selection.start, selection.end, "- ")
+                            }
+                            tool(Icons.Outlined.CheckBox, stringResource(R.string.tool_task)) {
+                                MdEdit.prefixLines(text, selection.start, selection.end, "- [ ] ")
+                            }
+                            tool(Icons.Outlined.FormatQuote, stringResource(R.string.tool_quote)) {
+                                MdEdit.prefixLines(text, selection.start, selection.end, "> ")
+                            }
+                            tool(Icons.Outlined.Code, stringResource(R.string.tool_code)) {
+                                MdEdit.wrap(text, selection.start, selection.end, "`", "code")
+                            }
+                            tool(Icons.Outlined.Link, stringResource(R.string.tool_link)) {
+                                MdEdit.link(text, selection.start, selection.end)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -45,6 +45,11 @@ android {
         compose = true
         buildConfig = true
     }
+
+    packaging {
+        // Bouncy Castle ships the same licence resource in each of its jars.
+        resources.excludes += "META-INF/LICENSE.md"
+    }
 }
 
 dependencies {
@@ -52,13 +57,18 @@ dependencies {
     implementation(project(":core:contracts"))
     implementation(project(":core:crash"))
     implementation(project(":core:design"))
+    implementation(project(":core:files"))
     implementation(libs.androidx.activity.compose)
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.foundation)
     implementation(libs.compose.material3)
+    implementation(libs.compose.icons.extended)
     implementation(libs.compose.ui.tooling.preview)
+    implementation(libs.lifecycle.runtime.compose)
+    implementation(libs.lifecycle.viewmodel.compose)
     implementation(libs.navigation.compose)
+    implementation(libs.haze)
     debugImplementation(libs.compose.ui.tooling)
     testImplementation(libs.junit)
 }

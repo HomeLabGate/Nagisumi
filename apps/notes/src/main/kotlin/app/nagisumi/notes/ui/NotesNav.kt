@@ -3,31 +3,52 @@
 package app.nagisumi.notes.ui
 
 import android.content.Context
+import android.net.Uri
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import app.nagisumi.core.design.components.LicenseText
 import app.nagisumi.core.design.components.OpenSourceLicensesScreen
 import app.nagisumi.notes.BuildConfig
+import app.nagisumi.notes.NotesApp
 import app.nagisumi.notes.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 private object Routes {
     const val NOTES = "notes"
+    const val EDITOR = "editor?uri={uri}"
     const val ABOUT = "about"
+
+    fun editor(uri: Uri) = "editor?uri=${Uri.encode(uri.toString())}"
 }
 
 @Composable
-fun NotesNav() {
+fun NotesNav(incomingUri: Uri?, onIncomingHandled: () -> Unit) {
     val nav = rememberNavController()
+    val application = LocalContext.current.applicationContext as NotesApp
+    var openedExternal by rememberSaveable { mutableStateOf(incomingUri != null) }
+
+    LaunchedEffect(incomingUri) {
+        if (incomingUri != null) {
+            openedExternal = true
+            nav.navigate(Routes.editor(incomingUri)) { launchSingleTop = true }
+            onIncomingHandled()
+        }
+    }
+
     NavHost(
         navController = nav,
         startDestination = Routes.NOTES,
@@ -37,7 +58,23 @@ fun NotesNav() {
         popExitTransition = { fadeOut() },
     ) {
         composable(Routes.NOTES) {
-            NotesScreen(onAbout = { nav.navigate(Routes.ABOUT) })
+            val notesViewModel: NotesViewModel = viewModel {
+                NotesViewModel(application.container.notes, askForFolder = !openedExternal)
+            }
+            NotesScreen(
+                viewModel = notesViewModel,
+                onOpen = { node -> nav.navigate(Routes.editor(node.uri)) },
+                onAbout = { nav.navigate(Routes.ABOUT) },
+            )
+        }
+        composable(Routes.EDITOR) { entry ->
+            val uri = entry.arguments?.getString("uri")?.takeIf { it.isNotBlank() }
+                ?.let(Uri::parse)
+            if (uri == null) {
+                LaunchedEffect(Unit) { nav.popBackStack() }
+            } else {
+                NoteEditorRoute(uri = uri, onBack = { nav.popBackStack() })
+            }
         }
         composable(Routes.ABOUT) {
             val context = LocalContext.current

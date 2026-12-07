@@ -8,14 +8,6 @@ Mark done as `- [x] NNN ... — YYYY-MM-DD — <verification level>`.
 Owner-gated tasks waiting for the owner are marked `- [~]` with a reason (AGENTS.md 1a); the agent
 skips them and goes on unless a later task depends on them.
 
-## Blocked
-
-- **046 — 2026-12-07:** `:apps:notes:assembleDebug :apps:notes:testDebugUnitTest` failed after
-  three fix attempts. Fixed missing `HazeState` and a `setPreview` JVM signature clash; the third
-  run compiled Kotlin but failed `:apps:notes:mergeDebugJavaResource`: three Bouncy Castle 1.87
-  jars (`bcpkix`, `bcutil`, `bcprov`) contain `META-INF/LICENSE.md`. Packaging and unit tests remain
-  unverified. The implementation changes are left uncommitted.
-
 ## Phase 0: Foundation
 
 - [x] 001 [Gradle project skeleton](001-gradle-skeleton.md) — 2026-12-04 — build only
@@ -80,7 +72,7 @@ Phase 1 fixes first (found by the owner's A54 phone checks; tasks 031a-031e, not
 ## Phase 3: Standalone suite apps
 
 - [x] 045 [Notes app scaffold](045-app-notes-scaffold.md) — 2026-12-07 — build only
-- [ ] 046 [Notes app: port the Markdown notes editor](046-app-notes-feature.md)
+- [x] 046 [Notes app: port the Markdown notes editor](046-app-notes-feature.md) — 2026-12-07 — unit tests
 - [ ] 047 [Office app: scaffold and parsers](047-app-office.md)
 - [ ] 048 [Office app: viewer screens](048-app-office-screens.md)
 - [ ] 049 [Gallery app: scaffold and pictures grid](049-app-gallery.md)

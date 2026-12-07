@@ -2,7 +2,69 @@
 <resources>
     <string name="app_name">Notes</string>
     <string name="notes_title">Notes</string>
-    <string name="notes_empty">No notes yet. Your Markdown notes will appear here.</string>
+    <string name="notes_app_folder">Nagisumi notes</string>
+    <string name="notes_internal_storage">Internal storage</string>
+    <string name="notes_external_file">External note.md</string>
+    <string name="notes_subtitle">Markdown and text files in %1$s</string>
+    <string name="notes_search">Search</string>
+    <string name="notes_new">New note</string>
+    <string name="notes_search_hint">Search notes</string>
+    <string name="notes_folder_failed">Couldn’t use that folder</string>
+    <string name="notes_folder_custom">Notes folder: %1$s</string>
+    <string name="notes_folder_choose">Choose a notes folder</string>
+    <string
+        name="notes_folder_custom_summary"
+        >Tap to pick another folder, such as your Obsidian vault</string>
+    <string
+        name="notes_folder_default_summary"
+        >Notes use the app’s private folder. Pick a folder to keep them after uninstalling.</string>
+    <string name="notes_empty_title">No notes yet</string>
+    <string name="notes_no_matches">No matches</string>
+    <string
+        name="notes_empty_body"
+        >Tap + to write one. Markdown and text files open here too.</string>
+    <string name="notes_no_matches_body">Try another word.</string>
+    <plurals name="notes_count">
+        <item quantity="one">%1$d note</item>
+        <item quantity="other">%1$d notes</item>
+    </plurals>
+    <string name="notes_untitled">Untitled</string>
+    <string name="notes_new_title">New note</string>
+    <string name="notes_create_failed">Couldn’t create the note</string>
+    <string name="notes_create">Create</string>
+    <string name="notes_cancel">Cancel</string>
+
+    <string name="editor_back">Back</string>
+    <string name="editor_saving">Saving…</string>
+    <string name="editor_edited">Edited</string>
+    <string name="editor_saved_words">Saved · %1$d words</string>
+    <string name="editor_direction">Text direction</string>
+    <string name="editor_direction_rtl">Text direction: right to left</string>
+    <string name="editor_direction_ltr">Text direction: left to right</string>
+    <string name="editor_direction_auto">Text direction: automatic</string>
+    <string name="editor_edit">Edit</string>
+    <string name="editor_preview">Preview</string>
+    <string name="editor_save">Save</string>
+    <string name="editor_saved">Saved</string>
+    <string name="editor_save_failed">Couldn’t save “%1$s”</string>
+    <string name="editor_open_failed_title">Can’t edit this file</string>
+    <string
+        name="editor_open_failed"
+        >This file couldn’t be opened as text (too large or unreadable).</string>
+    <string
+        name="editor_hint_markdown"
+        >Start writing… Markdown works: # heading, **bold**, - list, - [ ] task</string>
+    <string name="editor_hint_plain">Start writing…</string>
+    <string name="tool_heading">Heading</string>
+    <string name="tool_bold">Bold</string>
+    <string name="tool_italic">Italic</string>
+    <string name="tool_strikethrough">Strikethrough</string>
+    <string name="tool_list">List</string>
+    <string name="tool_task">Task</string>
+    <string name="tool_quote">Quote</string>
+    <string name="tool_code">Code</string>
+    <string name="tool_link">Link</string>
+
     <string name="about_title">About Notes</string>
     <string name="about_summary">Version and open-source licences</string>
     <string name="about_intro">Nagisumi Notes %1$s · GPL-3.0-or-later</string>

@@ -1,0 +1,245 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Pourya FA
+package app.nagisumi.notes.data
+
+import android.content.ContentResolver
+import android.content.Context
+import android.content.Intent
+import android.media.MediaScannerConnection
+import android.net.Uri
+import android.provider.DocumentsContract
+import android.provider.DocumentsContract.Document
+import android.provider.OpenableColumns
+import app.nagisumi.core.files.FileBackend
+import app.nagisumi.core.files.FileNames
+import app.nagisumi.core.files.FileNode
+import app.nagisumi.core.files.Mime
+import app.nagisumi.core.files.NodeKind
+import app.nagisumi.core.files.RawFileBackend
+import app.nagisumi.core.files.SafFileBackend
+import app.nagisumi.notes.R
+import app.nagisumi.notes.notes.NoteText
+import java.io.File
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/** Local and SAF-only note storage. Remote accounts belong to the Files app, not this editor. */
+class NotesRepository(private val context: Context) {
+    private val resolver = context.contentResolver
+    private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val raw = RawFileBackend()
+    private val saf = SafFileBackend(resolver)
+
+    private fun backend(node: FileNode): FileBackend =
+        if (node.kind == NodeKind.RAW) raw else saf
+
+    suspend fun currentRoot(): FileNode = withContext(Dispatchers.IO) {
+        val saved = prefs.getString(KEY_ROOT, null)
+        val granted = grantedTrees().firstOrNull {
+            it.treeUri == saved && it.canWrite
+        }
+        granted ?: appFolder()
+    }
+
+    private fun appFolder(): FileNode {
+        val base = context.getExternalFilesDir(null) ?: context.filesDir
+        val directory = File(base, APP_FOLDER).apply { mkdirs() }
+        return FileNode.raw(directory).copy(name = context.getString(R.string.notes_app_folder))
+    }
+
+    /** Ask once, keeping the private app folder as a fallback if the picker is cancelled. */
+    suspend fun consumeFolderPrompt(): Boolean = withContext(Dispatchers.IO) {
+        if (prefs.getBoolean(KEY_PROMPT_SHOWN, false)) return@withContext false
+        prefs.edit().putBoolean(KEY_PROMPT_SHOWN, true).apply()
+        true
+    }
+
+    suspend fun selectFolder(uri: Uri): FileNode? = withContext(Dispatchers.IO) {
+        runCatching {
+            resolver.takePersistableUriPermission(
+                uri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+            )
+        }
+        val node = grantedTrees().firstOrNull {
+            it.treeUri == uri.toString() && it.canWrite
+        } ?: return@withContext null
+        prefs.edit().putString(KEY_ROOT, node.treeUri).apply()
+        node
+    }
+
+    private fun grantedTrees(): List<FileNode> = resolver.persistedUriPermissions
+        .filter { it.isReadPermission && DocumentsContract.isTreeUri(it.uri) }
+        .map { permission ->
+            val documentId = DocumentsContract.getTreeDocumentId(permission.uri)
+            val fallback = if (documentId.startsWith("primary")) {
+                context.getString(R.string.notes_internal_storage)
+            } else {
+                documentId
+            }
+            FileNode(
+                kind = NodeKind.SAF,
+                id = documentId,
+                name = documentId.substringAfter(':').substringAfterLast('/').ifBlank { fallback },
+                isDir = true,
+                mime = Document.MIME_TYPE_DIR,
+                treeUri = permission.uri.toString(),
+                canWrite = permission.isWritePermission,
+            )
+        }
+
+    suspend fun listNotes(
+        root: FileNode,
+        depth: Int = 4,
+        limit: Int = 1000,
+    ): List<Pair<FileNode, String>> = withContext(Dispatchers.IO) {
+        val out = mutableListOf<Pair<FileNode, String>>()
+
+        fun walk(directory: FileNode, relative: String, currentDepth: Int) {
+            if (out.size >= limit) return
+            val children = runCatching { backend(directory).list(directory) }
+                .getOrDefault(emptyList())
+            for (child in children) {
+                if (child.isDir) {
+                    if (currentDepth < depth && !child.name.startsWith('.')) {
+                        val path = if (relative.isEmpty()) child.name else "$relative/${child.name}"
+                        walk(child, path, currentDepth + 1)
+                    }
+                } else if (child.extension in NoteText.EXTENSIONS) {
+                    out += child to relative
+                }
+            }
+        }
+
+        walk(root, "", 0)
+        out.sortedByDescending { it.first.modified }
+    }
+
+    suspend fun createNote(root: FileNode, title: String): FileNode? =
+        withContext(Dispatchers.IO) {
+            val name = NoteText.fileName(title)
+            val heading = if (NoteText.isMarkdown(name)) {
+                "# ${name.substringBeforeLast('.')}\n\n"
+            } else {
+                ""
+            }
+            try {
+                val existing = backend(root).list(root).map { it.name.lowercase() }.toSet()
+                val unique = FileNames.unique(name, false) { it.lowercase() in existing }
+                val (node, output) = backend(root).createFile(root, unique, Mime.guess(unique))
+                    ?: return@withContext null
+                output.use { it.write(heading.toByteArray(Charsets.UTF_8)) }
+                node.copy(isDir = false)
+            } catch (error: Exception) {
+                if (error is CancellationException) throw error
+                null
+            }
+        }
+
+    /** Read at most 2 MB so an arbitrary VIEW intent cannot exhaust app memory. */
+    suspend fun readText(node: FileNode): String? = withContext(Dispatchers.IO) {
+        try {
+            backend(node).openInput(node)?.use { input ->
+                val bytes = input.readNBytes(MAX_TEXT_BYTES + 1)
+                if (bytes.size > MAX_TEXT_BYTES) {
+                    null
+                } else {
+                    String(bytes, Charsets.UTF_8).removePrefix(BOM)
+                }
+            }
+        } catch (error: Exception) {
+            if (error is CancellationException) throw error
+            null
+        }
+    }
+
+    suspend fun writeText(node: FileNode, text: String): Boolean =
+        withContext(Dispatchers.IO) {
+            try {
+                val output = backend(node).openOutput(node) ?: return@withContext false
+                output.use { it.write(text.toByteArray(Charsets.UTF_8)) }
+                if (node.kind == NodeKind.RAW) {
+                    MediaScannerConnection.scanFile(context, arrayOf(node.id), null, null)
+                }
+                true
+            } catch (error: Exception) {
+                if (error is CancellationException) throw error
+                false
+            }
+        }
+
+    suspend fun resolve(uri: Uri): FileNode? = withContext(Dispatchers.IO) {
+        when (uri.scheme?.lowercase()) {
+            ContentResolver.SCHEME_FILE -> uri.path
+                ?.let(::File)
+                ?.takeIf { it.isFile }
+                ?.let(FileNode::raw)
+
+            ContentResolver.SCHEME_CONTENT -> resolveContent(uri)
+            else -> null
+        }
+    }
+
+    private fun resolveContent(uri: Uri): FileNode? {
+        var displayName = ""
+        var size = 0L
+        runCatching {
+            resolver.query(
+                uri,
+                arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE),
+                null,
+                null,
+                null,
+            )?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    displayName = cursor.getString(0).orEmpty()
+                    if (!cursor.isNull(1)) size = cursor.getLong(1)
+                }
+            }
+        }
+        val documentId = if (DocumentsContract.isDocumentUri(context, uri)) {
+            runCatching { DocumentsContract.getDocumentId(uri) }.getOrNull()
+        } else {
+            null
+        }
+        val authority = uri.authority ?: return null
+        val treeUri = documentId?.let { id ->
+            val treeId = runCatching { DocumentsContract.getTreeDocumentId(uri) }
+                .getOrDefault(id)
+            DocumentsContract.buildTreeDocumentUri(authority, treeId).toString()
+        }
+        val fallback = documentId?.substringAfterLast('/')?.let(Uri::decode)
+            ?: context.getString(R.string.notes_external_file)
+        val name = displayName.ifBlank { fallback }
+        return FileNode(
+            kind = if (documentId == null) NodeKind.MEDIA else NodeKind.SAF,
+            id = documentId ?: uri.toString(),
+            name = name,
+            isDir = false,
+            size = size,
+            mime = resolver.getType(uri) ?: Mime.guess(name),
+            treeUri = treeUri,
+            path = name,
+        )
+    }
+
+    suspend fun notesDirection(): String = withContext(Dispatchers.IO) {
+        prefs.getString(KEY_DIRECTION, DIRECTION_AUTO) ?: DIRECTION_AUTO
+    }
+
+    suspend fun setNotesDirection(direction: String) = withContext(Dispatchers.IO) {
+        prefs.edit().putString(KEY_DIRECTION, direction).apply()
+    }
+
+    private companion object {
+        const val PREFS_NAME = "notes"
+        const val KEY_ROOT = "root"
+        const val KEY_PROMPT_SHOWN = "folder_prompt_shown"
+        const val KEY_DIRECTION = "direction"
+        const val APP_FOLDER = "Notes"
+        const val DIRECTION_AUTO = "auto"
+        const val MAX_TEXT_BYTES = 2_000_000
+        const val BOM = "﻿"
+    }
+}

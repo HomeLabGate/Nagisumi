@@ -33,6 +33,7 @@ import app.nagisumi.home.ui.home.HomeRoot
 import app.nagisumi.home.ui.apps.SuiteAppsScreen
 import app.nagisumi.home.ui.apps.SuiteAppsViewModel
 import app.nagisumi.home.ui.home.HomeViewModel
+import app.nagisumi.home.ui.onboarding.OnboardingScreen
 import app.nagisumi.home.ui.settings.DefaultAppsScreen
 import app.nagisumi.home.ui.settings.HiddenAppsScreen
 import app.nagisumi.home.ui.settings.SettingsScreen
@@ -57,6 +58,19 @@ fun AppNav(
     onClockClick: () -> Unit,
     onAlarmClick: () -> Unit,
 ) {
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val settingsLoaded by viewModel.settingsLoaded.collectAsStateWithLifecycle()
+    // First run only, and only once stored settings are known, so existing
+    // installs never see a flash of onboarding. The suite view model is
+    // activity-scoped, so queued installs keep running after finishing.
+    if (settingsLoaded && !settings.onboardingDone) {
+        val suiteAppsViewModel: SuiteAppsViewModel = viewModel()
+        OnboardingScreen(
+            viewModel = suiteAppsViewModel,
+            onFinish = { viewModel.edit { it.withOnboardingDone() } },
+        )
+        return
+    }
     val nav = rememberNavController()
     NavHost(
         navController = nav,

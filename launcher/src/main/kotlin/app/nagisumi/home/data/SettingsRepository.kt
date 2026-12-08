@@ -9,8 +9,10 @@ import androidx.datastore.preferences.preferencesDataStore
 import app.nagisumi.launcher.core.LauncherSettings
 import app.nagisumi.launcher.core.LauncherSettingsCodec
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
@@ -20,8 +22,16 @@ private val Context.launcherStore by preferencesDataStore(name = "launcher_setti
 class SettingsRepository(context: Context, scope: CoroutineScope) {
     private val store = context.applicationContext.launcherStore
 
+    private val _loaded = MutableStateFlow(false)
+
+    /** True once stored settings have been read, so first-run UI never flashes. */
+    val loaded: StateFlow<Boolean> = _loaded.asStateFlow()
+
     val settings: StateFlow<LauncherSettings> = store.data
-        .map { LauncherSettingsCodec.decode(it[KEY]) }
+        .map {
+            _loaded.value = true
+            LauncherSettingsCodec.decode(it[KEY])
+        }
         .stateIn(scope, SharingStarted.Eagerly, LauncherSettings())
 
     /** Edits run inside the DataStore transaction, so concurrent updates cannot lose writes. */

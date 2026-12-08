@@ -23,6 +23,7 @@ class LauncherSettingsCodecTest {
             dockSize = 5,
             dockInitialized = true,
             homePromptDismissed = true,
+            onboardingDone = true,
             widgets = listOf(7, 9),
         )
         assertEquals(settings, LauncherSettingsCodec.decode(LauncherSettingsCodec.encode(settings)))
@@ -33,6 +34,14 @@ class LauncherSettingsCodecTest {
         assertTrue(LauncherSettings().showSuiteAppsInDrawer)
         val restored = LauncherSettingsCodec.decode("{\"drawerColumns\":5}")
         assertTrue(restored.showSuiteAppsInDrawer)
+    }
+
+    @Test
+    fun onboardingIsNotDoneByDefaultAndWhenKeyMissing() {
+        assertFalse(LauncherSettings().onboardingDone)
+        val restored = LauncherSettingsCodec.decode("{\"drawerColumns\":5}")
+        assertFalse(restored.onboardingDone)
+        assertTrue(LauncherSettings().withOnboardingDone().onboardingDone)
     }
 
     @Test

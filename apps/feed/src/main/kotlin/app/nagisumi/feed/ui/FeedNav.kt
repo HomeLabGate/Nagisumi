@@ -19,7 +19,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.navArgument
@@ -30,7 +29,6 @@ import app.nagisumi.core.design.components.FloatingGlassNav
 import app.nagisumi.core.design.components.LicenseText
 import app.nagisumi.core.design.components.NavItem
 import app.nagisumi.core.design.components.OpenSourceLicensesScreen
-import app.nagisumi.feed.AppContainer
 import app.nagisumi.feed.BuildConfig
 import app.nagisumi.feed.R
 import kotlinx.coroutines.Dispatchers
@@ -43,13 +41,13 @@ private object Routes {
     const val PLAYLIST = "playlist/{id}"
     const val WATCH = "watch/{kind}/{start}?playlist={playlist}&query={query}&tags={tags}"
     const val FOLDERS = "folders"
+    const val DUPLICATES = "duplicates"
     const val ABOUT = "about"
 }
 
 @Composable
-internal fun FeedNav(container: AppContainer) {
+internal fun FeedNav(model: FeedModel) {
     val nav = rememberNavController()
-    val model: FeedModel = viewModel { FeedModel(container) }
     val entry by nav.currentBackStackEntryAsState()
     val tabs = listOf(
         NavItem(Routes.HOME, stringResource(R.string.app_name), Icons.Outlined.ViewDay),
@@ -95,14 +93,19 @@ internal fun FeedNav(container: AppContainer) {
                     model,
                     onOpen,
                     onOpenPlaylist = { nav.navigate("playlist/$it") },
+                    onDuplicates = { nav.navigate(Routes.DUPLICATES) },
                 )
             }
             composable(Routes.SETTINGS) {
                 FeedSettingsScreen(
                     model,
                     onFolders = { nav.navigate(Routes.FOLDERS) },
+                    onDuplicates = { nav.navigate(Routes.DUPLICATES) },
                     onAbout = { nav.navigate(Routes.ABOUT) },
                 )
+            }
+            composable(Routes.DUPLICATES) {
+                DuplicatesScreen(model, onBack = { nav.popBackStack() })
             }
             composable(Routes.FOLDERS) {
                 FoldersScreen(model, onBack = { nav.popBackStack() })

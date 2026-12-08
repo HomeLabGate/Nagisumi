@@ -34,7 +34,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.PlaylistAdd
 import androidx.compose.material.icons.automirrored.outlined.PlaylistPlay
+import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DeleteSweep
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.LockOpen
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Search
@@ -92,6 +96,7 @@ internal fun LibraryScreen(
     model: FeedModel,
     onOpen: (FeedSpec, Long) -> Unit,
     onOpenPlaylist: (Long) -> Unit,
+    onDuplicates: () -> Unit,
 ) {
     val repo = model.library
     val haptics = rememberHaptics()
@@ -100,6 +105,10 @@ internal fun LibraryScreen(
     var selectedTags by rememberSaveable { mutableStateOf(longArrayOf()) }
     var creating by rememberSaveable { mutableStateOf(false) }
     var clearHistory by rememberSaveable { mutableStateOf(false) }
+    val privacy by model.privacy.collectAsStateWithLifecycle()
+    val showHidden = showHiddenItems(model)
+    var requestHidden by remember { mutableStateOf(false) }
+    var openHiddenAfterPin by remember { mutableStateOf(false) }
     val title = stringResource(R.string.feed_library)
     val labels = listOf(
         R.string.feed_liked,
@@ -125,15 +134,31 @@ internal fun LibraryScreen(
         SEARCH -> search
         else -> null
     }
-    val offered = key(source) {
-        val flow = remember(repo, source) { source?.items(repo) ?: flowOf(emptyList()) }
+    val offered = key(source, showHidden) {
+        val flow = remember(repo, source, showHidden) {
+            source?.items(repo, showHidden) ?: flowOf(emptyList())
+        }
         flow.collectAsStateWithLifecycle(null).value
     }
     val media = offered.orEmpty()
-    val playlists by remember(repo) { repo.playlists(showHidden = false) }
-        .collectAsStateWithLifecycle(emptyList())
+    val playlists = key(showHidden) {
+        remember(repo, showHidden) { repo.playlists(showHidden) }
+            .collectAsStateWithLifecycle(emptyList()).value
+    }
 
-    GlassScreen(title, collapsed) { modifier ->
+    GlassScreen(title, collapsed, actions = {
+        if (privacy?.hasPin == true) GlassIconButton(
+            if (showHidden) Icons.Outlined.LockOpen else Icons.Outlined.Lock,
+            stringResource(if (showHidden) R.string.feed_conceal else R.string.feed_reveal),
+            onClick = {
+                if (showHidden) model.revealHidden(false)
+                else {
+                    openHiddenAfterPin = false
+                    requestHidden = true
+                }
+            },
+        )
+    }) { modifier ->
         LazyVerticalGrid(
             columns = GridCells.Fixed(3),
             state = state,
@@ -160,6 +185,30 @@ internal fun LibraryScreen(
                         )
                     }
                 }
+            }
+            if (privacy?.hasPin == true) full {
+                SettingsRow(
+                    title = stringResource(R.string.feed_hidden_items),
+                    subtitle = stringResource(
+                        if (showHidden) R.string.feed_hidden_revealed
+                        else R.string.feed_hidden_locked,
+                    ),
+                    icon = Icons.Outlined.VisibilityOff,
+                    onClick = {
+                        if (showHidden) onOpen(FeedSpec.Hidden, -1)
+                        else {
+                            openHiddenAfterPin = true
+                            requestHidden = true
+                        }
+                    },
+                )
+            }
+            full {
+                SettingsRow(
+                    title = stringResource(R.string.feed_duplicates),
+                    icon = Icons.Outlined.ContentCopy,
+                    onClick = onDuplicates,
+                )
             }
             when (segment) {
                 LIKED -> {
@@ -224,6 +273,7 @@ internal fun LibraryScreen(
                             onQuery = { query = it },
                             selectedTags,
                             onTags = { selectedTags = it },
+                            showHidden = showHidden,
                         )
                     }
                     if (offered?.isEmpty() == true && (query.isNotBlank() ||
@@ -241,6 +291,15 @@ internal fun LibraryScreen(
         }
     }
 
+    if (requestHidden) PinPrompt(
+        R.string.feed_reveal,
+        model::verifyPin,
+        onAccepted = {
+            model.revealHidden(true)
+            if (openHiddenAfterPin) onOpen(FeedSpec.Hidden, -1)
+        },
+        onDismiss = { requestHidden = false },
+    )
     if (creating) PlaylistNameDialog(
         title = R.string.feed_new_playlist,
         initial = "",
@@ -278,9 +337,12 @@ private fun SearchControls(
     onQuery: (String) -> Unit,
     selectedTags: LongArray,
     onTags: (LongArray) -> Unit,
+    showHidden: Boolean,
 ) {
-    val tags by remember(model) { model.library.tagCounts(showHidden = false) }
-        .collectAsStateWithLifecycle(emptyList())
+    val tags = key(showHidden) {
+        remember(model, showHidden) { model.library.tagCounts(showHidden) }
+            .collectAsStateWithLifecycle(emptyList()).value
+    }
     val haptics = rememberHaptics()
     Column(
         Modifier.padding(bottom = NgSpace.l),
@@ -320,6 +382,7 @@ private fun SearchControls(
 @Composable
 internal fun LibraryFeed(model: FeedModel, spec: FeedSpec, startId: Long, onBack: () -> Unit) {
     val preferences by model.settings.collectAsStateWithLifecycle(Settings())
+    val showHidden = showHiddenItems(model)
     val playlist = (spec as? FeedSpec.Playlist)?.let { source ->
         val flow = remember(model, source) { model.library.playlist(source.id) }
         flow.collectAsStateWithLifecycle(null).value
@@ -328,49 +391,53 @@ internal fun LibraryFeed(model: FeedModel, spec: FeedSpec, startId: Long, onBack
         when (spec) {
             FeedSpec.Liked -> R.string.feed_liked
             FeedSpec.History -> R.string.feed_history
+            FeedSpec.Hidden -> R.string.feed_hidden_items
             is FeedSpec.Playlist -> R.string.feed_playlist
             is FeedSpec.Search -> R.string.feed_search
             else -> R.string.feed_library
         },
     )
-    FeedContent(
-        model,
-        spec,
-        preferences,
-        emptyContent = {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                EmptyState(
-                    Icons.Outlined.VideoLibrary,
-                    stringResource(R.string.feed_no_library_items),
-                    stringResource(R.string.feed_no_library_items_body),
-                )
-            }
-        },
-        header = {
-            Row(
-                Modifier.fillMaxWidth().statusBarsPadding().padding(NgSpace.m),
-                horizontalArrangement = Arrangement.spacedBy(NgSpace.s),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                GlassIconButton(
-                    Icons.AutoMirrored.Outlined.ArrowBack,
-                    stringResource(R.string.feed_back),
-                    onBack,
-                )
-                Text(
-                    title,
-                    Modifier.weight(1f).chromeGlass(NgRadius.Pill).padding(
-                        horizontal = NgSpace.m,
-                        vertical = NgSpace.s,
-                    ),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                PlaybackMenu(model, preferences)
-            }
-        },
-        startId = startId,
-    )
+    key(showHidden) {
+        FeedContent(
+            model,
+            spec,
+            preferences,
+            emptyContent = {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    EmptyState(
+                        Icons.Outlined.VideoLibrary,
+                        stringResource(R.string.feed_no_library_items),
+                        stringResource(R.string.feed_no_library_items_body),
+                    )
+                }
+            },
+            header = {
+                Row(
+                    Modifier.fillMaxWidth().statusBarsPadding().padding(NgSpace.m),
+                    horizontalArrangement = Arrangement.spacedBy(NgSpace.s),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    GlassIconButton(
+                        Icons.AutoMirrored.Outlined.ArrowBack,
+                        stringResource(R.string.feed_back),
+                        onBack,
+                    )
+                    Text(
+                        title,
+                        Modifier.weight(1f).chromeGlass(NgRadius.Pill).padding(
+                            horizontal = NgSpace.m,
+                            vertical = NgSpace.s,
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    PlaybackMenu(model, preferences)
+                }
+            },
+            startId = startId,
+            showHidden = showHidden,
+        )
+    }
 }
 
 @Composable
@@ -397,7 +464,7 @@ internal fun MediaListRow(
 }
 
 @Composable
-private fun MediaThumbnail(item: MediaEntity, modifier: Modifier) {
+internal fun MediaThumbnail(item: MediaEntity, modifier: Modifier) {
     AsyncImage(
         model = Uri.parse(item.thumbUri ?: item.localUri ?: item.uri),
         contentDescription = item.name,

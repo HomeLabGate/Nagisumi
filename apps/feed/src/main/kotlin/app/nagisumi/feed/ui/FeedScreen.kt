@@ -104,13 +104,15 @@ internal fun FeedScreen(model: FeedModel, onFolders: () -> Unit, onAbout: () -> 
     val saved = current.mode == 1
     val spec = if (saved) FeedSpec.Saved(settings.savedNewestFirst, settings.savedFolder)
     else FeedSpec.Random(current.seed)
-    key(spec) {
+    val showHidden = showHiddenItems(model)
+    key(spec, showHidden) {
         FeedContent(
             model,
             spec,
             settings,
             emptyContent = { FeedHomeEmpty(onFolders) },
             navReserve = FloatingNavReserve,
+            showHidden = showHidden,
             header = {
                 FeedHeader(
                     model,

@@ -22,6 +22,8 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.RestoreFromTrash
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -60,7 +62,8 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun PlaylistSheet(model: FeedModel, item: MediaEntity, onDismiss: () -> Unit) {
     val repo = model.library
-    val playlists by remember(repo) { repo.playlists(showHidden = false) }
+    val showHidden = showHiddenItems(model)
+    val playlists by remember(repo, showHidden) { repo.playlists(showHidden) }
         .collectAsStateWithLifecycle(emptyList())
     val membership by remember(repo, item.id) { repo.membership(item.id) }
         .collectAsStateWithLifecycle(emptyList())
@@ -126,7 +129,8 @@ internal fun NotesSheet(model: FeedModel, item: MediaEntity, onDismiss: () -> Un
     val repo = model.library
     val current by remember(repo, item.id) { repo.tagsFor(item.id) }
         .collectAsStateWithLifecycle(null)
-    val tags by remember(repo) { repo.tagCounts(showHidden = false) }
+    val showHidden = showHiddenItems(model)
+    val tags by remember(repo, showHidden) { repo.tagCounts(showHidden) }
         .collectAsStateWithLifecycle(emptyList())
     var note by rememberSaveable(item.id) { mutableStateOf(item.note) }
     var tagText by rememberSaveable(item.id) { mutableStateOf<String?>(null) }
@@ -188,6 +192,7 @@ internal fun InfoSheet(model: FeedModel, item: MediaEntity, onDismiss: () -> Uni
     val scope = rememberCoroutineScope()
     var confirmTrash by rememberSaveable { mutableStateOf(false) }
     val local = Uri.parse(item.uri).scheme in listOf("content", "file")
+    val privacy by model.privacy.collectAsStateWithLifecycle()
     GlassSheet(onDismiss) {
         SheetTitle(R.string.feed_info)
         InfoLine(R.string.feed_name, item.name)
@@ -218,6 +223,14 @@ internal fun InfoSheet(model: FeedModel, item: MediaEntity, onDismiss: () -> Uni
             title = stringResource(R.string.feed_open_player),
             icon = Icons.Outlined.Movie,
             onClick = { scope.launch { openMedia(context, model, item, share = false) } },
+        )
+        if (privacy?.hasPin == true || item.hidden) SettingsRow(
+            title = stringResource(if (item.hidden) R.string.feed_unhide else R.string.feed_hide),
+            icon = if (item.hidden) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff,
+            onClick = {
+                model.update { model.library.setHidden(item.id, !item.hidden) }
+                onDismiss()
+            },
         )
         if (local) SettingsRow(
             title = stringResource(R.string.feed_move_to_trash),

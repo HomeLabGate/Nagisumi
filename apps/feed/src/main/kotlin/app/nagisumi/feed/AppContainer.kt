@@ -8,6 +8,7 @@ import app.nagisumi.core.files.Trash
 import app.nagisumi.core.media.data.db.MediaDatabase
 import app.nagisumi.core.media.data.prefs.FeedStateStore
 import app.nagisumi.core.media.data.prefs.SettingsStore
+import app.nagisumi.core.media.data.repo.DuplicateRepository
 import app.nagisumi.core.media.data.repo.LibraryRepository
 import app.nagisumi.core.media.data.source.MediaSourceRegistry
 import app.nagisumi.core.servers.accounts.AccountStore
@@ -36,4 +37,5 @@ class AppContainer(context: Context) {
         settings,
         trash,
     )
+    val duplicates = DuplicateRepository(database, library)
 }

@@ -14,10 +14,15 @@ class DuplicateRepository(
     private val db: MediaDatabase,
     private val library: LibraryRepository,
 ) {
-    suspend fun findDuplicates(onProgress: (Int, Int) -> Unit): List<List<MediaEntity>> =
+    suspend fun findDuplicates(
+        showHidden: Boolean = true,
+        onProgress: (Int, Int) -> Unit,
+    ): List<List<MediaEntity>> =
         withContext(Dispatchers.IO) {
             val dao = db.media()
-            val items = dao.sameSizeCandidates().associateBy { it.id }
+            val items = dao.sameSizeCandidates()
+                .filter { showHidden || !it.hidden }
+                .associateBy { it.id }
             val candidates = items.values.map {
                 DuplicateFinder.Candidate(it.id, it.size, it.partialHash, it.fullHash)
             }

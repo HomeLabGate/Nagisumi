@@ -26,6 +26,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -54,11 +55,14 @@ internal fun PlaylistDetailScreen(
 ) {
     val repo = model.library
     val playlist by remember(repo, id) { repo.playlist(id) }.collectAsStateWithLifecycle(null)
-    val media by remember(repo, id) {
-        repo.playlistItems(id, showHidden = false).map { items ->
-            items.filterNot { it.kind == MediaKind.AUDIO.id }
-        }
-    }.collectAsStateWithLifecycle(emptyList())
+    val showHidden = showHiddenItems(model)
+    val media = key(showHidden) {
+        remember(repo, id, showHidden) {
+            repo.playlistItems(id, showHidden).map { items ->
+                items.filterNot { it.kind == MediaKind.AUDIO.id }
+            }
+        }.collectAsStateWithLifecycle(emptyList()).value
+    }
     val name = playlist?.name ?: stringResource(R.string.feed_playlist)
     val state = rememberLazyListState()
     val collapsed by state.collapsedState()

@@ -3,8 +3,15 @@
 package app.nagisumi.home
 
 import android.content.Context
+import android.net.Uri
+import app.nagisumi.core.contracts.AccountsContract
 import app.nagisumi.core.crash.CrashLogStore
+import app.nagisumi.core.servers.accounts.AccountStore
 import app.nagisumi.core.servers.accounts.CredentialStore
+import app.nagisumi.core.servers.accounts.MusicServers
+import app.nagisumi.core.servers.accounts.ServerManager
+import app.nagisumi.core.servers.remote.LocalNetworkAccess
+import app.nagisumi.core.servers.remote.RemoteAuth
 import app.nagisumi.home.data.AppRepository
 import app.nagisumi.home.data.DefaultAppResolver
 import app.nagisumi.home.data.IconLoader
@@ -15,12 +22,29 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import okhttp3.OkHttpClient
 
 /** Manual DI: one instance per process, created by [NagisumiApp]. */
 class AppContainer(context: Context) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val crashLog = CrashLogStore(File(context.filesDir, "crash-logs"))
     val credentials = CredentialStore(context)
+
+    // Shared server accounts (task 069): added once in Settings → Servers and
+    // served to suite apps through AccountsProvider.
+    val accounts = AccountStore(context, credentials)
+    val auth = RemoteAuth()
+    val http = OkHttpClient.Builder().addInterceptor(auth.interceptor).build()
+    val servers = ServerManager(accounts, auth, http, scope)
+    val localNetwork = LocalNetworkAccess(context)
+    val musicServers = MusicServers(
+        accounts,
+        servers,
+        auth,
+        http,
+        versionName(context),
+    )
+
     val settingsRepository = SettingsRepository(context, scope)
     val widgets = WidgetController(context) { id ->
         scope.launch { settingsRepository.update { it.withWidgetAdded(id) } }
@@ -28,4 +52,17 @@ class AppContainer(context: Context) {
     val appRepository = AppRepository(context)
     val defaultApps = DefaultAppResolver(context)
     val iconLoader = IconLoader(appRepository)
+
+    init {
+        // Let suite apps observing the provider see account changes at once.
+        val resolver = context.contentResolver
+        val uri = Uri.parse(AccountsContract.ACCOUNTS_URI)
+        scope.launch {
+            accounts.accounts.collect { resolver.notifyChange(uri, null) }
+        }
+    }
+
+    private fun versionName(context: Context): String = runCatching {
+        context.packageManager.getPackageInfo(context.packageName, 0).versionName
+    }.getOrNull().orEmpty()
 }

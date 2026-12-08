@@ -56,6 +56,7 @@ android {
 
 dependencies {
     implementation(project(":core:common"))
+    implementation(project(":core:contracts"))
     implementation(project(":core:crash"))
     implementation(project(":core:design"))
     implementation(project(":launcher-core"))

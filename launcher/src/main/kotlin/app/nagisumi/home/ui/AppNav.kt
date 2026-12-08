@@ -36,6 +36,7 @@ import app.nagisumi.home.ui.home.HomeViewModel
 import app.nagisumi.home.ui.onboarding.OnboardingScreen
 import app.nagisumi.home.ui.settings.DefaultAppsScreen
 import app.nagisumi.home.ui.settings.HiddenAppsScreen
+import app.nagisumi.home.ui.settings.ServersSettingsScreen
 import app.nagisumi.home.ui.settings.SettingsScreen
 import app.nagisumi.home.ui.settings.UpdatesSection
 import app.nagisumi.launcher.core.BackupError
@@ -50,6 +51,7 @@ object Routes {
     const val HIDDEN = "settings/hidden"
     const val DEFAULT_APPS = "settings/default-apps"
     const val SUITE_APPS = "settings/apps"
+    const val SERVERS = "settings/servers"
 }
 
 /** Home is the start destination; every other screen is one back press away. */
@@ -146,6 +148,7 @@ fun AppNav(
                 onOpenHiddenApps = { nav.navigate(Routes.HIDDEN) },
                 onOpenDefaultApps = { nav.navigate(Routes.DEFAULT_APPS) },
                 onOpenSuiteApps = { nav.navigate(Routes.SUITE_APPS) },
+                onOpenServers = { nav.navigate(Routes.SERVERS) },
                 onExport = {
                     exportPicker.launch(backupFileName)
                 },
@@ -165,6 +168,16 @@ fun AppNav(
             val suiteAppsViewModel: SuiteAppsViewModel = viewModel()
             SuiteAppsScreen(
                 viewModel = suiteAppsViewModel,
+                onBack = { nav.popBackStack() },
+            )
+        }
+        composable(Routes.SERVERS) {
+            val context = LocalContext.current
+            val container = remember(context) {
+                (context.applicationContext as NagisumiApp).container
+            }
+            ServersSettingsScreen(
+                container = container,
                 onBack = { nav.popBackStack() },
             )
         }

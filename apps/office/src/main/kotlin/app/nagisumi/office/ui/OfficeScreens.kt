@@ -101,6 +101,7 @@ internal fun DocumentScreen(
     onBack: () -> Unit,
 ) {
     val fallbackTitle = stringResource(R.string.office_title)
+    val openElsewhere = stringResource(R.string.office_open_elsewhere)
     val context = LocalContext.current
     val result by produceState<Result<OpenDocument>?>(null, request.uri) {
         value = officeResult {
@@ -136,7 +137,7 @@ internal fun DocumentScreen(
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 val chooser = Intent.createChooser(
                     view,
-                    context.getString(R.string.office_open_elsewhere),
+                    openElsewhere,
                 ).putExtra(
                     Intent.EXTRA_EXCLUDE_COMPONENTS,
                     arrayOf(ComponentName(context, MainActivity::class.java)),
@@ -147,7 +148,7 @@ internal fun DocumentScreen(
             }) {
                 Icon(
                     Icons.AutoMirrored.Outlined.OpenInNew,
-                    stringResource(R.string.office_open_elsewhere),
+                    openElsewhere,
                 )
             }
         }

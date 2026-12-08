@@ -40,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
@@ -71,6 +72,7 @@ fun TestConnectionSheet(
     onDismiss: () -> Unit,
 ) {
     val ctx = LocalContext.current
+    val resources = LocalResources.current
     var report by remember { mutableStateOf<ConnectionReport?>(null) }
     var run by remember { mutableStateOf(0) }
     val failed = stringResource(R.string.test_failed)
@@ -164,7 +166,7 @@ fun TestConnectionSheet(
                         callbacks.onSaveAlternate(a.id, suggested, true)
                         Toast.makeText(
                             ctx,
-                            ctx.getString(
+                            resources.getString(
                                 R.string.saved_alternate_using_first,
                                 suggested.substringAfter("://"),
                             ),
@@ -202,6 +204,7 @@ fun AlternateAddressSheet(
     onDismiss: () -> Unit,
 ) {
     val ctx = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     var url by remember { mutableStateOf(a.altUrl.orEmpty()) }
     var busy by remember { mutableStateOf(false) }
@@ -240,7 +243,7 @@ fun AlternateAddressSheet(
                     val probe = callbacks.onResolveAddress(kind, url)
                     busy = false
                     if (!probe.recognised) {
-                        error = probe.problem ?: ctx.getString(R.string.not_reachable)
+                        error = probe.problem ?: resources.getString(R.string.not_reachable)
                         // It may only work on the other network, so saving is still allowed.
                         return@launch
                     }

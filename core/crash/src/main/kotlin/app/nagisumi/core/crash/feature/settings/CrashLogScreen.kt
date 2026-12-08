@@ -33,6 +33,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.window.Dialog
@@ -54,7 +55,6 @@ import app.nagisumi.core.design.theme.NgRadius
 import app.nagisumi.core.design.theme.NgSpace
 import app.nagisumi.core.design.theme.NgType
 import java.io.File
-import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -65,6 +65,7 @@ private const val EXPORT_FILE_NAME = "nagisumi-crash-log.txt"
 @Composable
 fun CrashLogScreen(store: CrashLogStore, onBack: () -> Unit) {
     val context = LocalContext.current
+    val locale = LocalLocale.current.platformLocale
     val scope = rememberCoroutineScope()
     val haptics = rememberHaptics()
     val list = rememberLazyListState()
@@ -183,7 +184,7 @@ fun CrashLogScreen(store: CrashLogStore, onBack: () -> Unit) {
                 item {
                     BasicText(
                         text = stringResource(R.string.crash_log_entries_section)
-                            .uppercase(Locale.getDefault()),
+                            .uppercase(locale),
                         style = NgType.label.copy(color = NgColors.TextTertiary),
                         modifier = Modifier.padding(
                             start = NgSpace.xl,

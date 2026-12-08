@@ -50,6 +50,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -264,6 +265,7 @@ private fun AccountSheet(
     onDismiss: () -> Unit,
 ) {
     val ctx = LocalContext.current
+    val resources = LocalResources.current
     val haptics = rememberHaptics()
     val scope = rememberCoroutineScope()
     var confirm by rememberSaveable { mutableStateOf(false) }
@@ -322,8 +324,8 @@ private fun AccountSheet(
                 onClick = {
                     scope.launch {
                         val error = callbacks.onSyncNow(a.id)
-                        val message = error?.let { ctx.getString(R.string.sync_failed, it) }
-                            ?: ctx.getString(R.string.synced)
+                        val message = error?.let { resources.getString(R.string.sync_failed, it) }
+                            ?: resources.getString(R.string.synced)
                         Toast.makeText(ctx, message, Toast.LENGTH_SHORT).show()
                     }
                 },
@@ -394,6 +396,7 @@ private fun AddNextcloudSheet(
     onDismiss: () -> Unit,
 ) {
     val ctx = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     var url by rememberSaveable { mutableStateOf("") }
     var waiting by remember { mutableStateOf(false) }
@@ -445,7 +448,7 @@ private fun AddNextcloudSheet(
                             val account = callbacks.onAddNextcloud(url.trim())
                             Toast.makeText(
                                 ctx,
-                                ctx.getString(R.string.signed_in_as, account.displayName),
+                                resources.getString(R.string.signed_in_as, account.displayName),
                                 Toast.LENGTH_SHORT,
                             ).show()
                             close()
@@ -482,6 +485,7 @@ private fun AddPasswordServerSheet(
     onDismiss: () -> Unit,
 ) {
     val ctx = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     var url by rememberSaveable { mutableStateOf("") }
     var user by rememberSaveable { mutableStateOf("") }
@@ -550,7 +554,7 @@ private fun AddPasswordServerSheet(
                     }
                     result.onFailure { e ->
                         error = when (e) {
-                            is UnknownHostException -> ctx.getString(R.string.server_not_found)
+                            is UnknownHostException -> resources.getString(R.string.server_not_found)
                             is HttpException -> e.message
                             else -> e.message ?: e.javaClass.simpleName
                         }

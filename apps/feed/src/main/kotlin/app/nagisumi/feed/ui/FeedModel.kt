@@ -2,12 +2,14 @@
 // Copyright (C) 2026 Pourya FA
 package app.nagisumi.feed.ui
 
+import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import app.nagisumi.core.media.data.prefs.FeedStateStore
 import androidx.lifecycle.viewModelScope
+import app.nagisumi.core.servers.accounts.SharedAccountsClient
 import app.nagisumi.feed.AppContainer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -110,6 +112,16 @@ internal class FeedModel(private val container: AppContainer) : ViewModel() {
     }
 
     fun removeFolder(id: Long) = update { library.removeSource(id) }
+
+    /** Imports servers shared by the launcher (task 070); reports the count. */
+    fun importSharedAccounts(context: Context, onDone: (Int?) -> Unit) {
+        viewModelScope.launch {
+            val count = runCatching {
+                SharedAccountsClient.importInto(context, container.accounts)
+            }.getOrNull()
+            onDone(count)
+        }
+    }
 
     fun clearError() {
         operationFailed.value = false

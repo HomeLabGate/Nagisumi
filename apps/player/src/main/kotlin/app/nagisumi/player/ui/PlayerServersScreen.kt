@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nagisumi.core.servers.accounts.ServerAccount
+import app.nagisumi.core.servers.accounts.SharedAccountsClient
 import app.nagisumi.core.servers.remote.ProbeKind
 import app.nagisumi.core.servers.ui.ServersCallbacks
 import app.nagisumi.core.servers.ui.ServersScreen
@@ -56,6 +57,7 @@ internal fun PlayerServersScreen(container: AppContainer, onBack: () -> Unit) {
         callbacks = callbacks,
         onBack = onBack,
         onBrowseNextcloud = {},
+        onImportShared = { SharedAccountsClient.importInto(context, container.accounts) },
     )
 }
 

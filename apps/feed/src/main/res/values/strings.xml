@@ -150,4 +150,8 @@
     <string name="licenses_gpl_summary">Tap to read the full licence text</string>
     <string name="licenses_third_party_title">Third-party notices</string>
     <string name="licenses_third_party_summary">Libraries and their licences</string>
+    <string name="feed_use_shared_servers">Use servers from Nagisumi</string>
+    <string name="feed_use_shared_servers_subtitle">Import the servers added in the Nagisumi launcher, credentials included</string>
+    <string name="feed_shared_servers_imported">Imported %1$d server(s) from Nagisumi</string>
+    <string name="feed_shared_servers_none">No servers found in Nagisumi</string>
 </resources>

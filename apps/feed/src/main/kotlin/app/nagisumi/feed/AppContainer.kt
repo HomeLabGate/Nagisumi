@@ -23,7 +23,7 @@ import okhttp3.OkHttpClient
 class AppContainer(context: Context) {
     val crashLog = CrashLogStore(File(context.filesDir, "crash-logs"))
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val accounts = AccountStore(context, CredentialStore(context))
+    val accounts = AccountStore(context, CredentialStore(context))
     private val sources = MediaSourceRegistry(context, accounts, WebDavClient(OkHttpClient()))
     val feedState = FeedStateStore(context)
     val settings = SettingsStore(context)

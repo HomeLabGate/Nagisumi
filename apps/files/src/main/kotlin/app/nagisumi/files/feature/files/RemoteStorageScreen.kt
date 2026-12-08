@@ -37,6 +37,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nagisumi.core.servers.accounts.AccountType
 import app.nagisumi.core.servers.accounts.ServerAccount
+import app.nagisumi.core.servers.accounts.SharedAccountsClient
 import app.nagisumi.core.media.data.source.SourceType
 import app.nagisumi.files.ui.ListRow
 import app.nagisumi.core.files.FileNode
@@ -84,6 +86,10 @@ fun RemoteStorageScreen(onBack: () -> Unit, onBrowse: (FileNode) -> Unit) {
     var adding by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf<ServerAccount?>(null) }
     var menuFor by remember { mutableStateOf<ServerAccount?>(null) }
+    val scope = rememberCoroutineScope()
+    val sharedAvailable by produceState(false) {
+        value = withContext(Dispatchers.IO) { SharedAccountsClient.isAvailable(ctx) }
+    }
 
     GlassScreen(title = "Network storage", collapsed = collapsed, onBack = onBack) { mod ->
         LazyColumn(
@@ -106,6 +112,29 @@ fun RemoteStorageScreen(onBack: () -> Unit, onBrowse: (FileNode) -> Unit) {
                             onClick = { menuFor = a },
                         )
                     }
+                }
+            }
+            if (sharedAvailable) item {
+                SectionCard {
+                    ListRow(
+                        title = "Use servers from Nagisumi",
+                        subtitle = "Import the servers added in the Nagisumi launcher",
+                        leading = { Icon(Icons.Outlined.Dns, null, tint = NgColors.TextPrimary) },
+                        onClick = {
+                            scope.launch {
+                                val count = SharedAccountsClient.importInto(
+                                    ctx,
+                                    container.accounts,
+                                )
+                                val message = if (count == null || count == 0) {
+                                    "No servers found in Nagisumi"
+                                } else {
+                                    "Imported $count server(s) from Nagisumi"
+                                }
+                                Toast.makeText(ctx, message, Toast.LENGTH_SHORT).show()
+                            }
+                        },
+                    )
                 }
             }
             item {

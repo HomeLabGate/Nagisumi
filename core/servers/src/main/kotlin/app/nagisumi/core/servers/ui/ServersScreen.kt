@@ -41,6 +41,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -75,12 +76,15 @@ import app.nagisumi.core.servers.R
 import app.nagisumi.core.servers.accounts.AccountType
 import app.nagisumi.core.servers.accounts.ConnectionReport
 import app.nagisumi.core.servers.accounts.ServerAccount
+import app.nagisumi.core.servers.accounts.SharedAccountsClient
 import app.nagisumi.core.servers.remote.HttpException
 import app.nagisumi.core.servers.remote.ProbeKind
 import app.nagisumi.core.servers.remote.ServerProbe
 import java.io.IOException
 import java.net.UnknownHostException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
@@ -113,6 +117,8 @@ fun ServersScreen(
     onBrowseNextcloud: (String) -> Unit,
     musicServersReady: Boolean = true,
     musicDuplicatesContent: (@Composable (Modifier) -> Unit)? = null,
+    /** Imports accounts shared by the launcher; returns the count, null if unavailable. */
+    onImportShared: (suspend () -> Int?)? = null,
 ) {
     val visibleAccounts = accounts.filterNot { it.type.isNetworkStorage }
     val list = rememberLazyListState()
@@ -121,6 +127,13 @@ fun ServersScreen(
     var choosing by rememberSaveable { mutableStateOf(false) }
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
     val title = stringResource(R.string.servers_title)
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val sharedAvailable by produceState(false, onImportShared) {
+        value = onImportShared != null && withContext(Dispatchers.IO) {
+            SharedAccountsClient.isAvailable(context)
+        }
+    }
 
     GlassScreen(
         title = title,
@@ -156,6 +169,31 @@ fun ServersScreen(
                     stringResource(R.string.servers_subtitle),
                     horizontalPadding = NgSpace.s,
                 )
+            }
+            if (sharedAvailable && onImportShared != null) {
+                item {
+                    SectionCard {
+                        SettingsRow(
+                            title = stringResource(R.string.use_shared_servers),
+                            subtitle = stringResource(R.string.use_shared_servers_subtitle),
+                            icon = Icons.Outlined.CloudSync,
+                            onClick = {
+                                scope.launch {
+                                    val count = onImportShared()
+                                    val message = if (count == null || count == 0) {
+                                        context.getString(R.string.shared_servers_none)
+                                    } else {
+                                        context.getString(
+                                            R.string.shared_servers_imported,
+                                            count,
+                                        )
+                                    }
+                                    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                                }
+                            },
+                        )
+                    }
+                }
             }
             if (visibleAccounts.isEmpty()) {
                 item {

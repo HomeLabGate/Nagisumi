@@ -1,7 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <application>
+        <!-- Debug builds serve shared accounts under the .debug authority
+             suite apps try after the release one (task 070). -->
+        <provider
+            android:name=".accounts.AccountsProvider"
+            android:authorities="app.nagisumi.home.debug.accounts"
+            tools:replace="android:authorities" />
         <activity
             android:name=".debug.DesignGalleryActivity"
             android:exported="true"

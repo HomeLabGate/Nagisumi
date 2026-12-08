@@ -46,7 +46,7 @@ class ServerSpeechEngineTest {
             val request = server.takeRequest()
             assertEquals("/v1/audio/transcriptions", request.url.encodedPath)
             assertEquals("Bearer tok-123", request.headers["Authorization"])
-            val body = request.body?.readUtf8().orEmpty()
+            val body = request.body?.utf8().orEmpty()
             assertTrue(body.contains("whisper-test"))
         }
     }

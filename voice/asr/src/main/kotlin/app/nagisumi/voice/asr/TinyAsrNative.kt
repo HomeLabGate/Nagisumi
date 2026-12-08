@@ -37,4 +37,19 @@ object TinyAsrNative {
     /** Returns "<language>\n[{\"text\":..,\"start\":..,\"end\":..,\"join\":true?}, ...]". */
     @JvmStatic
     external fun nativeTranscribe(handle: Long, pcm: FloatArray, langs: String?, beam: Int): String
+
+    /**
+     * Starts a live session on a loaded pack. [langs] is comma-separated codes
+     * ("en"), [beam] 1 is greedy (lowest latency). Returns 0 on failure.
+     */
+    @JvmStatic
+    external fun nativeSessionNew(handle: Long, langs: String, beam: Int, lowCpu: Boolean): Long
+
+    /** Pushes 16 kHz mono float samples; returns the JSON array of session events. */
+    @JvmStatic external fun nativeSessionPush(session: Long, pcm: FloatArray): String
+
+    /** Ends the audio; returns the final JSON array of session events. */
+    @JvmStatic external fun nativeSessionFinish(session: Long): String
+
+    @JvmStatic external fun nativeSessionFree(session: Long)
 }

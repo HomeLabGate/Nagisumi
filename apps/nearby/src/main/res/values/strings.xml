@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Nearby</string>
+    <string name="about_title">About Nearby</string>
+    <string name="about_intro">Nagisumi Nearby %1$s · GPL-3.0-or-later</string>
+    <string name="licenses_gpl_title">GNU GPL v3.0 or later</string>
+    <string name="licenses_gpl_summary">Tap to read the full licence text</string>
+    <string name="licenses_third_party_title">Third-party notices</string>
+    <string name="licenses_third_party_summary">Libraries and their licences</string>
+</resources>

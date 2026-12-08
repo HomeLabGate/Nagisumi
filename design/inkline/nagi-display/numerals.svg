@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 168 30">
+<title>Nagi Display clock numerals, tabular prototype</title>
+<rect width="168" height="30" fill="#000000"/>
+<g transform="translate(4 6)" fill="none" stroke="#f2f2f2" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <g transform="translate(0 0)"><path d="M5.2 2h3.6Q11 2 11 4.5v9Q11 16 8.8 16H5.2Q3 16 3 13.5v-9Q3 2 5.2 2z"/></g>
+  <g transform="translate(16 0)"><path d="M5 5l3-3v14"/></g>
+  <g transform="translate(32 0)"><path d="M3 5V4.6Q3 2 5.4 2h3.2Q11 2 11 4.6v1.2Q11 7.2 9.2 8.7L3 14v2h8"/></g>
+  <g transform="translate(48 0)"><path d="M3 2h5.5Q11 2 11 4.5v.8q0 3.5-3 3.5H5.8M8 8.8q3 0 3 2.8v1.8q0 2.6-2.5 2.6H3"/></g>
+  <g transform="translate(64 0)"><path d="M9.2 16V2H7.8L2.7 10.9V12h8.7"/></g>
+  <g transform="translate(80 0)"><path d="M11 2H3.5v6.5h4.7q2.8 0 2.8 2.8v2q0 2.7-2.8 2.7H3"/></g>
+  <g transform="translate(96 0)"><path d="M10.8 2H6Q3 2 3 5v8.6Q3 16 5.4 16h3.2q2.4 0 2.4-2.4v-2.4Q11 9 8.6 9H3"/></g>
+  <g transform="translate(112 0)"><path d="M3 2h8v1l-5.7 13"/></g>
+  <g transform="translate(128 0)"><path d="M5.4 2h3.2Q11 2 11 4.4V6Q11 8.5 8.6 8.5H5.4Q3 8.5 3 6V4.4Q3 2 5.4 2zM5.4 8.5h3.2q2.4 0 2.4 2.4v2.7Q11 16 8.6 16H5.4Q3 16 3 13.6v-2.7q0-2.4 2.4-2.4z"/></g>
+  <g transform="translate(144 0)"><path d="M3.2 16H8q3 0 3-3V4.4Q11 2 8.6 2H5.4Q3 2 3 4.4v2.4Q3 9 5.4 9H11"/></g>
+</g>
+</svg>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_ime_name">Nagisumi Voice</string>
+    <string name="voice_ime_subtype_english">English (voice)</string>
+    <string name="voice_panel_transcript_hint">Tap the mic and speak</string>
+    <string name="voice_panel_mic">Microphone</string>
+    <string name="voice_panel_switch_keyboard">Switch keyboard</string>
+</resources>

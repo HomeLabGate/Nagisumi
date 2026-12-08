@@ -62,6 +62,7 @@ dependencies {
     implementation(project(":launcher-core"))
     implementation(project(":core:servers"))
     implementation(project(":core:update"))
+    implementation(project(":voice:ime"))
     implementation(libs.androidx.activity.compose)
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)

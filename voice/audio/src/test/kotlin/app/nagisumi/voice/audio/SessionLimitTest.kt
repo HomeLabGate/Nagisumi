@@ -3,6 +3,7 @@
 // Portions from Dewtype (GPL-3.0-or-later), see NOTICE
 package app.nagisumi.voice.audio
 
+import app.nagisumi.voice.audio.SessionLimit.Phase
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

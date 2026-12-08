@@ -31,7 +31,7 @@ class MusicApp : Application(), MusicServiceHost, SingletonImageLoader.Factory {
     override fun newImageLoader(context: Context): ImageLoader = ImageLoader.Builder(context)
         .components {
             add(AudioArt.Factory())
-            // Remote covers use the same authenticated client and stable-URI cache keys as playback.
+            // Remote covers use the same authenticated client as playback.
             add(OkHttpNetworkFetcherFactory(callFactory = { container.http }))
         }
         .build()

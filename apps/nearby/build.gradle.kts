@@ -45,6 +45,14 @@ android {
         compose = true
         buildConfig = true
     }
+
+    packaging {
+        // Bouncy Castle jars (via core:servers) ship duplicate OSGi manifests.
+        resources.pickFirsts += setOf(
+            "META-INF/versions/9/OSGI-INF/MANIFEST.MF",
+            "META-INF/LICENSE.md", "META-INF/NOTICE.md", "META-INF/LICENSE", "META-INF/NOTICE",
+        )
+    }
 }
 
 dependencies {

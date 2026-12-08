@@ -79,7 +79,7 @@ Phase 1 fixes first (found by the owner's A54 phone checks; tasks 031a-031e, not
 - [x] 050 [Feed app: scaffold and feed](050-app-feed.md) — 2026-12-08 — build only
 - [x] 051 [Feed app: Library (likes, playlists, history, search)](051-app-feed-library.md) — 2026-12-08 — unit tests
 - [x] 052 [Feed app: PIN lock, hidden items, duplicates](052-app-feed-privacy.md) — 2026-12-08 — unit tests
-- [ ] 053 [Music app: scaffold and library screens](053-app-music.md)
+- [x] 053 [Music app: scaffold and library screens](053-app-music.md) — 2026-12-08 — build only
 - [ ] 054 [Music app: Subsonic and Jellyfin servers](054-app-music-servers.md)
 - [ ] 055 [Player app: scaffold and libVLC player](055-app-player.md)
 - [ ] 056 [Player app: Watch (Jellyfin movies and shows)](056-app-player-watch.md)

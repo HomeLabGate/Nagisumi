@@ -23,4 +23,18 @@ object TinyAsrNative {
     val isAvailable: Boolean get() = loadError == null
 
     @JvmStatic external fun nativeVersion(): Int
+
+    /** Loads a pack and the VAD from files. Throws IOException with the reason on failure. */
+    @JvmStatic external fun nativeLoad(asrPath: String, vadPath: String, threads: Int): Long
+
+    @JvmStatic external fun nativeFree(handle: Long)
+
+    @JvmStatic external fun nativeLanguages(handle: Long): Array<String>
+
+    /** Pins the calling thread to the big cores; returns how many (0: unknown). */
+    @JvmStatic external fun nativePinBigCores(): Int
+
+    /** Returns "<language>\n[{\"text\":..,\"start\":..,\"end\":..,\"join\":true?}, ...]". */
+    @JvmStatic
+    external fun nativeTranscribe(handle: Long, pcm: FloatArray, langs: String?, beam: Int): String
 }

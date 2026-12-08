@@ -47,4 +47,18 @@
     <string name="gallery_gradient_description">Neutral vector gradient</string>
     <string name="gallery_nav_home">Home</string>
     <string name="gallery_nav_search">Search</string>
+    <string name="bench_title">Voice Bench</string>
+    <string name="bench_subtitle">tinyasr English packs on your clips</string>
+    <string name="bench_clips">Clips</string>
+    <string name="bench_no_folder">Pick a folder of 16 kHz mono WAV clips with references.txt (file.wav, tab, text).</string>
+    <string name="bench_folder">%1$s · %2$d clips</string>
+    <string name="bench_pick_folder">Pick folder</string>
+    <string name="bench_no_references">No references.txt with matching clips in that folder.</string>
+    <string name="bench_packs">English packs</string>
+    <string name="bench_pack_installed">Installed</string>
+    <string name="bench_pack_downloading">Downloading %1$d%%</string>
+    <string name="bench_run">Run benchmark</string>
+    <string name="bench_running">Running…</string>
+    <string name="bench_done">Wrote %1$s</string>
+    <string name="bench_table_header">pack,mode,clip,rtf,first_partial_ms,total_ms,load_ms,peak_pss_mb,wer</string>
 </resources>

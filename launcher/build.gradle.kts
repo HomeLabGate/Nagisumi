@@ -76,5 +76,9 @@ dependencies {
     implementation(libs.compose.icons.extended)
     implementation(libs.compose.material3)
     debugImplementation(libs.haze)
+    // Voice Bench (task 077) is debug-only; release never links the ASR engine.
+    debugImplementation(project(":voice:asr"))
+    debugImplementation(project(":voice:core"))
+    debugImplementation(project(":voice:models"))
     testImplementation(libs.junit)
 }

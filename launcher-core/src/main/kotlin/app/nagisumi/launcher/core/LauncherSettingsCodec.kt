@@ -23,6 +23,7 @@ object LauncherSettingsCodec {
         val dockInitialized: Boolean = false,
         val homePromptDismissed: Boolean = false,
         val widgets: List<Int> = emptyList(),
+        val defaultApps: Map<String, String> = emptyMap(),
         val schemaVersion: Int = LauncherSettings.SCHEMA_VERSION,
     )
 
@@ -38,6 +39,7 @@ object LauncherSettingsCodec {
             dockInitialized = settings.dockInitialized,
             homePromptDismissed = settings.homePromptDismissed,
             widgets = settings.widgets,
+            defaultApps = settings.defaultApps.mapKeys { it.key.key },
             schemaVersion = settings.schemaVersion,
         ),
     )
@@ -63,6 +65,10 @@ object LauncherSettingsCodec {
             dockInitialized = stored.dockInitialized,
             homePromptDismissed = stored.homePromptDismissed,
             widgets = stored.widgets.distinct(),
+            // Unknown role keys are dropped, like malformed app keys above.
+            defaultApps = stored.defaultApps.mapNotNull { (key, pkg) ->
+                AppRole.fromKey(key)?.let { it to pkg }
+            }.toMap(),
         )
     }
 }

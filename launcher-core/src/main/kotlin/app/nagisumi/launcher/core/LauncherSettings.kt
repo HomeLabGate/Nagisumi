@@ -16,6 +16,8 @@ data class LauncherSettings(
     val homePromptDismissed: Boolean = false,
     /** AppWidgetHost ids shown on the widgets page, top to bottom. */
     val widgets: List<Int> = emptyList(),
+    /** The user's own pick per role; roles absent here resolve automatically. */
+    val defaultApps: Map<AppRole, String> = emptyMap(),
     val schemaVersion: Int = SCHEMA_VERSION,
 ) {
     /** The label to show: the user's rename when set, else the system label. */
@@ -56,6 +58,15 @@ data class LauncherSettings(
         if (id in widgets) this else copy(widgets = widgets + id)
 
     fun withWidgetRemoved(id: Int): LauncherSettings = copy(widgets = widgets - id)
+
+    /** Sets the user's pick for [role]; null returns the role to automatic. */
+    fun withDefaultApp(role: AppRole, packageName: String?): LauncherSettings = copy(
+        defaultApps = if (packageName == null) {
+            defaultApps - role
+        } else {
+            defaultApps + (role to packageName)
+        },
+    )
 
     /** Grows with empty slots or drops trailing ones; out-of-range sizes are ignored. */
     fun withDockSize(size: Int): LauncherSettings {

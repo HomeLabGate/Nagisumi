@@ -4,6 +4,7 @@ package app.nagisumi.home
 
 import android.content.Context
 import app.nagisumi.core.crash.CrashLogStore
+import app.nagisumi.core.servers.accounts.CredentialStore
 import app.nagisumi.home.data.AppRepository
 import app.nagisumi.home.data.DefaultAppResolver
 import app.nagisumi.home.data.IconLoader
@@ -19,6 +20,7 @@ import kotlinx.coroutines.launch
 class AppContainer(context: Context) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val crashLog = CrashLogStore(File(context.filesDir, "crash-logs"))
+    val credentials = CredentialStore(context)
     val settingsRepository = SettingsRepository(context, scope)
     val widgets = WidgetController(context) { id ->
         scope.launch { settingsRepository.update { it.withWidgetAdded(id) } }

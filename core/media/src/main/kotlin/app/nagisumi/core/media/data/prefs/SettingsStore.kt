@@ -43,6 +43,11 @@ data class Settings(
     val autoScroll: Boolean = false,
     /** How long auto-scroll shows a picture, in seconds. */
     val autoScrollPhotoSeconds: Int = 5,
+    /** Files app: grid instead of list. */
+    val filesGrid: Boolean = false,
+    /** Files app sort key: name, date, size or type. */
+    val filesSort: String = "name",
+    val filesAscending: Boolean = true,
 ) {
     val hasPin: Boolean get() = pinSalt != null && pinHash != null
 }
@@ -64,6 +69,9 @@ class SettingsStore(private val context: Context) {
         val savedFolder = stringPreferencesKey("saved_folder")
         val autoScroll = booleanPreferencesKey("auto_scroll")
         val autoScrollPhoto = intPreferencesKey("auto_scroll_photo_seconds")
+        val filesGrid = booleanPreferencesKey("files_grid")
+        val filesSort = stringPreferencesKey("files_sort")
+        val filesAsc = booleanPreferencesKey("files_ascending")
     }
 
     val settings: Flow<Settings> = context.dataStore.data.map { p ->
@@ -84,6 +92,9 @@ class SettingsStore(private val context: Context) {
             savedFolder = p[K.savedFolder].orEmpty(),
             autoScroll = p[K.autoScroll] ?: false,
             autoScrollPhotoSeconds = p[K.autoScrollPhoto] ?: 5,
+            filesGrid = p[K.filesGrid] ?: false,
+            filesSort = p[K.filesSort] ?: "name",
+            filesAscending = p[K.filesAsc] ?: true,
         )
     }
 
@@ -144,4 +155,11 @@ class SettingsStore(private val context: Context) {
     }
 
     suspend fun setSavedFolder(v: String) = context.dataStore.edit { it[K.savedFolder] = v }
+
+    suspend fun setFilesGrid(v: Boolean) = context.dataStore.edit { it[K.filesGrid] = v }
+
+    suspend fun setFilesSort(by: String, ascending: Boolean) = context.dataStore.edit {
+        it[K.filesSort] = by
+        it[K.filesAsc] = ascending
+    }
 }

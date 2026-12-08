@@ -7,7 +7,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 @Serializable
-internal data class AsrWord(
+data class AsrWord(
     val text: String,
     val start: Double = 0.0,
     val end: Double = 0.0,
@@ -18,10 +18,15 @@ internal data class AsrWord(
 object AsrText {
     private val json = Json { ignoreUnknownKeys = true }
 
-    /** Joins tinyasr words: a space between words, none before a "join" word or after a line break. */
+    /** Joins tinyasr words: spaces between, none before a "join" word or after a break. */
     fun join(wordsJson: String): String {
         val words = runCatching { json.decodeFromString<List<AsrWord>>(wordsJson) }
             .getOrDefault(emptyList())
+        return join(words)
+    }
+
+    /** Joins already-parsed [words] with the same spacing rules as [join] on JSON. */
+    fun join(words: List<AsrWord>): String {
         val sb = StringBuilder()
         for (w in words) {
             val t = w.text

@@ -62,11 +62,11 @@ dependencies {
     implementation(project(":core:common"))
     implementation(project(":voice:audio"))
     implementation(project(":voice:core"))
+    implementation(project(":voice:models"))
     implementation(libs.okhttp)
     implementation(libs.coroutines.core)
     implementation(libs.kotlinx.serialization.json)
     testImplementation(libs.junit)
-    testImplementation(project(":voice:models"))
     testImplementation(libs.coroutines.test)
     testImplementation(libs.okhttp.mockwebserver)
 }

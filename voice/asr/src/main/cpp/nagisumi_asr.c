@@ -3,7 +3,7 @@
 // Portions from Dewtype (GPL-3.0-or-later), see NOTICE
 // JNI bridge between app.nagisumi.voice.asr.TinyAsrNative and the tinyasr C API
 // (native/tinyasr/include/tinyasr.h): load/free, languages, big-core pinning and
-// whole-recording transcription.
+// whole-recording transcription and live sessions.
 #define _GNU_SOURCE
 #include <jni.h>
 #include <sched.h>
@@ -169,4 +169,46 @@ JNIEXPORT jstring JNICALL Java_app_nagisumi_voice_asr_TinyAsrNative_nativeTransc
     jstring result = (*env)->NewStringUTF(env, out);
     free(out);
     return result;
+}
+
+// Live session: clock NULL (no wall-clock pacing), start language NULL (the first
+// of langs). push/finish return the library's JSON array of events as a string.
+JNIEXPORT jlong JNICALL Java_app_nagisumi_voice_asr_TinyAsrNative_nativeSessionNew(
+        JNIEnv *env, jclass cls, jlong handle, jstring langs, jint beam, jboolean lowCpu) {
+    (void) cls;
+    const tinyasr_models *m = (const tinyasr_models *) (intptr_t) handle;
+    if (m == NULL) return 0;
+    const char *l = langs ? (*env)->GetStringUTFChars(env, langs, NULL) : NULL;
+    tinyasr_session *s = tinyasr_session_new(m, l, NULL, NULL,
+                                             (uint32_t) (beam < 0 ? 0 : beam), lowCpu ? 1 : 0);
+    if (l) (*env)->ReleaseStringUTFChars(env, langs, l);
+    return (jlong) (intptr_t) s;
+}
+
+JNIEXPORT jstring JNICALL Java_app_nagisumi_voice_asr_TinyAsrNative_nativeSessionPush(
+        JNIEnv *env, jclass cls, jlong session, jfloatArray pcm) {
+    (void) cls;
+    tinyasr_session *s = (tinyasr_session *) (intptr_t) session;
+    if (s == NULL) return (*env)->NewStringUTF(env, "[]");
+    jsize n = (*env)->GetArrayLength(env, pcm);
+    jfloat *samples = (*env)->GetFloatArrayElements(env, pcm, NULL);
+    const char *events = tinyasr_session_push(s, samples, (size_t) n);
+    (*env)->ReleaseFloatArrayElements(env, pcm, samples, JNI_ABORT);
+    // The string is owned by the session and valid until its next call; copy it now.
+    return (*env)->NewStringUTF(env, events ? events : "[]");
+}
+
+JNIEXPORT jstring JNICALL Java_app_nagisumi_voice_asr_TinyAsrNative_nativeSessionFinish(
+        JNIEnv *env, jclass cls, jlong session) {
+    (void) cls;
+    tinyasr_session *s = (tinyasr_session *) (intptr_t) session;
+    if (s == NULL) return (*env)->NewStringUTF(env, "[]");
+    const char *events = tinyasr_session_finish(s);
+    return (*env)->NewStringUTF(env, events ? events : "[]");
+}
+
+JNIEXPORT void JNICALL Java_app_nagisumi_voice_asr_TinyAsrNative_nativeSessionFree(
+        JNIEnv *env, jclass cls, jlong session) {
+    (void) env; (void) cls;
+    tinyasr_session_free((tinyasr_session *) (intptr_t) session);
 }

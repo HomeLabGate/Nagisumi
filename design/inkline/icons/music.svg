@@ -2,5 +2,5 @@
   <title>Nagisumi music glyph</title>
   <circle cx="12" cy="12" r="6"/>
   <path d="M11.2 14.1v-4l3.2-1v1.8l-3.2 1"/>
-  <ellipse cx="10" cy="14.6" rx="1.2" ry=".85"/>
+  <path d="M8.8 14.6a1.2 .85 0 1 0 2.4 0a1.2 .85 0 1 0 -2.4 0z"/>
 </svg>

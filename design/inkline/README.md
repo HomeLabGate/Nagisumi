@@ -1,6 +1,6 @@
 # Inkline · Nagisumi Phase 7 visual study
 
-[Open the concept board](board.svg). The idea is a family of calm, thin white marks on true black. The Home glyph uses a rounded square, a small dot, and a low wave. Use the same stroke and corner language across the suite; give each app a distinct silhouette before adding detail.
+[Open the concept board](board.svg) or [try Stillwater on a phone](phone-trial/README.md). The idea is a family of calm, thin white marks on true black. The Home glyph uses a rounded square, a small dot, and a low wave. Use the same stroke and corner language across the suite; give each app a distinct silhouette before adding detail.
 
 ## Wallpaper candidates
 

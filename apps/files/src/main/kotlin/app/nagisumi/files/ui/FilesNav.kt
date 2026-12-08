@@ -19,7 +19,11 @@ import app.nagisumi.core.files.Category
 import app.nagisumi.files.AppContainer
 import app.nagisumi.files.BuildConfig
 import app.nagisumi.files.R
+import app.nagisumi.files.feature.convert.ConvertScreen
+import app.nagisumi.files.feature.files.ArchivesToolScreen
 import app.nagisumi.files.feature.files.CategoryScreen
+import app.nagisumi.files.feature.files.RemoteStorageScreen
+import app.nagisumi.files.feature.servers.NextcloudBrowseScreen
 import app.nagisumi.files.feature.files.FileBrowserScreen
 import app.nagisumi.files.feature.files.FileRoute
 import app.nagisumi.files.feature.files.FilesHomeScreen
@@ -36,6 +40,8 @@ internal fun FilesNav(container: AppContainer) {
                 onBrowse = { nav.navigate("browse/${FileRoute.encode(it)}") },
                 onCategory = { nav.navigate("category/${it.name}") },
                 onTrash = { nav.navigate("trash") },
+                onTool = { nav.navigate(it) },
+                onNextcloud = { nav.navigate("nextcloud/$it") },
                 onAbout = { nav.navigate("about") },
             )
         }
@@ -57,6 +63,30 @@ internal fun FilesNav(container: AppContainer) {
             if (category != null) {
                 CategoryScreen(category, onBack = { nav.popBackStack() })
             }
+        }
+        composable("archives") {
+            ArchivesToolScreen(
+                onBack = { nav.popBackStack() },
+                onBrowse = { nav.navigate("browse/${FileRoute.encode(it)}") },
+            )
+        }
+        composable("remotes") {
+            RemoteStorageScreen(
+                onBack = { nav.popBackStack() },
+                onBrowse = { nav.navigate("browse/${FileRoute.encode(it)}") },
+            )
+        }
+        composable(
+            "nextcloud/{account}",
+            arguments = listOf(navArgument("account") { type = NavType.StringType }),
+        ) { entry ->
+            NextcloudBrowseScreen(
+                entry.arguments?.getString("account").orEmpty(),
+                onBack = { nav.popBackStack() },
+            )
+        }
+        composable("convert") {
+            ConvertScreen(initial = null, onBack = { nav.popBackStack() })
         }
         composable("trash") {
             TrashScreen(onBack = { nav.popBackStack() })

@@ -36,7 +36,12 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Android
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.automirrored.outlined.Notes
+import androidx.compose.material.icons.outlined.Cloud
+import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.FolderZip
+import androidx.compose.material.icons.outlined.Transform
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Movie
@@ -65,7 +70,9 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nagisumi.core.files.Category
+import app.nagisumi.core.servers.accounts.AccountType
 import app.nagisumi.core.files.FileNode
 import app.nagisumi.core.files.StorageSummary
 import app.nagisumi.files.ui.ListRow
@@ -111,6 +118,8 @@ fun FilesHomeScreen(
     onBrowse: (FileNode) -> Unit,
     onCategory: (Category) -> Unit,
     onTrash: () -> Unit = {},
+    onTool: (String) -> Unit = {},
+    onNextcloud: (String) -> Unit = {},
     onAbout: () -> Unit = {},
 ) {
     val container = LocalContainer.current
@@ -223,7 +232,7 @@ fun FilesHomeScreen(
                     )
                 }
             }
-            item { ToolsCard(onTrash) }
+            item { ToolsCard(onTrash, onTool, onNextcloud) }
             if (!allFiles) {
                 item {
                     SectionCard(title = "Optional") {
@@ -294,8 +303,66 @@ private fun StorageCard(s: StorageSummary) {
 }
 
 @Composable
-private fun ToolsCard(onTrash: () -> Unit) {
+private fun ToolsCard(
+    onTrash: () -> Unit,
+    onTool: (String) -> Unit,
+    onNextcloud: (String) -> Unit,
+) {
+    val container = LocalContainer.current
+    val ctx = LocalContext.current
+    val accounts by container.accounts.accounts.collectAsStateWithLifecycle()
     SectionCard(title = "Tools") {
+        ListRow(
+            title = "Network storage",
+            subtitle = "SFTP and SMB servers: browse, copy, stream into your feeds",
+            leading = { Icon(Icons.Outlined.Dns, null, tint = NgColors.TextPrimary) },
+            onClick = { onTool("remotes") },
+        )
+        accounts.filter { it.type == AccountType.NEXTCLOUD }.forEach { a ->
+            ListRow(
+                title = a.displayName,
+                subtitle = "Nextcloud files",
+                leading = { Icon(Icons.Outlined.Cloud, null, tint = NgColors.TextPrimary) },
+                onClick = { onNextcloud(a.id) },
+            )
+        }
+        ListRow(
+            title = "Archives",
+            subtitle = "Extract ZIP, TAR, GZ, XZ and 7z; compress files to ZIP",
+            leading = { Icon(Icons.Outlined.FolderZip, null, tint = NgColors.TextPrimary) },
+            onClick = { onTool("archives") },
+        )
+        ListRow(
+            title = "Convert (VERT)",
+            subtitle = "Convert videos via vertd; images, audio and docs in VERT",
+            leading = { Icon(Icons.Outlined.Transform, null, tint = NgColors.TextPrimary) },
+            onClick = { onTool("convert") },
+        )
+        // Notes and Office are separate suite apps now; hide the rows if they are missing.
+        listOf(
+            "app.nagisumi.notes" to ("Open Notes" to "Markdown and text notes"),
+            "app.nagisumi.office" to ("Open Office" to "Documents, spreadsheets and PDFs"),
+        ).forEach { (pkg, labels) ->
+            val launch = remember(pkg) {
+                ctx.packageManager.getLaunchIntentForPackage(pkg)
+                    ?: ctx.packageManager.getLaunchIntentForPackage("$pkg.debug")
+            }
+            if (launch != null) {
+                ListRow(
+                    title = labels.first,
+                    subtitle = labels.second,
+                    leading = {
+                        Icon(
+                            if (pkg.endsWith("notes")) Icons.AutoMirrored.Outlined.Notes
+                            else Icons.Outlined.Description,
+                            null,
+                            tint = NgColors.TextPrimary,
+                        )
+                    },
+                    onClick = { runCatching { ctx.startActivity(launch) } },
+                )
+            }
+        }
         ListRow(
             title = "Trash",
             subtitle = "Restore files deleted in the last 30 days",

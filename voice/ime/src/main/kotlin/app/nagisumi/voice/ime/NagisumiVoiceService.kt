@@ -12,12 +12,12 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
-import androidx.lifecycle.ViewTreeLifecycleOwner
-import androidx.lifecycle.ViewTreeViewModelStoreOwner
+import androidx.lifecycle.setViewTreeLifecycleOwner
+import androidx.lifecycle.setViewTreeViewModelStoreOwner
 import androidx.savedstate.SavedStateRegistry
 import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
-import androidx.savedstate.ViewTreeSavedStateRegistryOwner
+import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import app.nagisumi.core.design.theme.NagisumiTheme
 
 /**
@@ -54,9 +54,9 @@ class NagisumiVoiceService :
     override fun onCreateInputView(): View {
         // The decor view is what Compose walks up to find its owners.
         window?.window?.decorView?.let { decor ->
-            ViewTreeLifecycleOwner.set(decor, this)
-            ViewTreeSavedStateRegistryOwner.set(decor, this)
-            ViewTreeViewModelStoreOwner.set(decor, this)
+            decor.setViewTreeLifecycleOwner(this)
+            decor.setViewTreeSavedStateRegistryOwner(this)
+            decor.setViewTreeViewModelStoreOwner(this)
         }
         return ComposeView(this).apply {
             setContent {

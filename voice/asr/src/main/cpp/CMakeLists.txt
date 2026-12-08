@@ -7,7 +7,7 @@
 cmake_minimum_required(VERSION 3.22.1)
 project(nagisumi_asr C)
 
-set(TINYASR_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../../../native/tinyasr)
+set(TINYASR_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../../../../native/tinyasr)
 if(ANDROID_ABI STREQUAL "arm64-v8a")
     set(RUST_TARGET aarch64-linux-android)
 elseif(ANDROID_ABI STREQUAL "x86_64")

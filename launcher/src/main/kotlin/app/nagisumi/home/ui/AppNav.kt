@@ -19,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -29,6 +30,8 @@ import app.nagisumi.home.NagisumiApp
 import app.nagisumi.home.R
 import app.nagisumi.home.system.HomeRole
 import app.nagisumi.home.ui.home.HomeRoot
+import app.nagisumi.home.ui.apps.SuiteAppsScreen
+import app.nagisumi.home.ui.apps.SuiteAppsViewModel
 import app.nagisumi.home.ui.home.HomeViewModel
 import app.nagisumi.home.ui.settings.DefaultAppsScreen
 import app.nagisumi.home.ui.settings.HiddenAppsScreen
@@ -44,6 +47,7 @@ object Routes {
     const val CRASH = "settings/crash"
     const val HIDDEN = "settings/hidden"
     const val DEFAULT_APPS = "settings/default-apps"
+    const val SUITE_APPS = "settings/apps"
 }
 
 /** Home is the start destination; every other screen is one back press away. */
@@ -123,6 +127,7 @@ fun AppNav(
                 onSetDefaultHome = { roleRequest.launch(HomeRole.requestIntent(context)) },
                 onOpenHiddenApps = { nav.navigate(Routes.HIDDEN) },
                 onOpenDefaultApps = { nav.navigate(Routes.DEFAULT_APPS) },
+                onOpenSuiteApps = { nav.navigate(Routes.SUITE_APPS) },
                 onExport = {
                     exportPicker.launch(backupFileName)
                 },
@@ -134,6 +139,13 @@ fun AppNav(
                 },
                 onOpenLicences = { nav.navigate(Routes.LICENCES) },
                 onOpenCrashLog = { nav.navigate(Routes.CRASH) },
+                onBack = { nav.popBackStack() },
+            )
+        }
+        composable(Routes.SUITE_APPS) {
+            val suiteAppsViewModel: SuiteAppsViewModel = viewModel()
+            SuiteAppsScreen(
+                viewModel = suiteAppsViewModel,
                 onBack = { nav.popBackStack() },
             )
         }

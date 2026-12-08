@@ -31,6 +31,7 @@ fun SettingsScreen(
     onSetDefaultHome: () -> Unit,
     onOpenHiddenApps: () -> Unit,
     onOpenDefaultApps: () -> Unit,
+    onOpenSuiteApps: () -> Unit,
     onExport: () -> Unit,
     onRestore: () -> Unit,
     onOpenSource: () -> Unit,
@@ -144,6 +145,12 @@ fun SettingsScreen(
                             settings.hidden.size,
                         ),
                         onClick = onOpenHiddenApps,
+                    )
+                    RowDivider()
+                    SettingsRow(
+                        title = stringResource(R.string.suite_apps_title),
+                        subtitle = stringResource(R.string.suite_apps_summary),
+                        onClick = onOpenSuiteApps,
                     )
                     RowDivider()
                     SettingsRow(

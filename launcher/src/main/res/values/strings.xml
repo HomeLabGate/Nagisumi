@@ -89,4 +89,26 @@
     <string name="role_office">Office</string>
     <string name="role_feed">Feed</string>
     <string name="role_nearby">Nearby</string>
+    <string name="suite_apps_title">Nagisumi apps</string>
+    <string name="suite_apps_summary">Available suite apps and updates</string>
+    <string name="suite_apps_section">Available</string>
+    <string name="suite_apps_refresh">Suite catalog</string>
+    <string name="suite_apps_refresh_summary">Fetched from the latest GitHub release</string>
+    <string name="suite_apps_refresh_action">Refresh</string>
+    <string name="suite_apps_version">v%1$s</string>
+    <string name="suite_apps_not_installed">Not installed</string>
+    <string name="suite_apps_installed">Installed v%1$s</string>
+    <string name="suite_apps_update_available">Update available</string>
+    <string name="suite_apps_error_no_release">No release yet</string>
+    <string name="suite_apps_error_unreachable">Could not load the catalog</string>
+    <string name="suite_apps_error_body">Check your connection and try again.</string>
+    <string name="suite_apps_try_again">Try again</string>
+    <string name="suite_apps_advanced">Advanced</string>
+    <string name="suite_apps_token">GitHub token</string>
+    <string name="suite_apps_token_summary">Only needed while the repository is private</string>
+    <string name="suite_apps_token_saved">A token is saved on this device</string>
+    <string name="suite_apps_token_label">Token</string>
+    <string name="suite_apps_token_save">Save token</string>
+    <string name="suite_apps_token_save_action">Save</string>
+    <string name="suite_apps_token_clear">Remove saved token</string>
 </resources>

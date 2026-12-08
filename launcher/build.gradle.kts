@@ -44,6 +44,14 @@ android {
     buildFeatures {
         compose = true
     }
+
+    packaging {
+        // Bouncy Castle jars (via core:servers) ship duplicate OSGi manifests.
+        resources.pickFirsts += setOf(
+            "META-INF/versions/9/OSGI-INF/MANIFEST.MF",
+            "META-INF/LICENSE.md", "META-INF/NOTICE.md", "META-INF/LICENSE", "META-INF/NOTICE",
+        )
+    }
 }
 
 dependencies {
@@ -51,6 +59,8 @@ dependencies {
     implementation(project(":core:crash"))
     implementation(project(":core:design"))
     implementation(project(":launcher-core"))
+    implementation(project(":core:servers"))
+    implementation(project(":core:update"))
     implementation(libs.androidx.activity.compose)
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
@@ -60,8 +70,8 @@ dependencies {
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.navigation.compose)
     implementation(libs.lifecycle.viewmodel.compose)
-    debugImplementation(libs.compose.icons.extended)
-    debugImplementation(libs.compose.material3)
+    implementation(libs.compose.icons.extended)
+    implementation(libs.compose.material3)
     debugImplementation(libs.haze)
     testImplementation(libs.junit)
 }

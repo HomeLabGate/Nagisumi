@@ -6,7 +6,9 @@ import android.content.Context
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -19,15 +21,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.NavType
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import app.nagisumi.core.design.components.EmptyState
+import app.nagisumi.core.design.components.GlassPill
 import app.nagisumi.core.design.components.GlassScreen
 import app.nagisumi.core.design.components.LargeTitle
 import app.nagisumi.core.design.components.LicenseText
@@ -38,10 +46,15 @@ import app.nagisumi.core.design.components.collapsedState
 import app.nagisumi.core.design.theme.NgColors
 import app.nagisumi.core.design.theme.NgSpace
 import app.nagisumi.core.media.data.db.isVideo
+import app.nagisumi.core.servers.ui.LocalNetworkPrompt
 import app.nagisumi.player.AppContainer
 import app.nagisumi.player.BuildConfig
 import app.nagisumi.player.R
 import app.nagisumi.player.fullplayer.FullPlayer
+import app.nagisumi.player.feature.watch.WatchDetailScreen
+import app.nagisumi.player.feature.watch.WatchHomeScreen
+import app.nagisumi.player.feature.watch.WatchPlayerScreen
+import app.nagisumi.player.feature.watch.WatchSearchScreen
 import app.nagisumi.player.fullplayer.PlayItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -65,9 +78,62 @@ fun SheetTitle(text: String) {
 @Composable
 internal fun PlayerNav(container: AppContainer) {
     val nav = rememberNavController()
+    var tab by rememberSaveable { mutableIntStateOf(0) }
     NavHost(navController = nav, startDestination = "home") {
         composable("home") {
-            PlayerHome(container, onAbout = { nav.navigate("about") })
+            if (tab == 1) {
+                WatchHomeScreen(
+                    onBack = { tab = 0 },
+                    onOpenItem = { nav.navigate("watchDetail/$it") },
+                    onPlay = { id, fromStart -> nav.navigate("watchPlayer/$id/$fromStart") },
+                    onSearch = { nav.navigate("watchSearch") },
+                    onOpenServers = { nav.navigate("servers") },
+                )
+            } else {
+                PlayerHome(
+                    container,
+                    onWatch = { tab = 1 },
+                    onServers = { nav.navigate("servers") },
+                    onAbout = { nav.navigate("about") },
+                )
+            }
+        }
+        composable("servers") {
+            PlayerServersScreen(container, onBack = { nav.popBackStack() })
+        }
+        composable("watchSearch") {
+            WatchSearchScreen(
+                onBack = { nav.popBackStack() },
+                onOpenItem = { nav.navigate("watchDetail/$it") },
+            )
+        }
+        composable(
+            "watchDetail/{id}",
+            arguments = listOf(navArgument("id") { type = NavType.StringType }),
+        ) { entry ->
+            val id = entry.arguments?.getString("id") ?: return@composable
+            WatchDetailScreen(
+                itemId = id,
+                onBack = { nav.popBackStack() },
+                onOpenItem = { nav.navigate("watchDetail/$it") },
+                onPlay = { playId, fromStart ->
+                    nav.navigate("watchPlayer/$playId/$fromStart")
+                },
+            )
+        }
+        composable(
+            "watchPlayer/{id}/{fromStart}",
+            arguments = listOf(
+                navArgument("id") { type = NavType.StringType },
+                navArgument("fromStart") { type = NavType.BoolType },
+            ),
+        ) { entry ->
+            val id = entry.arguments?.getString("id") ?: return@composable
+            WatchPlayerScreen(
+                itemId = id,
+                fromStart = entry.arguments?.getBoolean("fromStart") ?: false,
+                onBack = { nav.popBackStack() },
+            )
         }
         composable("about") {
             val context = LocalContext.current
@@ -82,10 +148,20 @@ internal fun PlayerNav(container: AppContainer) {
             )
         }
     }
+    val accounts by container.accounts.accounts.collectAsStateWithLifecycle()
+    LocalNetworkPrompt(
+        container.localNetwork,
+        accounts.flatMap { listOfNotNull(it.baseUrl, it.altUrl) },
+    )
 }
 
 @Composable
-private fun PlayerHome(container: AppContainer, onAbout: () -> Unit) {
+private fun PlayerHome(
+    container: AppContainer,
+    onWatch: () -> Unit,
+    onServers: () -> Unit,
+    onAbout: () -> Unit,
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val history by container.library.history(false)
@@ -110,7 +186,7 @@ private fun PlayerHome(container: AppContainer, onAbout: () -> Unit) {
     GlassScreen(
         title = stringResource(R.string.player_title),
         collapsed = collapsed,
-        onSettings = onAbout,
+        onSettings = onServers,
     ) { modifier ->
         LazyColumn(
             state = listState,
@@ -124,11 +200,36 @@ private fun PlayerHome(container: AppContainer, onAbout: () -> Unit) {
                 )
             }
             item {
+                Row(
+                    Modifier.padding(horizontal = NgSpace.screenH),
+                    horizontalArrangement = Arrangement.spacedBy(NgSpace.s),
+                ) {
+                    GlassPill(
+                        stringResource(R.string.player_tab_local),
+                        selected = true,
+                        onClick = {},
+                    )
+                    GlassPill(
+                        stringResource(R.string.player_tab_watch),
+                        selected = false,
+                        onClick = onWatch,
+                    )
+                }
+            }
+            item {
                 SectionCard {
                     SettingsRow(
                         title = stringResource(R.string.player_open_file),
                         icon = Icons.Outlined.FolderOpen,
                         onClick = { picker.launch(arrayOf("video/*")) },
+                    )
+                }
+            }
+            item {
+                SectionCard {
+                    SettingsRow(
+                        title = stringResource(R.string.player_about),
+                        onClick = onAbout,
                     )
                 }
             }

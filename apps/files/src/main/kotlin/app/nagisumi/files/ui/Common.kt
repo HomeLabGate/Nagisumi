@@ -43,6 +43,12 @@ val LocalContainer = compositionLocalOf<AppContainer> {
 object Fmt {
     fun size(ctx: Context, bytes: Long): String = Formatter.formatShortFileSize(ctx, bytes)
 
+    fun relative(millis: Long): String = DateUtils.getRelativeTimeSpanString(
+        millis,
+        System.currentTimeMillis(),
+        DateUtils.MINUTE_IN_MILLIS,
+    ).toString()
+
     fun date(ctx: Context, millis: Long): String = DateUtils.formatDateTime(
         ctx,
         millis,

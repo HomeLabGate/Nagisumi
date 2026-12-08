@@ -70,6 +70,8 @@ dependencies {
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.navigation.compose)
     implementation(libs.lifecycle.viewmodel.compose)
+    implementation(libs.okhttp)
+    implementation(libs.coroutines.android)
     implementation(libs.compose.icons.extended)
     implementation(libs.compose.material3)
     debugImplementation(libs.haze)

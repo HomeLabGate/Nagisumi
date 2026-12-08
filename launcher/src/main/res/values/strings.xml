@@ -111,4 +111,18 @@
     <string name="suite_apps_token_save">Save token</string>
     <string name="suite_apps_token_save_action">Save</string>
     <string name="suite_apps_token_clear">Remove saved token</string>
+    <string name="suite_apps_install">Install</string>
+    <string name="suite_apps_update">Update</string>
+    <string name="suite_apps_queued">Queued</string>
+    <string name="suite_apps_downloading">Downloading %1$d%%</string>
+    <string name="suite_apps_downloading_unknown">Downloading</string>
+    <string name="suite_apps_verifying">Verifying</string>
+    <string name="suite_apps_waiting">Waiting for you</string>
+    <string name="suite_apps_retry">Retry</string>
+    <string name="suite_apps_install_failed">Install failed</string>
+    <string name="suite_apps_cert_mismatch">Catalog signing certificate does not match this launcher</string>
+    <string name="suite_apps_permission_title">Allow installing apps?</string>
+    <string name="suite_apps_permission_body">Nagisumi needs your permission to install suite apps. Allow installs from Nagisumi in Settings, then tap Install again.</string>
+    <string name="suite_apps_permission_open">Open Settings</string>
+    <string name="suite_apps_permission_cancel">Not now</string>
 </resources>

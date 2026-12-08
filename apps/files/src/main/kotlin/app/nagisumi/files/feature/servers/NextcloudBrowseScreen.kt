@@ -159,8 +159,9 @@ fun NextcloudBrowseScreen(accountId: String, onBack: () -> Unit) {
                                 else -> Icons.AutoMirrored.Outlined.InsertDriveFile
                             }
                             Icon(icon, null, tint = NgColors.TextSecondary)
-                            if (!e.isDir && e.fileId != null && e.hasPreview) {
-                                AsyncImage(NextcloudPaths.preview(account, e.fileId, 128, 128), null, contentScale = ContentScale.Crop, modifier = Modifier.size(44.dp))
+                            val fileId = e.fileId
+                            if (!e.isDir && fileId != null && e.hasPreview) {
+                                AsyncImage(NextcloudPaths.preview(account, fileId, 128, 128), null, contentScale = ContentScale.Crop, modifier = Modifier.size(44.dp))
                             }
                         }
                     },

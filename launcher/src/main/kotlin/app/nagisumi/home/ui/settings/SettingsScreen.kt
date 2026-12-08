@@ -38,6 +38,7 @@ fun SettingsScreen(
     onOpenLicences: () -> Unit,
     onOpenCrashLog: () -> Unit,
     onBack: () -> Unit,
+    updatesSection: @Composable () -> Unit,
 ) {
     val listState = rememberLazyListState()
     val collapsed by listState.collapsedState()
@@ -160,6 +161,7 @@ fun SettingsScreen(
                     )
                 }
             }
+            item { updatesSection() }
             item {
                 SectionCard(title = stringResource(R.string.settings_section_backup)) {
                     SettingsRow(

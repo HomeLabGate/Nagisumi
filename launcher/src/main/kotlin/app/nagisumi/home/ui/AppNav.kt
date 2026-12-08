@@ -37,6 +37,7 @@ import app.nagisumi.home.ui.onboarding.OnboardingScreen
 import app.nagisumi.home.ui.settings.DefaultAppsScreen
 import app.nagisumi.home.ui.settings.HiddenAppsScreen
 import app.nagisumi.home.ui.settings.SettingsScreen
+import app.nagisumi.home.ui.settings.UpdatesSection
 import app.nagisumi.launcher.core.BackupError
 import app.nagisumi.launcher.core.Outcome
 import kotlinx.coroutines.launch
@@ -133,6 +134,9 @@ fun AppNav(
                 }
             }
             val backupFileName = stringResource(R.string.settings_backup_file)
+            // Activity-scoped, shared with Settings → Apps; creating it does
+            // not fetch anything, Updates checks only on tap.
+            val suiteAppsViewModel: SuiteAppsViewModel = viewModel()
             SettingsScreen(
                 settings = settings,
                 isDefaultHome = isDefault,
@@ -154,6 +158,7 @@ fun AppNav(
                 onOpenLicences = { nav.navigate(Routes.LICENCES) },
                 onOpenCrashLog = { nav.navigate(Routes.CRASH) },
                 onBack = { nav.popBackStack() },
+                updatesSection = { UpdatesSection(suiteAppsViewModel) },
             )
         }
         composable(Routes.SUITE_APPS) {

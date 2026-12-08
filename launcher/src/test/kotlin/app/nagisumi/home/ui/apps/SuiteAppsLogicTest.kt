@@ -4,6 +4,8 @@ package app.nagisumi.home.ui.apps
 
 import app.nagisumi.core.contracts.SuiteCatalogApp
 import app.nagisumi.core.contracts.SuiteCatalogAsset
+import app.nagisumi.core.update.update.ReleaseAsset
+import app.nagisumi.core.update.update.Sha256Sums
 import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -78,5 +80,72 @@ class SuiteAppsLogicTest {
         assertFalse(canStartInstall(row.copy(downloadUrl = null), null))
         val installed = row.copy(installed = InstalledSuiteApp(2, "0.2.0"))
         assertFalse(canStartInstall(installed, null))
+    }
+
+    private fun row(id: String, catalog: Long, installed: Long?): SuiteAppRow {
+        val asset = SuiteCatalogAsset("universal", "$id.apk", 10, "ab")
+        return SuiteAppRow(
+            app = SuiteCatalogApp(id, id, "", catalog, "0.2.0", 1, listOf(asset), "cd"),
+            asset = asset,
+            installed = installed?.let { InstalledSuiteApp(it, "0.1.0") },
+            downloadUrl = "https://api.github.com/x",
+        )
+    }
+
+    @Test
+    fun `updates list only installed apps with newer versions, launcher first`() {
+        val launcher = row("app.nagisumi.home", 8, 7)
+        val rows = listOf(
+            row("app.nagisumi.notes", 3, 2),
+            row("app.nagisumi.music", 3, 3),
+            row("app.nagisumi.files", 3, null),
+        )
+        assertEquals(
+            listOf("app.nagisumi.home", "app.nagisumi.notes"),
+            updateRows(rows, launcher).map { it.app.id },
+        )
+        assertEquals(
+            listOf("app.nagisumi.notes"),
+            updateRows(rows, row("app.nagisumi.home", 7, 7)).map { it.app.id },
+        )
+        assertTrue(updateRows(emptyList(), null).isEmpty())
+    }
+
+    @Test
+    fun `launcher asset picks abi then universal and matches build type`() {
+        fun asset(name: String) = ReleaseAsset(name, "api/$name", "dl/$name", 10)
+        val assets = listOf(
+            asset("nagisumi-home-0.2.0-universal-release.apk"),
+            asset("nagisumi-home-0.2.0-arm64-v8a-release.apk"),
+            asset("nagisumi-home-0.2.0-arm64-v8a-debug.apk"),
+            asset("nagisumi-notes-0.2.0-arm64-v8a-release.apk"),
+            asset("catalog.json"),
+        )
+        assertEquals(
+            "nagisumi-home-0.2.0-arm64-v8a-release.apk",
+            pickLauncherAsset(assets, listOf("arm64-v8a"), debugBuild = false)?.name,
+        )
+        assertEquals(
+            "nagisumi-home-0.2.0-universal-release.apk",
+            pickLauncherAsset(assets, listOf("x86_64"), debugBuild = false)?.name,
+        )
+        assertEquals(
+            "nagisumi-home-0.2.0-arm64-v8a-debug.apk",
+            pickLauncherAsset(assets, listOf("arm64-v8a"), debugBuild = true)?.name,
+        )
+        assertNull(pickLauncherAsset(assets, listOf("x86_64"), debugBuild = true))
+    }
+
+    @Test
+    fun `sha256 sums parse and skip malformed lines`() {
+        val digest = "a".repeat(64)
+        val sums = Sha256Sums.parse(
+            "$digest  nagisumi-home-0.2.0-arm64-v8a-release.apk\n" +
+                "not-a-digest  other.apk\n\n" +
+                "${"B".repeat(64)} *catalog.json\n",
+        )
+        assertEquals(digest, sums["nagisumi-home-0.2.0-arm64-v8a-release.apk"])
+        assertEquals("b".repeat(64), sums["catalog.json"])
+        assertEquals(2, sums.size)
     }
 }

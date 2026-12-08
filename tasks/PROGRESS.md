@@ -97,7 +97,7 @@ Phase 1 fixes first (found by the owner's A54 phone checks; tasks 031a-031e, not
 - [x] 065 [Settings → Apps: suite catalog screen](065-installer-ui.md) — 2026-12-09 — unit tests
 - [x] 066 [Download, verify and install suite apps](066-installer-flow.md) — 2026-12-09 — unit tests
 - [x] 067 [First-run onboarding: choose your apps](067-onboarding-choose-apps.md) — 2026-12-09 — unit tests
-- [ ] 068 [Update check for installed suite apps](068-suite-updates.md)
+- [x] 068 [Update check for installed suite apps](068-suite-updates.md) — 2026-12-09 — unit tests
 - [ ] 069 [Shared accounts provider (launcher side)](069-shared-accounts-provider.md)
 - [ ] 070 [Shared accounts in suite apps](070-shared-accounts-client.md)
 

@@ -161,6 +161,15 @@ class ReleaseClient(
         }
     }
 
+    /** SHA-256 sums published with the release; empty when it has none. */
+    suspend fun sums(release: ReleaseInfo): Map<String, String> {
+        val asset = release.assets.firstOrNull { it.name.equals(SUMS_ASSET, true) }
+            ?: return emptyMap()
+        val url = asset.apiUrl.ifBlank { asset.downloadUrl }
+        if (url.isBlank()) return emptyMap()
+        return get(url, "application/octet-stream") { Sha256Sums.parse(it) }
+    }
+
     /** Fetch the latest release and the suite catalog belonging to that same release. */
     suspend fun latestCatalog(): SuiteRelease {
         val release = latestRelease()
@@ -197,5 +206,23 @@ class ReleaseClient(
 
     private companion object {
         const val CATALOG_ASSET = "catalog.json"
+        const val SUMS_ASSET = "SHA256SUMS"
     }
+}
+
+/** Parses `sha256sum` output: "<hex>  <filename>" per line. */
+object Sha256Sums {
+    fun parse(text: String): Map<String, String> =
+        text.lineSequence().mapNotNull { line ->
+            val parts = line.trim().split(Regex("\\s+"), limit = 2)
+            val digest = parts.getOrNull(0)?.lowercase()
+            val name = parts.getOrNull(1)?.trim()?.removePrefix("*")
+            if (digest != null && name != null &&
+                digest.length == 64 && digest.all { it in '0'..'9' || it in 'a'..'f' }
+            ) {
+                name to digest
+            } else {
+                null
+            }
+        }.toMap()
 }

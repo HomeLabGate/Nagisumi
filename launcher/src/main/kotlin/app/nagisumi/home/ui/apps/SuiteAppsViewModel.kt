@@ -12,9 +12,11 @@ import app.nagisumi.core.contracts.SuiteCatalogApp
 import app.nagisumi.core.contracts.SuiteCatalogAsset
 import app.nagisumi.core.update.update.AbiPicker
 import app.nagisumi.core.update.update.ApkVerifier
+import app.nagisumi.core.update.update.GitHubReleases
 import app.nagisumi.core.update.update.InstallState
 import app.nagisumi.core.update.update.ReleaseAsset
 import app.nagisumi.core.update.update.ReleaseClient
+import app.nagisumi.core.update.update.ReleaseInfo
 import app.nagisumi.core.update.update.SuiteInstaller
 import app.nagisumi.home.NagisumiApp
 import app.nagisumi.home.R
@@ -67,12 +69,18 @@ sealed interface SuiteInstallProgress {
 }
 
 data class SuiteAppsUiState(
-    val loading: Boolean = true,
+    val loading: Boolean = false,
+    val checked: Boolean = false,
     val rows: List<SuiteAppRow> = emptyList(),
+    val launcherRow: SuiteAppRow? = null,
     val error: SuiteCatalogError? = null,
     val hasToken: Boolean = false,
     val installs: Map<String, SuiteInstallProgress> = emptyMap(),
-)
+) {
+    /** Installed apps (launcher first) with a newer catalog/release version. */
+    val updates: List<SuiteAppRow>
+        get() = updateRows(rows, launcherRow)
+}
 
 /** A newer catalog versionCode than the installed one means an update is waiting. */
 fun suiteInstallState(
@@ -106,10 +114,35 @@ fun canStartInstall(row: SuiteAppRow, progress: SuiteInstallProgress?): Boolean 
         row.state != SuiteInstallState.INSTALLED &&
         (progress == null || progress is SuiteInstallProgress.Failed)
 
+/** Rows that can update: installed, with a newer version waiting. */
+fun updateRows(rows: List<SuiteAppRow>, launcherRow: SuiteAppRow?): List<SuiteAppRow> =
+    listOfNotNull(launcherRow?.takeIf { it.state == SuiteInstallState.UPDATE_AVAILABLE }) +
+        rows.filter { it.state == SuiteInstallState.UPDATE_AVAILABLE }
+
+/**
+ * The launcher's own APK in a release: `nagisumi-home-<version>-<abi>-<type>.apk`,
+ * preferring this device's ABI order, then universal, matching the build type.
+ */
+fun pickLauncherAsset(
+    assets: List<ReleaseAsset>,
+    supportedAbis: List<String>,
+    debugBuild: Boolean,
+): ReleaseAsset? {
+    val type = if (debugBuild) "debug" else "release"
+    val candidates = assets.filter {
+        it.name.startsWith("nagisumi-home-") && it.name.endsWith("-$type.apk")
+    }
+    return supportedAbis.firstNotNullOfOrNull { abi ->
+        candidates.firstOrNull { it.name.endsWith("-$abi-$type.apk") }
+    } ?: candidates.firstOrNull { it.name.endsWith("-universal-$type.apk") }
+}
+
 /**
  * Settings → Apps: the suite catalog from the latest GitHub release, plus
- * download → verify → install for each app. Tap-to-refresh only; installs
- * queue and run one at a time.
+ * download → verify → install for each app. Nothing touches the network
+ * until a screen asks: Settings → Apps and onboarding refresh on entry,
+ * Settings → Updates only when the user taps Check. Installs queue and
+ * run one at a time.
  */
 class SuiteAppsViewModel(application: Application) : AndroidViewModel(application) {
     private val container = (application as NagisumiApp).container
@@ -122,30 +155,40 @@ class SuiteAppsViewModel(application: Application) : AndroidViewModel(applicatio
     private val installQueue = ArrayDeque<SuiteAppRow>()
     private var installWorker: Job? = null
 
-    init {
-        refresh()
-    }
-
     fun refresh() {
         if (_state.value.loading && _state.value.rows.isNotEmpty()) return
         _state.update { it.copy(loading = true, error = null) }
         viewModelScope.launch {
             val token = container.credentials.get(TOKEN_KEY)
-            runCatching { ReleaseClient(token = token).latestCatalog() }
-                .onSuccess { suiteRelease ->
+            val client = ReleaseClient(token = token)
+            runCatching {
+                val suiteRelease = client.latestCatalog()
+                // The launcher is not in the catalog; its hash is in
+                // SHA256SUMS. A missing sums file only hides self-update.
+                val sums = runCatching { client.sums(suiteRelease.release) }
+                    .getOrDefault(emptyMap())
+                suiteRelease to sums
+            }
+                .onSuccess { (suiteRelease, sums) ->
                     _state.update {
                         it.copy(
                             loading = false,
+                            checked = true,
                             error = null,
                             rows = suiteRelease.catalog.apps.map { app ->
                                 row(app, suiteRelease.release.assets)
                             },
+                            launcherRow = launcherRow(suiteRelease.release, sums),
                         )
                     }
                 }
                 .onFailure { error ->
                     _state.update {
-                        it.copy(loading = false, error = suiteCatalogError(error))
+                        it.copy(
+                            loading = false,
+                            checked = true,
+                            error = suiteCatalogError(error),
+                        )
                     }
                 }
         }
@@ -174,6 +217,11 @@ class SuiteAppsViewModel(application: Application) : AndroidViewModel(applicatio
                 runInstall(installQueue.removeFirst())
             }
         }
+    }
+
+    /** Queue every available update, launcher included, one at a time. */
+    fun updateAll() {
+        _state.value.updates.forEach(::install)
     }
 
     private suspend fun runInstall(row: SuiteAppRow) {
@@ -332,6 +380,13 @@ class SuiteAppsViewModel(application: Application) : AndroidViewModel(applicatio
     private fun refreshInstalled(appId: String) {
         _state.update { state ->
             state.copy(
+                launcherRow = state.launcherRow?.let { row ->
+                    if (row.app.id == appId) {
+                        row.copy(installed = installed(row.app.id))
+                    } else {
+                        row
+                    }
+                },
                 rows = state.rows.map { row ->
                     if (row.app.id == appId) {
                         row.copy(
@@ -356,6 +411,49 @@ class SuiteAppsViewModel(application: Application) : AndroidViewModel(applicatio
             asset = asset,
             installed = installed(app.id) ?: installed("${app.id}.debug"),
             downloadUrl = releaseAsset?.apiUrl?.ifBlank { releaseAsset.downloadUrl },
+        )
+    }
+
+    /**
+     * The launcher as a catalog-style row, so self-update runs through the
+     * same download → verify → install queue. Its versionCode is only a
+     * newer/not-newer marker against the installed one; the release tag
+     * decides. Null when the release has no APK or hash for this build.
+     */
+    private fun launcherRow(
+        release: ReleaseInfo,
+        sums: Map<String, String>,
+    ): SuiteAppRow? {
+        val app = getApplication<Application>()
+        val own = installed(app.packageName) ?: return null
+        val debugBuild = app.packageName.endsWith(".debug")
+        val releaseAsset = pickLauncherAsset(
+            release.assets,
+            Build.SUPPORTED_ABIS.asList(),
+            debugBuild,
+        ) ?: return null
+        val sha256 = sums[releaseAsset.name] ?: return null
+        val abi = Build.SUPPORTED_ABIS.firstOrNull {
+            releaseAsset.name.endsWith("-$it-${if (debugBuild) "debug" else "release"}.apk")
+        } ?: "universal"
+        val newer = GitHubReleases.isNewer(release, own.versionName.orEmpty())
+        val catalogApp = SuiteCatalogApp(
+            id = app.packageName,
+            name = app.getString(R.string.updates_launcher_name),
+            summary = "",
+            versionCode = own.versionCode + if (newer) 1 else 0,
+            versionName = release.tag.removePrefix("v"),
+            minLauncherVersion = 0,
+            assets = listOf(
+                SuiteCatalogAsset(abi, releaseAsset.name, releaseAsset.size, sha256),
+            ),
+            certSha256 = ownCertSha256().orEmpty(),
+        )
+        return SuiteAppRow(
+            app = catalogApp,
+            asset = catalogApp.assets.first(),
+            installed = own,
+            downloadUrl = releaseAsset.apiUrl.ifBlank { releaseAsset.downloadUrl },
         )
     }
 

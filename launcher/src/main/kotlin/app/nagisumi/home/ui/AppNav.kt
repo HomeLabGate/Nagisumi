@@ -30,6 +30,7 @@ import app.nagisumi.home.R
 import app.nagisumi.home.system.HomeRole
 import app.nagisumi.home.ui.home.HomeRoot
 import app.nagisumi.home.ui.home.HomeViewModel
+import app.nagisumi.home.ui.settings.DefaultAppsScreen
 import app.nagisumi.home.ui.settings.HiddenAppsScreen
 import app.nagisumi.home.ui.settings.SettingsScreen
 import app.nagisumi.launcher.core.BackupError
@@ -42,6 +43,7 @@ object Routes {
     const val LICENCES = "settings/licences"
     const val CRASH = "settings/crash"
     const val HIDDEN = "settings/hidden"
+    const val DEFAULT_APPS = "settings/default-apps"
 }
 
 /** Home is the start destination; every other screen is one back press away. */
@@ -120,6 +122,7 @@ fun AppNav(
                 onEdit = viewModel::edit,
                 onSetDefaultHome = { roleRequest.launch(HomeRole.requestIntent(context)) },
                 onOpenHiddenApps = { nav.navigate(Routes.HIDDEN) },
+                onOpenDefaultApps = { nav.navigate(Routes.DEFAULT_APPS) },
                 onExport = {
                     exportPicker.launch(backupFileName)
                 },
@@ -163,6 +166,24 @@ fun AppNav(
                 (context.applicationContext as NagisumiApp).container.crashLog
             }
             CrashLogScreen(store = store, onBack = { nav.popBackStack() })
+        }
+        composable(Routes.DEFAULT_APPS) {
+            val settings by viewModel.settings.collectAsStateWithLifecycle()
+            val context = LocalContext.current
+            val resolver = remember(context) {
+                (context.applicationContext as NagisumiApp).container.defaultApps
+            }
+            // Re-resolve when the user's picks change so the list shows the
+            // app now serving each role.
+            val choices = remember(settings.defaultApps) {
+                resolver.roleChoices(settings.defaultApps)
+            }
+            DefaultAppsScreen(
+                choices = choices,
+                userChoices = settings.defaultApps,
+                onPick = { role, pkg -> viewModel.edit { it.withDefaultApp(role, pkg) } },
+                onBack = { nav.popBackStack() },
+            )
         }
         composable(Routes.HIDDEN) {
             val hidden by viewModel.hiddenApps.collectAsStateWithLifecycle()

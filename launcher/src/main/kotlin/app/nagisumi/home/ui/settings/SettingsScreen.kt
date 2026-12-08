@@ -30,6 +30,7 @@ fun SettingsScreen(
     onEdit: ((LauncherSettings) -> LauncherSettings) -> Unit,
     onSetDefaultHome: () -> Unit,
     onOpenHiddenApps: () -> Unit,
+    onOpenDefaultApps: () -> Unit,
     onExport: () -> Unit,
     onRestore: () -> Unit,
     onOpenSource: () -> Unit,
@@ -129,6 +130,12 @@ fun SettingsScreen(
                             settings.hidden.size,
                         ),
                         onClick = onOpenHiddenApps,
+                    )
+                    RowDivider()
+                    SettingsRow(
+                        title = stringResource(R.string.default_apps_title),
+                        subtitle = stringResource(R.string.default_apps_summary),
+                        onClick = onOpenDefaultApps,
                     )
                 }
             }

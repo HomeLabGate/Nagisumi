@@ -71,4 +71,19 @@
     <string name="backup_not_json">That file could not be read</string>
     <string name="backup_wrong_format">That is not a Nagisumi launcher backup</string>
     <string name="backup_newer">That backup is from a newer version of Nagisumi</string>
+    <string name="default_apps_title">Default apps</string>
+    <string name="default_apps_summary">Nagisumi apps are used when installed</string>
+    <string name="default_apps_automatic">Automatic</string>
+    <string name="default_apps_automatic_summary">Suite app if installed, else the system app</string>
+    <string name="default_apps_none">No app installed</string>
+    <string name="default_apps_no_handlers">No installed app can do this yet</string>
+    <string name="default_apps_selected">Selected</string>
+    <string name="role_files">Files</string>
+    <string name="role_music">Music</string>
+    <string name="role_gallery">Gallery</string>
+    <string name="role_player">Player</string>
+    <string name="role_notes">Notes</string>
+    <string name="role_office">Office</string>
+    <string name="role_feed">Feed</string>
+    <string name="role_nearby">Nearby</string>
 </resources>

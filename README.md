@@ -50,6 +50,21 @@ The build script defaults to `launcher`, also builds release APKs when
 each output name. Additional local secret patterns can be kept in the gitignored
 `.private-patterns` file.
 
+The on-device voice engine (`:voice:asr`) builds `libnagisumi_asr.so` from the vendored
+tinyasr Rust source in `native/tinyasr`. That needs Rust (stable, edition 2024) with the
+Android targets, plus the NDK and CMake versions the module pins:
+
+```bash
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+rustup target add aarch64-linux-android x86_64-linux-android
+"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.2.12479018" "cmake;3.22.1"
+```
+
+Without Rust, build with `-Pnagisumi.skipNative=true` (for example
+`./gradlew assembleDebug -Pnagisumi.skipNative=true`); everything still builds and the
+on-device engine simply reports itself unavailable. Re-vendor tinyasr at a new commit with
+`scripts/update-tinyasr.sh <commit>`.
+
 ## Documents
 
 | File | What it covers |

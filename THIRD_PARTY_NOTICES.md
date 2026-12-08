@@ -22,3 +22,5 @@ All dependencies must be GPL-3.0 compatible.
 | Bouncy Castle (`bcprov-jdk18on`, `bcpkix-jdk18on`) | MIT | https://www.bouncycastle.org | `:core:servers` |
 | Apache Commons Compress | Apache-2.0 | https://commons.apache.org/proper/commons-compress/ | `:core:files` |
 | XZ for Java | 0BSD | https://tukaani.org/xz/java.html | `:core:files` |
+| libVLC (dynamically linked) | LGPL-2.1-or-later | https://www.videolan.org/vlc/libvlc.html | `:apps:player` |
+| NanoHTTPD | BSD-3-Clause | https://github.com/NanoHttpd/nanohttpd | `:apps:player` |

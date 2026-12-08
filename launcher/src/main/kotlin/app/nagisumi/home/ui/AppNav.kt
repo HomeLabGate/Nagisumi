@@ -112,6 +112,7 @@ fun AppNav(
                     }
                 }
             }
+            val backupFileName = stringResource(R.string.settings_backup_file)
             SettingsScreen(
                 settings = settings,
                 isDefaultHome = isDefault,
@@ -120,7 +121,7 @@ fun AppNav(
                 onSetDefaultHome = { roleRequest.launch(HomeRole.requestIntent(context)) },
                 onOpenHiddenApps = { nav.navigate(Routes.HIDDEN) },
                 onExport = {
-                    exportPicker.launch(context.getString(R.string.settings_backup_file))
+                    exportPicker.launch(backupFileName)
                 },
                 onRestore = { restorePicker.launch(arrayOf("application/json", "text/*")) },
                 onOpenSource = {

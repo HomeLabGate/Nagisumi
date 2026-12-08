@@ -36,6 +36,26 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+
+    testOptions {
+        unitTests {
+            all { test ->
+                // Optional: real tinyasr JNI smoke test on the host
+                // (see scripts/asr-host-smoke.sh); skipped without these properties.
+                System.getProperty("nagisumi.asr.hostLibDir")?.let {
+                    test.systemProperty("java.library.path", it)
+                    test.systemProperty(
+                        "nagisumi.asr.models",
+                        System.getProperty("nagisumi.asr.models") ?: "",
+                    )
+                    test.systemProperty(
+                        "nagisumi.asr.wav",
+                        System.getProperty("nagisumi.asr.wav") ?: "",
+                    )
+                }
+            }
+        }
+    }
 }
 
 dependencies {
@@ -46,6 +66,7 @@ dependencies {
     implementation(libs.coroutines.core)
     implementation(libs.kotlinx.serialization.json)
     testImplementation(libs.junit)
+    testImplementation(project(":voice:models"))
     testImplementation(libs.coroutines.test)
     testImplementation(libs.okhttp.mockwebserver)
 }

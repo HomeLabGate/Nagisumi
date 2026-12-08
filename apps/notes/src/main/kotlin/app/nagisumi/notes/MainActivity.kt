@@ -49,6 +49,20 @@ class MainActivity : ComponentActivity() {
             Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
             )
         if (takeFlags and Intent.FLAG_GRANT_READ_URI_PERMISSION == 0) return
-        runCatching { contentResolver.takePersistableUriPermission(uri, takeFlags) }
+        if (takeFlags == Intent.FLAG_GRANT_READ_URI_PERMISSION) {
+            runCatching {
+                contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                )
+            }
+        } else {
+            runCatching {
+                contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                )
+            }
+        }
     }
 }

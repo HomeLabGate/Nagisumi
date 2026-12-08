@@ -90,6 +90,7 @@ fun NoteEditorScreen(viewModel: NoteEditorViewModel, onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val fileName = viewModel.file?.name ?: stringResource(R.string.notes_title)
+    val saveFailureMessage = stringResource(R.string.editor_save_failed, fileName)
     val rtl = when (viewModel.direction) {
         NoteEditorViewModel.RTL -> true
         NoteEditorViewModel.LTR -> false
@@ -109,11 +110,11 @@ fun NoteEditorScreen(viewModel: NoteEditorViewModel, onBack: () -> Unit) {
     }
 
     BackHandler { close() }
-    LaunchedEffect(viewModel) {
+    LaunchedEffect(viewModel, saveFailureMessage) {
         viewModel.saveFailures.collect {
             Toast.makeText(
                 context,
-                context.getString(R.string.editor_save_failed, fileName),
+                saveFailureMessage,
                 Toast.LENGTH_LONG,
             ).show()
         }

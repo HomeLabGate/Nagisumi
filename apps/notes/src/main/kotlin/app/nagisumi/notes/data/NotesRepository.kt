@@ -240,6 +240,6 @@ class NotesRepository(private val context: Context) {
         const val APP_FOLDER = "Notes"
         const val DIRECTION_AUTO = "auto"
         const val MAX_TEXT_BYTES = 2_000_000
-        const val BOM = "﻿"
+        val BOM = 0xFEFF.toChar().toString()
     }
 }

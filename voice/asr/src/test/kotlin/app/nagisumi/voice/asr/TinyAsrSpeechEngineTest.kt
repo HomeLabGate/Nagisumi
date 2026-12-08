@@ -6,10 +6,12 @@ import app.nagisumi.core.common.Outcome
 import app.nagisumi.voice.models.ModelPacks
 import app.nagisumi.voice.models.PackStore
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -148,7 +150,7 @@ class TinyAsrSpeechEngineTest {
     }
 
     @Test
-    fun transcribe_cancelFinishesAndFreesSession() = runTest {
+    fun transcribe_cancelFinishesAndFreesSession() = runBlocking {
         val api = FakeApi()
         val engine = engine(api)
         assertTrue(engine.prepare() is Outcome.Ok)
@@ -158,7 +160,7 @@ class TinyAsrSpeechEngineTest {
         }
         val job = launch { engine.transcribe(frames).toList() }
         // Let the session start and consume the first frame, then stop.
-        Thread.sleep(200)
+        delay(200)
         job.cancel()
         job.join()
         assertTrue(api.sessionFreed.await(2, TimeUnit.SECONDS))

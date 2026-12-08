@@ -48,6 +48,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -58,6 +60,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import app.nagisumi.core.design.components.EmptyState
+import app.nagisumi.core.design.components.FloatingNavReserve
 import app.nagisumi.core.design.components.GlassIconButton
 import app.nagisumi.core.design.components.GlassPill
 import app.nagisumi.core.design.components.GlassScreen
@@ -107,6 +110,7 @@ internal fun FeedScreen(model: FeedModel, onFolders: () -> Unit, onAbout: () -> 
             spec,
             settings,
             emptyContent = { FeedHomeEmpty(onFolders) },
+            navReserve = FloatingNavReserve,
             header = {
                 FeedHeader(
                     model,
@@ -152,6 +156,7 @@ internal fun FeedContent(
     header: @Composable () -> Unit,
     startId: Long = -1,
     showHidden: Boolean = false,
+    navReserve: Dp = 0.dp,
 ) {
     val raw by remember(model, spec, showHidden) { spec.items(model.library, showHidden) }
         .collectAsStateWithLifecycle(null)
@@ -199,6 +204,7 @@ internal fun FeedContent(
                 },
                 settings = settings,
                 savedFolders = spec is FeedSpec.Saved,
+                navReserve = navReserve,
             )
         }
         header()
@@ -274,7 +280,7 @@ private fun FeedHeader(
 }
 
 @Composable
-private fun PlaybackMenu(model: FeedModel, settings: Settings) {
+internal fun PlaybackMenu(model: FeedModel, settings: Settings) {
     var speedMenu by rememberSaveable { mutableStateOf(false) }
     var playbackMenu by rememberSaveable { mutableStateOf(false) }
     val playbackIcon = when {
@@ -361,6 +367,7 @@ private fun FeedPager(
     onSettled: (Long, Int) -> Unit,
     settings: Settings,
     savedFolders: Boolean,
+    navReserve: Dp,
 ) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
@@ -499,7 +506,8 @@ private fun FeedPager(
         nextPage()
     }
 
-    val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() +
+        navReserve
     Box(Modifier.fillMaxSize()) {
         VerticalPager(
             state = pager,

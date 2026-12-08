@@ -3,18 +3,32 @@
 package app.nagisumi.feed.ui
 
 import android.content.Context
+import android.net.Uri
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.VideoLibrary
+import androidx.compose.material.icons.outlined.ViewDay
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavType
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.navArgument
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import app.nagisumi.core.design.components.FloatingGlassNav
 import app.nagisumi.core.design.components.LicenseText
+import app.nagisumi.core.design.components.NavItem
 import app.nagisumi.core.design.components.OpenSourceLicensesScreen
 import app.nagisumi.feed.AppContainer
 import app.nagisumi.feed.BuildConfig
@@ -24,6 +38,10 @@ import kotlinx.coroutines.withContext
 
 private object Routes {
     const val HOME = "home"
+    const val LIBRARY = "library"
+    const val SETTINGS = "settings"
+    const val PLAYLIST = "playlist/{id}"
+    const val WATCH = "watch/{kind}/{start}?playlist={playlist}&query={query}&tags={tags}"
     const val FOLDERS = "folders"
     const val ABOUT = "about"
 }
@@ -32,35 +50,125 @@ private object Routes {
 internal fun FeedNav(container: AppContainer) {
     val nav = rememberNavController()
     val model: FeedModel = viewModel { FeedModel(container) }
-    NavHost(
-        navController = nav,
-        startDestination = Routes.HOME,
-        enterTransition = { fadeIn() },
-        exitTransition = { fadeOut() },
-        popEnterTransition = { fadeIn() },
-        popExitTransition = { fadeOut() },
-    ) {
-        composable(Routes.HOME) {
-            FeedScreen(
-                model,
-                onFolders = { nav.navigate(Routes.FOLDERS) },
-                onAbout = { nav.navigate(Routes.ABOUT) },
-            )
-        }
-        composable(Routes.FOLDERS) {
-            FoldersScreen(model, onBack = { nav.popBackStack() })
-        }
-        composable(Routes.ABOUT) {
-            val context = LocalContext.current
-            val texts by produceState(initialValue = emptyList<LicenseText>(), context) {
-                // Asset reads stay off the main thread, including on a cold start.
-                value = withContext(Dispatchers.IO) { loadLicenseTexts(context) }
+    val entry by nav.currentBackStackEntryAsState()
+    val tabs = listOf(
+        NavItem(Routes.HOME, stringResource(R.string.app_name), Icons.Outlined.ViewDay),
+        NavItem(
+            Routes.LIBRARY,
+            stringResource(R.string.feed_library),
+            Icons.Outlined.VideoLibrary,
+        ),
+        NavItem(Routes.SETTINGS, stringResource(R.string.feed_settings), Icons.Outlined.Settings),
+    )
+    val onOpen: (FeedSpec, Long) -> Unit = { spec, start ->
+        val destination = when (spec) {
+            FeedSpec.Liked -> "watch/liked/$start"
+            FeedSpec.History -> "watch/history/$start"
+            FeedSpec.Hidden -> "watch/hidden/$start"
+            is FeedSpec.Playlist -> "watch/playlist/$start?playlist=${spec.id}"
+            is FeedSpec.Search -> {
+                val query = Uri.encode(spec.query)
+                "watch/search/$start?query=$query&tags=${spec.tagIds.joinToString(",")}"
             }
-            OpenSourceLicensesScreen(
-                title = stringResource(R.string.about_title),
-                intro = stringResource(R.string.about_intro, BuildConfig.VERSION_NAME),
-                texts = texts,
-                onBack = { nav.popBackStack() },
+            else -> null
+        }
+        if (destination != null) nav.navigate(destination)
+    }
+    Box(Modifier.fillMaxSize()) {
+        NavHost(
+            navController = nav,
+            startDestination = Routes.HOME,
+            enterTransition = { fadeIn() },
+            exitTransition = { fadeOut() },
+            popEnterTransition = { fadeIn() },
+            popExitTransition = { fadeOut() },
+        ) {
+            composable(Routes.HOME) {
+                FeedScreen(
+                    model,
+                    onFolders = { nav.navigate(Routes.FOLDERS) },
+                    onAbout = { nav.navigate(Routes.ABOUT) },
+                )
+            }
+            composable(Routes.LIBRARY) {
+                LibraryScreen(
+                    model,
+                    onOpen,
+                    onOpenPlaylist = { nav.navigate("playlist/$it") },
+                )
+            }
+            composable(Routes.SETTINGS) {
+                FeedSettingsScreen(
+                    model,
+                    onFolders = { nav.navigate(Routes.FOLDERS) },
+                    onAbout = { nav.navigate(Routes.ABOUT) },
+                )
+            }
+            composable(Routes.FOLDERS) {
+                FoldersScreen(model, onBack = { nav.popBackStack() })
+            }
+            composable(
+                Routes.PLAYLIST,
+                arguments = listOf(navArgument("id") { type = NavType.LongType }),
+            ) { screen ->
+                val id = screen.arguments?.getLong("id") ?: return@composable
+                PlaylistDetailScreen(model, id, { nav.popBackStack() }, onOpen)
+            }
+            composable(
+                Routes.WATCH,
+                arguments = listOf(
+                    navArgument("kind") { type = NavType.StringType },
+                    navArgument("start") { type = NavType.LongType },
+                    navArgument("playlist") {
+                        type = NavType.LongType
+                        defaultValue = -1L
+                    },
+                    navArgument("query") { defaultValue = "" },
+                    navArgument("tags") { defaultValue = "" },
+                ),
+            ) { screen ->
+                val args = screen.arguments ?: return@composable
+                val source = when (args.getString("kind")) {
+                    "liked" -> FeedSpec.Liked
+                    "history" -> FeedSpec.History
+                    "hidden" -> FeedSpec.Hidden
+                    "playlist" -> FeedSpec.Playlist(args.getLong("playlist"))
+                    "search" -> FeedSpec.Search(
+                        args.getString("query").orEmpty(),
+                        args.getString("tags").orEmpty().split(',')
+                            .mapNotNull(String::toLongOrNull),
+                    )
+                    else -> return@composable
+                }
+                LibraryFeed(model, source, args.getLong("start"), onBack = { nav.popBackStack() })
+            }
+            composable(Routes.ABOUT) {
+                val context = LocalContext.current
+                val texts by produceState(initialValue = emptyList<LicenseText>(), context) {
+                    // Asset reads stay off the main thread, including on a cold start.
+                    value = withContext(Dispatchers.IO) { loadLicenseTexts(context) }
+                }
+                OpenSourceLicensesScreen(
+                    title = stringResource(R.string.about_title),
+                    intro = stringResource(R.string.about_intro, BuildConfig.VERSION_NAME),
+                    texts = texts,
+                    onBack = { nav.popBackStack() },
+                )
+            }
+        }
+        val selected = entry?.destination?.route
+        if (selected != null && tabs.any { it.key == selected }) {
+            FloatingGlassNav(
+                items = tabs,
+                selected = selected,
+                modifier = Modifier.align(Alignment.BottomCenter),
+                onSelect = { route ->
+                    if (route != selected) nav.navigate(route) {
+                        popUpTo(Routes.HOME) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                },
             )
         }
     }

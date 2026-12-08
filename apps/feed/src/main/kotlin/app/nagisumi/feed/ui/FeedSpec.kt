@@ -4,14 +4,16 @@ package app.nagisumi.feed.ui
 
 import app.nagisumi.core.media.core.FolderFilter
 import app.nagisumi.core.media.data.db.MediaEntity
+import app.nagisumi.core.media.data.db.MediaKind
 import app.nagisumi.core.media.data.repo.LibraryRepository
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
 /** What a feed shows. Saved folders include their descendants. */
 internal sealed interface FeedSpec {
     data class Random(val seed: Long) : FeedSpec
-    data class Saved(val newestFirst: Boolean, val folder: String) : FeedSpec
+    data class Saved(val newestFirst: Boolean, val folder: String = "") : FeedSpec
     data class Pictures(val newestFirst: Boolean) : FeedSpec
     data object Liked : FeedSpec
     data object History : FeedSpec
@@ -32,9 +34,14 @@ internal sealed interface FeedSpec {
             is Pictures -> repo.images(newestFirst, showHidden)
             Liked -> repo.liked(showHidden)
             History -> repo.history(showHidden)
-            Hidden -> repo.hidden()
+            Hidden -> if (showHidden) repo.hidden() else flowOf(emptyList())
             is Playlist -> repo.playlistItems(id, showHidden)
-            is Search -> repo.search(query, tagIds, showHidden)
+            is Search -> repo.search(query, tagIds, showHidden).map { results ->
+                results.filter {
+                    it.kind != MediaKind.AUDIO.id &&
+                        matchesTaggedQuery(it.name, it.note, query, tagIds.isNotEmpty())
+                }
+            }
         }
 
     val positionKey: String?
@@ -43,4 +50,16 @@ internal sealed interface FeedSpec {
             is Saved -> "saved_${if (newestFirst) "new" else "old"}_$folder"
             else -> null
         }
+}
+
+// The repository's all-tags query returns the intersection of tag IDs. Apply text there too.
+internal fun matchesTaggedQuery(
+    name: String,
+    note: String,
+    query: String,
+    hasTags: Boolean,
+): Boolean {
+    val text = query.trim()
+    return !hasTags || text.isEmpty() ||
+        name.contains(text, ignoreCase = true) || note.contains(text, ignoreCase = true)
 }

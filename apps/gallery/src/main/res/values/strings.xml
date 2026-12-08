@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Gallery</string>
+    <string name="gallery_newest">Newest</string>
+    <string name="gallery_oldest">Oldest</string>
+    <string name="gallery_folders">Folders</string>
+    <string name="gallery_folders_intro">Add folders to show their pictures, including subfolders.</string>
+    <string name="gallery_add_folder">Add folder</string>
+    <string name="gallery_remove_folder">Remove folder</string>
+    <string name="gallery_remove_question">Remove “%1$s”?</string>
+    <string name="gallery_remove_body">Your pictures stay on your device.</string>
+    <string name="gallery_remove">Remove</string>
+    <string name="gallery_no_folders">No folders yet</string>
+    <string name="gallery_no_folders_body">Tap Add folder and choose where your pictures are saved.</string>
+    <string name="gallery_folder_error">Couldn’t update your picture folders.</string>
+    <string name="gallery_internal_storage">Internal storage</string>
+    <string name="gallery_no_pictures">No pictures yet</string>
+    <string name="gallery_no_pictures_body">Add a folder to see its pictures here.</string>
+    <string name="gallery_image">Image</string>
+    <string name="gallery_image_unavailable">Couldn’t open this image</string>
+    <string name="gallery_picture_removed">This picture is no longer in your folders.</string>
+    <string name="gallery_image_read_error">The file may have moved or access may have expired.</string>
+    <string name="gallery_image_position">%1$d / %2$d</string>
+    <string name="gallery_back">Back</string>
+    <plurals name="gallery_pictures">
+        <item quantity="one">%d picture</item>
+        <item quantity="other">%d pictures</item>
+    </plurals>
+    <string name="about_title">About Gallery</string>
+    <string name="about_intro">Nagisumi Gallery %1$s · GPL-3.0-or-later</string>
+    <string name="licenses_gpl_title">GNU GPL v3.0 or later</string>
+    <string name="licenses_gpl_summary">Tap to read the full licence text</string>
+    <string name="licenses_third_party_title">Third-party notices</string>
+    <string name="licenses_third_party_summary">Libraries and their licences</string>
+</resources>

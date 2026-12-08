@@ -125,4 +125,23 @@
     <string name="suite_apps_permission_body">Nagisumi needs your permission to install suite apps. Allow installs from Nagisumi in Settings, then tap Install again.</string>
     <string name="suite_apps_permission_open">Open Settings</string>
     <string name="suite_apps_permission_cancel">Not now</string>
+    <string name="onboarding_title">Welcome</string>
+    <string name="onboarding_welcome_title">Welcome to Nagisumi</string>
+    <string name="onboarding_welcome_body">A true-black glass home screen, with optional suite apps you choose. This takes a minute, and everything can be skipped.</string>
+    <string name="onboarding_continue">Continue</string>
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_home_title">Set as home</string>
+    <string name="onboarding_home_body">Make Nagisumi your home screen so the Home button brings you here.</string>
+    <string name="onboarding_home_done_body">Nagisumi is already your home screen.</string>
+    <string name="onboarding_apps_title">Choose your apps</string>
+    <string name="onboarding_apps_body">Pick any suite apps to install now. Nothing is pre-checked, and you can add more later in Settings.</string>
+    <string name="onboarding_apps_loading">Loading the catalog</string>
+    <string name="onboarding_catalog_unavailable">Catalog unavailable</string>
+    <string name="onboarding_catalog_unavailable_body">The suite catalog could not be loaded. Check your connection and try again, or skip and add apps later in Settings.</string>
+    <string name="onboarding_selected_total">Total %1$s</string>
+    <string name="onboarding_selected_count">%1$d selected</string>
+    <string name="onboarding_install_selected">Install selected</string>
+    <string name="onboarding_done_title">All set</string>
+    <string name="onboarding_done_body">Picked apps install in the background, one at a time. You can change everything later in Settings.</string>
+    <string name="onboarding_finish">Finish</string>
 </resources>

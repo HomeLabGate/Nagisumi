@@ -16,6 +16,8 @@ data class LauncherSettings(
     val dockInitialized: Boolean = false,
     /** The user closed the "make Nagisumi your home screen" card. */
     val homePromptDismissed: Boolean = false,
+    /** First-run onboarding finished (or was skipped); it is shown only once. */
+    val onboardingDone: Boolean = false,
     /** AppWidgetHost ids shown on the widgets page, top to bottom. */
     val widgets: List<Int> = emptyList(),
     /** The user's own pick per role; roles absent here resolve automatically. */
@@ -55,6 +57,9 @@ data class LauncherSettings(
         val slots = List(dock.size) { defaults.distinct().getOrNull(it) }
         return copy(dock = slots, dockInitialized = true)
     }
+
+    fun withOnboardingDone(): LauncherSettings =
+        if (onboardingDone) this else copy(onboardingDone = true)
 
     fun withWidgetAdded(id: Int): LauncherSettings =
         if (id in widgets) this else copy(widgets = widgets + id)

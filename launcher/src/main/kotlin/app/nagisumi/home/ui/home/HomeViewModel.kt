@@ -43,6 +43,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     val iconLoader = container.iconLoader
     val settings: StateFlow<LauncherSettings> = container.settingsRepository.settings
 
+    /** False until stored settings load; gates the once-only onboarding. */
+    val settingsLoaded: StateFlow<Boolean> = container.settingsRepository.loaded
+
     /** Drawer apps: hidden ones removed and user renames applied, so search sees them too. */
     val visibleApps: StateFlow<List<AppEntry>> = combine(
         container.appRepository.apps,
@@ -117,7 +120,11 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             is Outcome.Failure -> parsed
             is Outcome.Success -> {
                 container.settingsRepository.update { current ->
-                    parsed.value.copy(widgets = current.widgets)
+                    // Onboarding state is this device's, like widget ids.
+                    parsed.value.copy(
+                        widgets = current.widgets,
+                        onboardingDone = current.onboardingDone,
+                    )
                 }
                 Outcome.Success(Unit)
             }

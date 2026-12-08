@@ -128,6 +128,7 @@ fun ServersScreen(
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
     val title = stringResource(R.string.servers_title)
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val sharedAvailable by produceState(false, onImportShared) {
         value = onImportShared != null && withContext(Dispatchers.IO) {
@@ -181,9 +182,9 @@ fun ServersScreen(
                                 scope.launch {
                                     val count = onImportShared()
                                     val message = if (count == null || count == 0) {
-                                        context.getString(R.string.shared_servers_none)
+                                        resources.getString(R.string.shared_servers_none)
                                     } else {
-                                        context.getString(
+                                        resources.getString(
                                             R.string.shared_servers_imported,
                                             count,
                                         )

@@ -25,6 +25,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nagisumi.core.design.components.FloatingNavReserve
@@ -54,6 +55,7 @@ internal fun FeedSettingsScreen(
     var verifying by remember { mutableStateOf<PinAction?>(null) }
     var settingPin by remember { mutableStateOf(false) }
     val context = LocalContext.current
+    val resources = LocalResources.current
     val sharedAvailable by produceState(false) {
         value = withContext(Dispatchers.IO) { SharedAccountsClient.isAvailable(context) }
     }
@@ -112,9 +114,9 @@ internal fun FeedSettingsScreen(
                             onClick = {
                                 model.importSharedAccounts(context) { count ->
                                     val message = if (count == null || count == 0) {
-                                        context.getString(R.string.feed_shared_servers_none)
+                                        resources.getString(R.string.feed_shared_servers_none)
                                     } else {
-                                        context.getString(
+                                        resources.getString(
                                             R.string.feed_shared_servers_imported,
                                             count,
                                         )

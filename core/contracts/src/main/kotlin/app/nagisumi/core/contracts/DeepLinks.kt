@@ -67,3 +67,35 @@ object DeepLinks {
 
     private fun decode(value: String): String = URLDecoder.decode(value, StandardCharsets.UTF_8)
 }
+
+/**
+ * Routes each suite app answers on `nagisumi://<app>/<route>` (task 060).
+ * `home` opens the app; `open` takes a `uri` query parameter naming the
+ * document to open; Music also answers `now-playing`. Icons and Wallpapers
+ * are listed ahead of their apps so the contract stays complete.
+ */
+object SuiteRoutes {
+    const val HOME = "home"
+    const val OPEN = "open"
+    const val NOW_PLAYING = "now-playing"
+
+    /** Intent extra carrying the matched route into the app's MainActivity. */
+    const val EXTRA_ROUTE = "app.nagisumi.extra.ROUTE"
+
+    val routes: Map<SuiteApp, List<String>> = mapOf(
+        SuiteApp.FEED to listOf(HOME),
+        SuiteApp.GALLERY to listOf(HOME, OPEN),
+        SuiteApp.MUSIC to listOf(HOME, NOW_PLAYING),
+        SuiteApp.PLAYER to listOf(HOME, OPEN),
+        SuiteApp.FILES to listOf(HOME),
+        SuiteApp.NOTES to listOf(HOME, OPEN),
+        SuiteApp.OFFICE to listOf(HOME, OPEN),
+        SuiteApp.NEARBY to listOf(HOME),
+        SuiteApp.ICONS to listOf(HOME),
+        SuiteApp.WALLPAPERS to listOf(HOME),
+    )
+
+    fun routesFor(app: SuiteApp): List<String> = routes[app].orEmpty()
+
+    fun isRoute(app: SuiteApp, route: String): Boolean = route in routesFor(app)
+}

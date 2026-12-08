@@ -1,6 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Suite-internal deep links (task 060): only apps signed with the
+         suite key may call each other's DeepLinkActivity. -->
+    <permission
+        android:name="app.nagisumi.permission.SUITE"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="app.nagisumi.permission.SUITE" />
+
     <application
         android:name=".NotesApp"
         android:icon="@mipmap/ic_launcher"
@@ -27,6 +34,22 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/markdown" />
                 <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".DeepLinkActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:permission="app.nagisumi.permission.SUITE"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="nagisumi" android:host="notes" android:path="/home" />
+                <data android:scheme="nagisumi" android:host="notes" android:path="/open" />
             </intent-filter>
         </activity>
     </application>

@@ -86,7 +86,7 @@ Phase 1 fixes first (found by the owner's A54 phone checks; tasks 031a-031e, not
 - [x] 057 [Files app: scaffold and file manager](057-app-files.md) — 2026-12-08 — unit tests
 - [x] 058 [Files app: archives, network storage, Convert](058-app-files-tools.md) — 2026-12-08 — unit tests
 - [x] 059 [Nearby app: LocalSend-compatible sharing](059-app-nearby.md) — 2026-12-08 — unit tests
-- [ ] 060 [Deep links and intent audit for all apps](060-suite-deeplinks-audit.md)
+- [x] 060 [Deep links and intent audit for all apps](060-suite-deeplinks-audit.md) — 2026-12-08 — unit tests
 - [ ] 061 [Suite apps device checklist](061-suite-device-checklist.md)
 
 ## Phase 4: Launcher integration and optional packages

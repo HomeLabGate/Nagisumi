@@ -1,6 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Suite-internal deep links (task 060): only apps signed with the
+         suite key may call each other's DeepLinkActivity. -->
+    <permission
+        android:name="app.nagisumi.permission.SUITE"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="app.nagisumi.permission.SUITE" />
+
     <!-- Nearby sharing (LocalSend): multicast discovery + transfers in a dataSync service. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -40,6 +47,21 @@
             android:name=".NearbyService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+
+        <activity
+            android:name=".DeepLinkActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:permission="app.nagisumi.permission.SUITE"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="nagisumi" android:host="nearby" android:path="/home" />
+            </intent-filter>
+        </activity>
     </application>
 
 </manifest>

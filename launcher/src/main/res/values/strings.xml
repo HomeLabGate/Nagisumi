@@ -38,6 +38,8 @@
     <string name="settings_dock_size">Dock size</string>
     <string name="settings_section_apps">Apps</string>
     <string name="settings_hidden_count">%1$d hidden</string>
+    <string name="settings_servers">Servers</string>
+    <string name="settings_servers_summary">Server accounts shared with Nagisumi apps</string>
     <string name="settings_section_about">About</string>
     <string name="settings_version">Version</string>
     <string name="settings_crash_log">Crash log</string>

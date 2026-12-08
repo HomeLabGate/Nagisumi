@@ -32,6 +32,7 @@ fun SettingsScreen(
     onOpenHiddenApps: () -> Unit,
     onOpenDefaultApps: () -> Unit,
     onOpenSuiteApps: () -> Unit,
+    onOpenServers: () -> Unit,
     onExport: () -> Unit,
     onRestore: () -> Unit,
     onOpenSource: () -> Unit,
@@ -158,6 +159,12 @@ fun SettingsScreen(
                         title = stringResource(R.string.default_apps_title),
                         subtitle = stringResource(R.string.default_apps_summary),
                         onClick = onOpenDefaultApps,
+                    )
+                    RowDivider()
+                    SettingsRow(
+                        title = stringResource(R.string.settings_servers),
+                        subtitle = stringResource(R.string.settings_servers_summary),
+                        onClick = onOpenServers,
                     )
                 }
             }

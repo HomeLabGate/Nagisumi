@@ -9,6 +9,7 @@ import android.content.Intent
 import app.nagisumi.core.playback.player.AudioArt
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
+import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import app.nagisumi.core.crash.CrashReporter
 import app.nagisumi.core.playback.player.MusicServiceHost
 
@@ -28,7 +29,11 @@ class MusicApp : Application(), MusicServiceHost, SingletonImageLoader.Factory {
         )
 
     override fun newImageLoader(context: Context): ImageLoader = ImageLoader.Builder(context)
-        .components { add(AudioArt.Factory()) }
+        .components {
+            add(AudioArt.Factory())
+            // Remote covers use the same authenticated client and stable-URI cache keys as playback.
+            add(OkHttpNetworkFetcherFactory(callFactory = { container.http }))
+        }
         .build()
 
     override fun onCreate() {

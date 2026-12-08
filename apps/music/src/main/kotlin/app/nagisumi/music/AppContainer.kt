@@ -12,6 +12,9 @@ import app.nagisumi.core.playback.player.MusicPlayer
 import app.nagisumi.core.playback.player.Playback
 import app.nagisumi.core.servers.accounts.AccountStore
 import app.nagisumi.core.servers.accounts.CredentialStore
+import app.nagisumi.core.servers.accounts.MusicServers
+import app.nagisumi.core.servers.accounts.ServerManager
+import app.nagisumi.core.servers.remote.LocalNetworkAccess
 import app.nagisumi.core.servers.remote.RemoteAuth
 import app.nagisumi.core.servers.remote.fs.RemoteStorage
 import app.nagisumi.core.servers.remote.webdav.WebDavClient
@@ -24,13 +27,23 @@ import okhttp3.OkHttpClient
 class AppContainer(context: Context) {
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     val crashLog = CrashLogStore(File(context.filesDir, "crash-logs"))
-    private val accounts = AccountStore(context, CredentialStore(context))
+    val accounts = AccountStore(context, CredentialStore(context))
     val auth = RemoteAuth()
-    private val http = OkHttpClient.Builder().addInterceptor(auth.interceptor).build()
+    val http = OkHttpClient.Builder().addInterceptor(auth.interceptor).build()
+    val servers = ServerManager(accounts, auth, http, appScope)
     private val sources = MediaSourceRegistry(context, accounts, WebDavClient(http))
-    private val settings = SettingsStore(context)
+    val settings = SettingsStore(context)
     private val database = MediaDatabase.build(context)
     val library = LibraryRepository(context, database, sources, appScope, settings)
+    val localNetwork = LocalNetworkAccess(context)
+    val musicServers = MusicServers(
+        accounts,
+        servers,
+        auth,
+        http,
+        BuildConfig.VERSION_NAME,
+        library::addMusicServerSource,
+    )
     val music = MusicPlayer(context, appScope, library)
     val playback = Playback(context, http, auth, RemoteStorage(accounts))
 }

@@ -55,6 +55,7 @@ import app.nagisumi.core.design.components.OpenSourceLicensesScreen
 import app.nagisumi.core.design.components.collapsedState
 import app.nagisumi.core.design.theme.NgSpace
 import app.nagisumi.core.media.data.db.MediaKind
+import app.nagisumi.core.servers.ui.LocalNetworkPrompt
 import app.nagisumi.music.AppContainer
 import app.nagisumi.music.LocalContainer
 import app.nagisumi.music.R
@@ -93,6 +94,8 @@ internal fun MusicRoot(
     }
     val player = { nav.navigate("player") { launchSingleTop = true } }
     val about = { nav.navigate("about") { launchSingleTop = true } }
+    val servers = { nav.navigate("servers") { launchSingleTop = true } }
+    val accounts by container.accounts.accounts.collectAsStateWithLifecycle()
     val back: () -> Unit = { nav.popBackStack() }
     val title = stringResource(R.string.music_music)
     val aboutTitle = stringResource(R.string.music_about)
@@ -105,7 +108,7 @@ internal fun MusicRoot(
                         onOpenList = { nav.navigate(it.route()) },
                         onOpenPlaylist = { nav.navigate("playlist/$it") },
                         onAddFolder = { picker.launch(null) },
-                        onOpenAbout = about,
+                        onOpenAbout = servers,
                     )
                     Column(Modifier.align(Alignment.BottomCenter).padding(bottom = bottom)) {
                         MiniPlayer(onOpen = player)
@@ -136,8 +139,13 @@ internal fun MusicRoot(
                 PlaylistSongsScreen(id, back, player)
             }
             composable("player") { PlayerScreen(back) }
+            composable("servers") { MusicServersScreen(container, back) }
             composable("about") { MusicAbout(context, back) }
         }
+        LocalNetworkPrompt(
+            container.localNetwork,
+            accounts.flatMap { listOfNotNull(it.baseUrl, it.altUrl) },
+        )
         if (folderError) {
             AlertDialog(
                 onDismissRequest = { folderError = false },

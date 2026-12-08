@@ -2,6 +2,9 @@
 // Copyright (C) 2026 Pourya FA
 package app.nagisumi.home.ui.apps
 
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import android.text.format.Formatter
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,12 +15,15 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -40,7 +46,8 @@ import app.nagisumi.home.R
 
 /**
  * Settings → Apps: available suite apps with install state, version and
- * size for this device's ABI. Installing arrives in the next task.
+ * size for this device's ABI. Install downloads, verifies and hands the
+ * APK to PackageInstaller, one app at a time.
  */
 @Composable
 fun SuiteAppsScreen(viewModel: SuiteAppsViewModel, onBack: () -> Unit) {
@@ -48,6 +55,18 @@ fun SuiteAppsScreen(viewModel: SuiteAppsViewModel, onBack: () -> Unit) {
     val listState = rememberLazyListState()
     val collapsed by listState.collapsedState()
     val title = stringResource(R.string.suite_apps_title)
+    val context = LocalContext.current
+    var permissionRow by remember {
+        mutableStateOf<SuiteAppRow?>(null)
+    }
+
+    fun requestInstall(row: SuiteAppRow) {
+        if (context.packageManager.canRequestPackageInstalls()) {
+            viewModel.install(row)
+        } else {
+            permissionRow = row
+        }
+    }
 
     GlassScreen(title = title, collapsed = collapsed, onBack = onBack) { contentModifier ->
         LazyColumn(
@@ -102,7 +121,11 @@ fun SuiteAppsScreen(viewModel: SuiteAppsViewModel, onBack: () -> Unit) {
                     SectionCard(title = stringResource(R.string.suite_apps_section)) {
                         state.rows.forEachIndexed { index, row ->
                             if (index > 0) RowDivider()
-                            SuiteAppRowContent(row)
+                            SuiteAppRowContent(
+                                row = row,
+                                progress = state.installs[row.app.id],
+                                onInstall = { requestInstall(row) },
+                            )
                         }
                     }
                 }
@@ -110,16 +133,50 @@ fun SuiteAppsScreen(viewModel: SuiteAppsViewModel, onBack: () -> Unit) {
             item { AdvancedTokenSection(state.hasToken, viewModel::saveToken) }
         }
     }
+
+    if (permissionRow != null) {
+        AlertDialog(
+            onDismissRequest = { permissionRow = null },
+            title = { Text(stringResource(R.string.suite_apps_permission_title)) },
+            text = { Text(stringResource(R.string.suite_apps_permission_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        permissionRow = null
+                        context.startActivity(
+                            Intent(
+                                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                Uri.parse("package:${context.packageName}"),
+                            ),
+                        )
+                    },
+                ) {
+                    Text(stringResource(R.string.suite_apps_permission_open))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { permissionRow = null }) {
+                    Text(stringResource(R.string.suite_apps_permission_cancel))
+                }
+            },
+        )
+    }
 }
 
 @Composable
-private fun SuiteAppRowContent(row: SuiteAppRow) {
+private fun SuiteAppRowContent(
+    row: SuiteAppRow,
+    progress: SuiteInstallProgress?,
+    onInstall: () -> Unit,
+) {
     val context = LocalContext.current
     val size = row.asset?.let { Formatter.formatShortFileSize(context, it.sizeBytes) }
+    val failure = (progress as? SuiteInstallProgress.Failed)?.reason
     val details = listOfNotNull(
         row.app.summary.ifBlank { null },
         stringResource(R.string.suite_apps_version, row.app.versionName),
         size,
+        failure,
     ).joinToString(" · ")
     SettingsRow(
         title = row.app.name,
@@ -127,18 +184,36 @@ private fun SuiteAppRowContent(row: SuiteAppRow) {
         icon = Icons.Outlined.Apps,
         trailing = {
             GlassPill(
-                text = when (row.state) {
-                    SuiteInstallState.NOT_INSTALLED ->
-                        stringResource(R.string.suite_apps_not_installed)
-                    SuiteInstallState.INSTALLED -> stringResource(
-                        R.string.suite_apps_installed,
-                        row.installed?.versionName ?: row.app.versionName,
-                    )
-                    SuiteInstallState.UPDATE_AVAILABLE ->
-                        stringResource(R.string.suite_apps_update_available)
+                text = when (progress) {
+                    SuiteInstallProgress.Queued ->
+                        stringResource(R.string.suite_apps_queued)
+                    is SuiteInstallProgress.Downloading -> progress.percent?.let {
+                        stringResource(R.string.suite_apps_downloading, it)
+                    } ?: stringResource(R.string.suite_apps_downloading_unknown)
+                    SuiteInstallProgress.Verifying ->
+                        stringResource(R.string.suite_apps_verifying)
+                    SuiteInstallProgress.WaitingForUser ->
+                        stringResource(R.string.suite_apps_waiting)
+                    SuiteInstallProgress.Installed ->
+                        stringResource(
+                            R.string.suite_apps_installed,
+                            row.app.versionName,
+                        )
+                    is SuiteInstallProgress.Failed ->
+                        stringResource(R.string.suite_apps_retry)
+                    null -> when (row.state) {
+                        SuiteInstallState.NOT_INSTALLED ->
+                            stringResource(R.string.suite_apps_install)
+                        SuiteInstallState.INSTALLED -> stringResource(
+                            R.string.suite_apps_installed,
+                            row.installed?.versionName ?: row.app.versionName,
+                        )
+                        SuiteInstallState.UPDATE_AVAILABLE ->
+                            stringResource(R.string.suite_apps_update)
+                    }
                 },
-                selected = row.state == SuiteInstallState.UPDATE_AVAILABLE,
-                onClick = {},
+                selected = canStartInstall(row, progress),
+                onClick = onInstall,
             )
         },
     )

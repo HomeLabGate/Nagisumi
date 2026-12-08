@@ -95,7 +95,7 @@ Phase 1 fixes first (found by the owner's A54 phone checks; tasks 031a-031e, not
 - [x] 063 [Suite apps in dock defaults and drawer](063-drawer-suite-section.md) — 2026-12-09 — unit tests
 - [x] 064 [Suite build and catalog generation](064-suite-release-script.md) — 2026-12-09 — unit tests
 - [x] 065 [Settings → Apps: suite catalog screen](065-installer-ui.md) — 2026-12-09 — unit tests
-- [ ] 066 [Download, verify and install suite apps](066-installer-flow.md)
+- [x] 066 [Download, verify and install suite apps](066-installer-flow.md) — 2026-12-09 — unit tests
 - [ ] 067 [First-run onboarding: choose your apps](067-onboarding-choose-apps.md)
 - [ ] 068 [Update check for installed suite apps](068-suite-updates.md)
 - [ ] 069 [Shared accounts provider (launcher side)](069-shared-accounts-provider.md)

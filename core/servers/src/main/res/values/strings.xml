@@ -5,6 +5,10 @@
     <string name="servers_empty_title">No servers</string>
     <string name="servers_empty_body">Add a Nextcloud to stream videos and pictures and sync likes and playlists, or a music server for the music player.</string>
     <string name="add_server">Add server</string>
+    <string name="use_shared_servers">Use servers from Nagisumi</string>
+    <string name="use_shared_servers_subtitle">Import the servers added in the Nagisumi launcher, credentials included</string>
+    <string name="shared_servers_imported">Imported %1$d server(s) from Nagisumi</string>
+    <string name="shared_servers_none">No servers found in Nagisumi</string>
     <string name="nextcloud_description">Videos, pictures and music over WebDAV + library sync</string>
     <string name="subsonic_description">Navidrome, Nextcloud Music, Airsonic, Gonic…</string>
     <string name="jellyfin_description">Music, plus movies and shows in Library → Watch</string>

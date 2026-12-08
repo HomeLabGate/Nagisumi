@@ -15,6 +15,12 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
+    <!-- Shared accounts (task 070): see the launcher's accounts provider. -->
+    <queries>
+        <provider android:authorities="app.nagisumi.home.accounts" />
+        <provider android:authorities="app.nagisumi.home.debug.accounts" />
+    </queries>
+
     <application
         android:name=".PlayerApp"
         android:icon="@mipmap/ic_launcher"

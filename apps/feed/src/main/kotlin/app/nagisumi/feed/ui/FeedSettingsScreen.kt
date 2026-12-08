@@ -17,11 +17,15 @@ import androidx.compose.material.icons.outlined.Password
 import androidx.compose.material.icons.outlined.Screenshot
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.Info
+import android.widget.Toast
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nagisumi.core.design.components.FloatingNavReserve
@@ -32,7 +36,10 @@ import app.nagisumi.core.design.components.SectionCard
 import app.nagisumi.core.design.components.SettingsRow
 import app.nagisumi.core.design.components.collapsedState
 import app.nagisumi.core.design.theme.NgSpace
+import app.nagisumi.core.servers.accounts.SharedAccountsClient
 import app.nagisumi.feed.R
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable
 internal fun FeedSettingsScreen(
@@ -47,6 +54,11 @@ internal fun FeedSettingsScreen(
     val session by model.session.collectAsStateWithLifecycle()
     var verifying by remember { mutableStateOf<PinAction?>(null) }
     var settingPin by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    val sharedAvailable by produceState(false) {
+        value = withContext(Dispatchers.IO) { SharedAccountsClient.isAvailable(context) }
+    }
     val list = rememberLazyListState()
     val collapsed by list.collapsedState()
     val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() +
@@ -88,6 +100,32 @@ internal fun FeedSettingsScreen(
                         icon = Icons.Outlined.ContentCopy,
                         onClick = onDuplicates,
                     )
+                }
+            }
+            if (sharedAvailable) {
+                item {
+                    SectionCard {
+                        SettingsRow(
+                            stringResource(R.string.feed_use_shared_servers),
+                            subtitle = stringResource(
+                                R.string.feed_use_shared_servers_subtitle,
+                            ),
+                            icon = Icons.Outlined.FolderOpen,
+                            onClick = {
+                                model.importSharedAccounts(context) { count ->
+                                    val message = if (count == null || count == 0) {
+                                        resources.getString(R.string.feed_shared_servers_none)
+                                    } else {
+                                        resources.getString(
+                                            R.string.feed_shared_servers_imported,
+                                            count,
+                                        )
+                                    }
+                                    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                                }
+                            },
+                        )
+                    }
                 }
             }
             item {

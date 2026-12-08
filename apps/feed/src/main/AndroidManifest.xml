@@ -8,6 +8,12 @@
         android:protectionLevel="signature" />
     <uses-permission android:name="app.nagisumi.permission.SUITE" />
 
+    <!-- Shared accounts (task 070): see the launcher's accounts provider. -->
+    <queries>
+        <provider android:authorities="app.nagisumi.home.accounts" />
+        <provider android:authorities="app.nagisumi.home.debug.accounts" />
+    </queries>
+
     <application
         android:name=".FeedApp"
         android:icon="@mipmap/ic_launcher"

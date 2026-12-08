@@ -106,7 +106,7 @@ Phase 1 fixes first (found by the owner's A54 phone checks; tasks 031a-031e, not
 Built on Dewtype's tinyasr engine (see `docs/VOICE.md`); Dewtype is GPL-3.0-or-later since 2026-12-05.
 
 - [x] 071 [`:voice:core` text pipeline from Dewtype](071-voice-core.md) — 2026-12-09 — unit tests
-- [ ] 072 [`:voice:audio` recorder, VAD and PCM helpers from Dewtype](072-voice-audio.md)
+- [x] 072 [`:voice:audio` recorder, VAD and PCM helpers from Dewtype](072-voice-audio.md) — 2026-12-09 — unit tests
 - [ ] 073 [`:voice:asr` engine interface and server engine](073-voice-asr-api.md)
 - [ ] 074 [`:voice:models` tinyasr pack store and verified downloader](074-voice-models.md)
 - [ ] 075 [Vendor tinyasr and build the native library](075-voice-native-build.md)

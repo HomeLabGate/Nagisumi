@@ -92,7 +92,7 @@ Phase 1 fixes first (found by the owner's A54 phone checks; tasks 031a-031e, not
 ## Phase 4: Launcher integration and optional packages
 
 - [x] 062 [Default app resolver prefers suite apps](062-default-app-resolver.md) — 2026-12-08 — unit tests
-- [ ] 063 [Suite apps in dock defaults and drawer](063-drawer-suite-section.md)
+- [x] 063 [Suite apps in dock defaults and drawer](063-drawer-suite-section.md) — 2026-12-09 — unit tests
 - [ ] 064 [Suite build and catalog generation](064-suite-release-script.md)
 - [ ] 065 [Settings → Apps: suite catalog screen](065-installer-ui.md)
 - [ ] 066 [Download, verify and install suite apps](066-installer-flow.md)

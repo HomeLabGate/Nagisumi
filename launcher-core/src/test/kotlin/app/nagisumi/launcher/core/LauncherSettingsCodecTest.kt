@@ -3,6 +3,7 @@
 package app.nagisumi.launcher.core
 
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.Assert.assertEquals
 
@@ -18,12 +19,20 @@ class LauncherSettingsCodecTest {
             renamed = mapOf(a to "Alpha"),
             drawerColumns = 5,
             openKeyboardOnDrawer = true,
+            showSuiteAppsInDrawer = false,
             dockSize = 5,
             dockInitialized = true,
             homePromptDismissed = true,
             widgets = listOf(7, 9),
         )
         assertEquals(settings, LauncherSettingsCodec.decode(LauncherSettingsCodec.encode(settings)))
+    }
+
+    @Test
+    fun suiteRowIsOnByDefaultAndWhenKeyMissing() {
+        assertTrue(LauncherSettings().showSuiteAppsInDrawer)
+        val restored = LauncherSettingsCodec.decode("{\"drawerColumns\":5}")
+        assertTrue(restored.showSuiteAppsInDrawer)
     }
 
     @Test

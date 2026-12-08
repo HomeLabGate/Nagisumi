@@ -10,13 +10,29 @@ object SearchRanker {
     private val diacritics = Regex("\\p{M}+")
     private val wordSeparator = Regex("[^\\p{L}\\p{N}]+")
 
-    fun rank(query: String, apps: List<AppEntry>): List<AppEntry> {
+    /**
+     * [roleDefaults] maps each role to its resolved package. An exact role
+     * keyword query ("files", "music", ...) ranks that role's default app
+     * first, even when its label does not contain the keyword.
+     */
+    fun rank(
+        query: String,
+        apps: List<AppEntry>,
+        roleDefaults: Map<AppRole, String> = emptyMap(),
+    ): List<AppEntry> {
         val normalizedQuery = normalize(query)
         if (normalizedQuery.isEmpty()) return emptyList()
+        val roleDefault = AppRole.entries
+            .firstOrNull { it.key == normalizedQuery }
+            ?.let { roleDefaults[it] }
 
         val tieOrdering = AppOrdering.comparator(Locale.getDefault())
         return apps.mapNotNull { app ->
-            val score = score(normalizedQuery, normalize(app.label))
+            val score = if (!app.isWorkProfile && app.packageName == roleDefault) {
+                ROLE_DEFAULT
+            } else {
+                score(normalizedQuery, normalize(app.label))
+            }
             if (score == NO_MATCH) null else RankedApp(app, score)
         }.sortedWith(
             compareByDescending<RankedApp> { it.score }
@@ -61,4 +77,5 @@ object SearchRanker {
     private const val WORD_START = 3
     private const val PREFIX = 4
     private const val EXACT = 5
+    private const val ROLE_DEFAULT = 6
 }

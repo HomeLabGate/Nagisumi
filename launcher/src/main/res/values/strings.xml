@@ -29,6 +29,9 @@
     <string name="settings_default_home_no">Another launcher is your home screen</string>
     <string name="settings_section_drawer">Drawer</string>
     <string name="settings_columns">Columns</string>
+    <string name="settings_show_suite_apps">Show Nagisumi apps in drawer</string>
+    <string name="settings_show_suite_apps_summary">Installed suite apps at the top of the drawer</string>
+    <string name="drawer_suite_apps">Nagisumi apps</string>
     <string name="settings_open_keyboard">Open keyboard when the drawer opens</string>
     <string name="settings_open_keyboard_summary">Off by default. Tap the search box to type.</string>
     <string name="settings_section_dock">Dock</string>

@@ -32,11 +32,37 @@ data class RoleChoice(
 class DefaultAppResolver(context: Context) {
     private val packageManager = context.applicationContext.packageManager
 
-    fun resolve(apps: List<AppEntry>): List<AppKey> = INTENTS
-        .mapNotNull { intent -> handlerPackage(intent) }
-        .mapNotNull { pkg -> apps.firstOrNull { it.packageName == pkg && !it.isWorkProfile } }
-        .map { it.key }
-        .distinct()
+    /**
+     * First-run dock: Phone, Messages, then Nagisumi Files and Music when
+     * installed, falling back to the browser and camera in their slots.
+     */
+    fun resolve(
+        apps: List<AppEntry>,
+        userChoices: Map<AppRole, String> = emptyMap(),
+    ): List<AppKey> = listOfNotNull(
+        handlerEntry(Intent(Intent.ACTION_DIAL), apps),
+        handlerEntry(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:")), apps),
+        suiteEntry(AppRole.FILES, userChoices, apps)
+            ?: handlerEntry(Intent(Intent.ACTION_VIEW, Uri.parse("https://")), apps),
+        suiteEntry(AppRole.MUSIC, userChoices, apps)
+            ?: handlerEntry(Intent(MediaStore.ACTION_IMAGE_CAPTURE), apps),
+    ).map { it.key }.distinct()
+
+    private fun handlerEntry(intent: Intent, apps: List<AppEntry>): AppEntry? =
+        handlerPackage(intent)?.let { pkg ->
+            apps.firstOrNull { it.packageName == pkg && !it.isWorkProfile }
+        }
+
+    /** The suite app serving [role], or null when only a system app serves it. */
+    private fun suiteEntry(
+        role: AppRole,
+        userChoices: Map<AppRole, String>,
+        apps: List<AppEntry>,
+    ): AppEntry? {
+        val chosen = forRole(role, userChoices[role]) ?: return null
+        if (chosen != role.suiteId && chosen != role.suiteDebugId) return null
+        return apps.firstOrNull { it.packageName == chosen && !it.isWorkProfile }
+    }
 
     /** The personal-profile launchable activity from the package that handles alarms. */
     fun clock(apps: List<AppEntry>): AppKey? {
@@ -154,11 +180,5 @@ class DefaultAppResolver(context: Context) {
             "com.sec.android.app.myfiles",
         )
 
-        val INTENTS = listOf(
-            Intent(Intent.ACTION_DIAL),
-            Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:")),
-            Intent(Intent.ACTION_VIEW, Uri.parse("https://")),
-            Intent(MediaStore.ACTION_IMAGE_CAPTURE),
-        )
     }
 }

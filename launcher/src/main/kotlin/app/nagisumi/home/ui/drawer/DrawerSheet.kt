@@ -28,16 +28,20 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.saveable.rememberSaveable
 import app.nagisumi.home.R
 import app.nagisumi.launcher.core.LetterIndex
+import app.nagisumi.launcher.core.AppRole
 import app.nagisumi.launcher.core.SearchRanker
+import app.nagisumi.launcher.core.SuiteApps
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -183,6 +187,8 @@ fun DrawerSheet(
     columns: Int,
     iconLoader: IconLoader,
     openKeyboardOnDrawer: Boolean,
+    showSuiteApps: Boolean,
+    roleDefaults: Map<AppRole, String>,
     onLaunch: (AppKey, Rect?) -> Boolean,
     onLongPress: (AppEntry, Rect) -> Unit,
     onOpenSettings: () -> Unit,
@@ -191,7 +197,10 @@ fun DrawerSheet(
     modifier: Modifier = Modifier,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
-    val results = remember(query, apps) { SearchRanker.rank(query, apps) }
+    val results = remember(query, apps, roleDefaults) {
+        SearchRanker.rank(query, apps, roleDefaults)
+    }
+    val suiteApps = remember(apps) { SuiteApps.installed(apps) }
     val haptics = rememberHaptics()
     val scope = rememberCoroutineScope()
     val gridState = rememberLazyGridState()
@@ -262,6 +271,14 @@ fun DrawerSheet(
         }
         if (query.isBlank()) {
             val letters = remember(apps) { LetterIndex.build(apps) }
+            if (showSuiteApps && suiteApps.isNotEmpty()) {
+                SuiteRow(
+                    apps = suiteApps,
+                    iconLoader = iconLoader,
+                    onLaunch = launch,
+                    onLongPress = onLongPress,
+                )
+            }
             Row(Modifier.fillMaxWidth().weight(1f)) {
                 AppGrid(
                     apps = apps,
@@ -288,6 +305,31 @@ fun DrawerSheet(
                 onWebSearch = { onWebSearch(query.trim()) },
                 modifier = Modifier.fillMaxWidth().weight(1f),
             )
+        }
+    }
+}
+
+/** Installed Nagisumi suite apps, pinned above the A-Z grid. */
+@Composable
+private fun SuiteRow(
+    apps: List<AppEntry>,
+    iconLoader: IconLoader,
+    onLaunch: (AppKey, Rect?) -> Unit,
+    onLongPress: (AppEntry, Rect) -> Unit,
+) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = NgSpace.screenH)) {
+        BasicText(
+            text = stringResource(R.string.drawer_suite_apps),
+            style = NgType.label.copy(color = NgColors.TextSecondary),
+            modifier = Modifier.padding(vertical = NgSpace.xs),
+        )
+        Row(
+            Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(NgSpace.l),
+        ) {
+            apps.forEach { app ->
+                AppCell(app, iconLoader, onLaunch, onLongPress)
+            }
         }
     }
 }

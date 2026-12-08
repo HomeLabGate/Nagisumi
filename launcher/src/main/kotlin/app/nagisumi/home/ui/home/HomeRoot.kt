@@ -66,6 +66,7 @@ fun HomeRoot(
     val apps by viewModel.visibleApps.collectAsStateWithLifecycle()
     val glance by viewModel.glance.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val roleDefaults by viewModel.roleDefaults.collectAsStateWithLifecycle()
     var openSaved by rememberSaveable { mutableStateOf(false) }
     val drawer = rememberDrawerState(initiallyOpen = openSaved)
     val scope = rememberCoroutineScope()
@@ -192,6 +193,8 @@ fun HomeRoot(
             columns = settings.drawerColumns,
             iconLoader = viewModel.iconLoader,
             openKeyboardOnDrawer = settings.openKeyboardOnDrawer,
+            showSuiteApps = settings.showSuiteAppsInDrawer,
+            roleDefaults = roleDefaults,
             translucent = blurEnabled,
             onLaunch = { key, bounds ->
                 val slot = pickSlot

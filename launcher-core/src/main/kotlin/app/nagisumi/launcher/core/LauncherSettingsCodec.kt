@@ -19,6 +19,7 @@ object LauncherSettingsCodec {
         val renamed: Map<String, String> = emptyMap(),
         val drawerColumns: Int = LauncherSettings.DEFAULT_COLUMNS,
         val openKeyboardOnDrawer: Boolean = false,
+        val showSuiteAppsInDrawer: Boolean = true,
         val dockSize: Int = LauncherSettings.DEFAULT_DOCK_SIZE,
         val dockInitialized: Boolean = false,
         val homePromptDismissed: Boolean = false,
@@ -35,6 +36,7 @@ object LauncherSettingsCodec {
             renamed = settings.renamed.mapKeys { it.key.serialize() },
             drawerColumns = settings.drawerColumns,
             openKeyboardOnDrawer = settings.openKeyboardOnDrawer,
+            showSuiteAppsInDrawer = settings.showSuiteAppsInDrawer,
             dockSize = settings.dockSize,
             dockInitialized = settings.dockInitialized,
             homePromptDismissed = settings.homePromptDismissed,
@@ -61,6 +63,7 @@ object LauncherSettingsCodec {
             drawerColumns = stored.drawerColumns.takeIf { it in LauncherSettings.COLUMN_OPTIONS }
                 ?: LauncherSettings.DEFAULT_COLUMNS,
             openKeyboardOnDrawer = stored.openKeyboardOnDrawer,
+            showSuiteAppsInDrawer = stored.showSuiteAppsInDrawer,
             dockSize = size,
             dockInitialized = stored.dockInitialized,
             homePromptDismissed = stored.homePromptDismissed,

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Office</string>
+    <string name="office_title">Office</string>
+    <string name="office_subtitle">Documents, spreadsheets and presentations</string>
+    <string name="office_empty_title">Your documents</string>
+    <string name="office_empty_body">PDF, DOCX, XLSX, PPTX and CSV files open here.</string>
+
+    <string name="about_title">About Office</string>
+    <string name="about_intro">Nagisumi Office %1$s · GPL-3.0-or-later</string>
+    <string name="licenses_gpl_title">GNU GPL v3.0 or later</string>
+    <string name="licenses_gpl_summary">Tap to read the full licence text</string>
+    <string name="licenses_third_party_title">Third-party notices</string>
+    <string name="licenses_third_party_summary">Libraries and their licences</string>
+</resources>

@@ -73,7 +73,7 @@ Phase 1 fixes first (found by the owner's A54 phone checks; tasks 031a-031e, not
 
 - [x] 045 [Notes app scaffold](045-app-notes-scaffold.md) — 2026-12-07 — build only
 - [x] 046 [Notes app: port the Markdown notes editor](046-app-notes-feature.md) — 2026-12-07 — unit tests
-- [ ] 047 [Office app: scaffold and parsers](047-app-office.md)
+- [x] 047 [Office app: scaffold and parsers](047-app-office.md) — 2026-12-08 — unit tests
 - [ ] 048 [Office app: viewer screens](048-app-office-screens.md)
 - [ ] 049 [Gallery app: scaffold and pictures grid](049-app-gallery.md)
 - [ ] 050 [Feed app: scaffold and feed](050-app-feed.md)

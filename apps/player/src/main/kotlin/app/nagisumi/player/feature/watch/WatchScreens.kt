@@ -581,9 +581,11 @@ internal fun clock(ms: Long): String {
 @Composable
 private fun Header(item: JfItem, api: JellyfinVideoApi) {
     Box(Modifier.fillMaxWidth().aspectRatio(16f / 10f).background(NgColors.Surface)) {
+        val parentBackdropId = item.parentBackdropItemId
         val backdrop = when {
             item.backdropTags.isNotEmpty() -> api.backdropUrl(item.id, item.backdropTags.first())
-            item.parentBackdropItemId != null && item.parentBackdropTags.isNotEmpty() -> api.backdropUrl(item.parentBackdropItemId, item.parentBackdropTags.first())
+            parentBackdropId != null && item.parentBackdropTags.isNotEmpty() ->
+                api.backdropUrl(parentBackdropId, item.parentBackdropTags.first())
             else -> api.wide(item)
         }
         AsyncImage(backdrop, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())

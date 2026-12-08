@@ -10,9 +10,26 @@ android {
     compileSdk {
         version = release(37) { minorApiLevel = 2 }
     }
+    ndkVersion = "27.2.12479018"
 
     defaultConfig {
         minSdk = 33
+
+        // On-device engine: tinyasr (native/tinyasr, Rust) behind a small JNI layer
+        // (src/main/cpp). minSdk 33 needs only 64-bit ABIs.
+        ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
+    }
+
+    // Builds libnagisumi_asr.so with CMake, which runs cargo for each ABI. Needs Rust
+    // and its Android targets (see README, Build). -Pnagisumi.skipNative=true builds
+    // without it; the on-device engine then reports itself unavailable.
+    if (providers.gradleProperty("nagisumi.skipNative").orNull != "true") {
+        externalNativeBuild {
+            cmake {
+                path = file("src/main/cpp/CMakeLists.txt")
+                version = "3.22.1"
+            }
+        }
     }
 
     compileOptions {

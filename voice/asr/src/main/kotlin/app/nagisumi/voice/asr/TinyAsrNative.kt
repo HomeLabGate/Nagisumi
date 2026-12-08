@@ -1,0 +1,26 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Pourya FA
+// Portions from Dewtype (GPL-3.0-or-later), see NOTICE
+package app.nagisumi.voice.asr
+
+/**
+ * JNI entry points of libnagisumi_asr.so (voice/asr/src/main/cpp/nagisumi_asr.c), a thin
+ * layer over tinyasr's C API. The library is absent in builds made with
+ * `-Pnagisumi.skipNative=true`; [isAvailable] is false then and the on-device engine
+ * reports itself unavailable.
+ */
+object TinyAsrNative {
+    /** Null when the native library loaded; otherwise why it did not. */
+    val loadError: String? by lazy {
+        try {
+            System.loadLibrary("nagisumi_asr")
+            null
+        } catch (e: Throwable) {
+            e.message ?: e.javaClass.simpleName
+        }
+    }
+
+    val isAvailable: Boolean get() = loadError == null
+
+    @JvmStatic external fun nativeVersion(): Int
+}

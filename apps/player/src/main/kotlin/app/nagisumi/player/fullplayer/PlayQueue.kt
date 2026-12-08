@@ -10,6 +10,7 @@ import app.nagisumi.core.media.data.db.isVideo
 import app.nagisumi.core.media.data.source.MediaSource
 import app.nagisumi.core.files.FileNode
 import app.nagisumi.core.files.NodeKind
+import app.nagisumi.player.AppContainer
 import java.io.File
 
 /**

@@ -112,7 +112,7 @@ Built on Dewtype's tinyasr engine (see `docs/VOICE.md`); Dewtype is GPL-3.0-or-l
 - [x] 075 [Vendor tinyasr and build the native library](075-voice-native-build.md) — 2026-12-09 — build only (native)
 - [x] 075a [tinyasr JNI bindings for whole recordings](075a-voice-native-jni.md) — 2026-12-09 — unit tests
 - [x] 076 [Live tinyasr sessions and `TinyAsrSpeechEngine`](076-voice-tinyasr-engine.md) — 2026-12-09 — unit tests
-- [ ] 077 [ASR benchmark screen (debug only)](077-voice-benchmark.md)
+- [x] 077 [ASR benchmark screen (debug only)](077-voice-benchmark.md) — 2026-12-09 — unit tests
 - [ ] 078 [Voice IME service skeleton](078-voice-ime-skeleton.md)
 - [ ] 079 [Live dictation into the text field](079-voice-ime-dictation.md)
 - [ ] 079a [Dictation polish: hold-to-talk, auto-stop, sensitive fields, feedback](079a-voice-ime-polish.md)

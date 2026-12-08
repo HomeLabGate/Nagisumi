@@ -13,6 +13,7 @@ import app.nagisumi.core.files.NodeKind
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
@@ -43,28 +44,35 @@ class OfficeIo(private val context: Context, private val files: FileRepository) 
             dir.listFiles()
                 ?.filter { System.currentTimeMillis() - it.lastModified() > CACHE_MAX_AGE_MS }
                 ?.forEach { it.delete() }
-            val safeName = node.name.replace('/', '_')
-            val out = File(dir, "${node.key.hashCode().toUInt()}-$safeName")
-            val input = files.backend(node).openInput(node)
-                ?: throw IOException("Couldn't open ${node.name}")
-            input.use { stream ->
-                out.outputStream().use { output ->
-                    val buffer = ByteArray(COPY_BUFFER_SIZE)
-                    var total = 0L
-                    while (true) {
-                        val count = stream.read(buffer)
-                        if (count < 0) break
-                        total += count
-                        if (total > maxBytes) {
-                            throw IOException(
-                                "${node.name} is larger than ${maxBytes / 1_048_576} MB",
-                            )
+            // Separate simultaneous opens so a renderer never sees another copy in progress.
+            val out = File.createTempFile("viewer-", ".document", dir)
+            var complete = false
+            try {
+                val input = files.backend(node).openInput(node)
+                    ?: throw IOException("Couldn't open ${node.name}")
+                input.use { stream ->
+                    out.outputStream().use { output ->
+                        val buffer = ByteArray(COPY_BUFFER_SIZE)
+                        var total = 0L
+                        while (true) {
+                            ensureActive()
+                            val count = stream.read(buffer)
+                            if (count < 0) break
+                            total += count
+                            if (total > maxBytes) {
+                                throw IOException(
+                                    "${node.name} is larger than ${maxBytes / 1_048_576} MB",
+                                )
+                            }
+                            output.write(buffer, 0, count)
                         }
-                        output.write(buffer, 0, count)
                     }
                 }
+                complete = true
+                out
+            } finally {
+                if (!complete) out.delete()
             }
-            out
         }
 
     suspend fun readText(node: FileNode, max: Int = MAX_TEXT_BYTES): String =
@@ -127,6 +135,7 @@ class OfficeIo(private val context: Context, private val files: FileRepository) 
         )
     }
 
+    @Synchronized
     fun remember(uri: Uri, name: String) {
         runCatching {
             context.contentResolver.takePersistableUriPermission(
@@ -146,6 +155,7 @@ class OfficeIo(private val context: Context, private val files: FileRepository) 
         saveRecent(list)
     }
 
+    @Synchronized
     fun forget(uri: String) {
         val list = _recent.value.filter { it.uri != uri }
         _recent.value = list

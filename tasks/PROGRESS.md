@@ -76,7 +76,7 @@ Phase 1 fixes first (found by the owner's A54 phone checks; tasks 031a-031e, not
 - [x] 047 [Office app: scaffold and parsers](047-app-office.md) — 2026-12-08 — unit tests
 - [x] 048 [Office app: viewer screens](048-app-office-screens.md) — 2026-12-08 — unit tests
 - [x] 049 [Gallery app: scaffold and pictures grid](049-app-gallery.md) — 2026-12-08 — build only
-- [ ] 050 [Feed app: scaffold and feed](050-app-feed.md)
+- [x] 050 [Feed app: scaffold and feed](050-app-feed.md) — 2026-12-08 — build only
 - [ ] 051 [Feed app: Library (likes, playlists, history, search)](051-app-feed-library.md)
 - [ ] 052 [Feed app: PIN lock, hidden items, duplicates](052-app-feed-privacy.md)
 - [ ] 053 [Music app: scaffold and library screens](053-app-music.md)

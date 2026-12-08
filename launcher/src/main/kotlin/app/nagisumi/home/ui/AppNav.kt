@@ -136,20 +136,20 @@ fun AppNav(
         }
         composable(Routes.LICENCES) {
             val context = LocalContext.current
-            val texts = remember {
-                listOf(
-                    LicenseText(
-                        title = context.getString(R.string.licences_gpl_title),
-                        summary = context.getString(R.string.licences_gpl_summary),
-                        text = readAsset(context, "licenses/GPL-3.0.txt"),
-                    ),
-                    LicenseText(
-                        title = context.getString(R.string.licences_third_party_title),
-                        summary = context.getString(R.string.licences_third_party_summary),
-                        text = readAsset(context, "licenses/third-party.md"),
-                    ),
-                )
-            }
+            val gplText = remember(context) { readAsset(context, "licenses/GPL-3.0.txt") }
+            val noticesText = remember(context) { readAsset(context, "licenses/third-party.md") }
+            val texts = listOf(
+                LicenseText(
+                    title = stringResource(R.string.licences_gpl_title),
+                    summary = stringResource(R.string.licences_gpl_summary),
+                    text = gplText,
+                ),
+                LicenseText(
+                    title = stringResource(R.string.licences_third_party_title),
+                    summary = stringResource(R.string.licences_third_party_summary),
+                    text = noticesText,
+                ),
+            )
             OpenSourceLicensesScreen(
                 title = stringResource(R.string.licences_title),
                 intro = stringResource(R.string.licences_intro),

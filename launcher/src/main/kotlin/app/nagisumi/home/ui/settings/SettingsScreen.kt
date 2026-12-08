@@ -93,6 +93,20 @@ fun SettingsScreen(
                         },
                     )
                     RowDivider()
+                    RowDivider()
+                    SettingsRow(
+                        title = stringResource(R.string.settings_show_suite_apps),
+                        subtitle = stringResource(R.string.settings_show_suite_apps_summary),
+                        trailing = {
+                            NgSwitch(
+                                checked = settings.showSuiteAppsInDrawer,
+                                onChange = { on ->
+                                    onEdit { it.copy(showSuiteAppsInDrawer = on) }
+                                },
+                            )
+                        },
+                    )
+                    RowDivider()
                     SettingsRow(
                         title = stringResource(R.string.settings_open_keyboard),
                         subtitle = stringResource(R.string.settings_open_keyboard_summary),

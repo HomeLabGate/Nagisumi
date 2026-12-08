@@ -9,6 +9,8 @@ data class LauncherSettings(
     val renamed: Map<AppKey, String> = emptyMap(),
     val drawerColumns: Int = DEFAULT_COLUMNS,
     val openKeyboardOnDrawer: Boolean = false,
+    /** Show installed Nagisumi suite apps as a row at the top of the drawer. */
+    val showSuiteAppsInDrawer: Boolean = true,
     val dockSize: Int = DEFAULT_DOCK_SIZE,
     /** Set once default apps were placed, so an emptied dock is not refilled on next start. */
     val dockInitialized: Boolean = false,

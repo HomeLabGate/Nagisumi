@@ -121,6 +121,48 @@ class SearchRankerTest {
         assertTrue(SearchRanker.rank("zzz", apps).isEmpty())
     }
 
+    @Test
+    fun roleKeywordRanksResolvedDefaultFirst() {
+        val apps = listOf(
+            app("Files", "com.example.files"),
+            app("Documents", "app.nagisumi.files"),
+        )
+        val ranked = SearchRanker.rank(
+            "files",
+            apps,
+            mapOf(AppRole.FILES to "app.nagisumi.files"),
+        )
+        assertEquals(
+            listOf("app.nagisumi.files", "com.example.files"),
+            ranked.map { it.packageName },
+        )
+    }
+
+    @Test
+    fun roleKeywordIncludesDefaultWhoseLabelDoesNotMatch() {
+        val apps = listOf(app("Documents", "com.example.documentsui"))
+        val ranked = SearchRanker.rank(
+            "files",
+            apps,
+            mapOf(AppRole.FILES to "com.example.documentsui"),
+        )
+        assertEquals(listOf("Documents"), labels(ranked))
+    }
+
+    @Test
+    fun nonKeywordQueryDoesNotBoostRoleDefault() {
+        val apps = listOf(
+            app("Music", "com.example.music"),
+            app("Tunes", "app.nagisumi.music"),
+        )
+        val ranked = SearchRanker.rank(
+            "mus",
+            apps,
+            mapOf(AppRole.MUSIC to "app.nagisumi.music"),
+        )
+        assertEquals(listOf("Music"), labels(ranked))
+    }
+
     private fun labels(apps: List<AppEntry>): List<String> = apps.map { it.label }
 
     private fun app(

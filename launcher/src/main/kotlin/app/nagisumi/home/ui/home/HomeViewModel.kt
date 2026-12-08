@@ -14,6 +14,7 @@ import app.nagisumi.home.NagisumiApp
 import app.nagisumi.home.system.GlanceState
 import app.nagisumi.home.system.glanceFlow
 import app.nagisumi.launcher.core.AppEntry
+import app.nagisumi.launcher.core.AppRole
 import app.nagisumi.launcher.core.AppKey
 import app.nagisumi.launcher.core.BackupError
 import app.nagisumi.launcher.core.LauncherSettings
@@ -56,10 +57,24 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         // stored flag, so the not-yet-loaded initial settings value cannot cause a refill.
         viewModelScope.launch {
             val apps = container.appRepository.apps.first { it.isNotEmpty() }
-            val defaults = container.defaultApps.resolve(apps)
+            val defaults = container.defaultApps.resolve(
+                apps,
+                settings.value.defaultApps,
+            )
             container.settingsRepository.update { it.withDefaultDock(defaults) }
         }
     }
+
+    /** Resolved package per role, so drawer search can rank defaults first. */
+    val roleDefaults: StateFlow<Map<AppRole, String>> = combine(
+        container.appRepository.apps,
+        container.settingsRepository.settings,
+    ) { _, settings ->
+        AppRole.entries.mapNotNull { role ->
+            container.defaultApps.forRole(role, settings.defaultApps[role])
+                ?.let { role to it }
+        }.toMap()
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
     /** Hidden apps, shown on the Hidden apps screen so they can be restored. */
     val hiddenApps: StateFlow<List<AppEntry>> = combine(

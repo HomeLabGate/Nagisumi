@@ -36,6 +36,7 @@ import app.nagisumi.voice.core.PipelineConfig
 import app.nagisumi.voice.models.LlmCatalog
 import app.nagisumi.voice.models.LlmStore
 import app.nagisumi.voice.models.PackStore
+import app.nagisumi.voice.rewrite.RewriteEngine
 import app.nagisumi.voice.rewrite.RewriteStyle
 import app.nagisumi.voice.rewrite.llm.LlmRewriteEngine
 import app.nagisumi.voice.rewrite.rules.RuleRewriteEngine
@@ -44,6 +45,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
@@ -132,6 +134,11 @@ class NagisumiVoiceService :
 
     // Rewrite chips (task 087): running style, one-shot undo, panel note.
     private var runningStyle by mutableStateOf<RewriteStyle?>(null)
+    // Custom styles (task 089), reloaded from DataStore per input view.
+    private val rewriteStylesStore by lazy { RewriteStylesStore(this) }
+    private var customStyles by mutableStateOf<List<CustomRewriteStyle>>(emptyList())
+    private var runningCustomStyle by mutableStateOf<CustomRewriteStyle?>(null)
+    private var chosenModelId: String? = null
     private var rewriteNote by mutableStateOf<String?>(null)
     private var undo by mutableStateOf<UndoRewrite?>(null)
     private var rewriteJob: Job? = null
@@ -197,8 +204,11 @@ class NagisumiVoiceService :
                             lastCommitted.isNotBlank() &&
                             panelAction != VoicePanelAction.SensitiveField,
                         runningStyle = runningStyle,
+                        customStyles = customStyles,
+                        runningCustomStyle = runningCustomStyle,
                         undoAvailable = undo != null,
                         onRewriteChip = ::onRewriteChip,
+                        onCustomRewriteChip = ::onCustomRewriteChip,
                         onUndoRewrite = ::onUndoRewrite,
                     )
                 }
@@ -215,6 +225,11 @@ class NagisumiVoiceService :
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
         reloadSettings()
+        // Custom styles + chosen model live in DataStore (task 089).
+        scope.launch {
+            customStyles = rewriteStylesStore.styles.first()
+            chosenModelId = rewriteStylesStore.modelId.first()
+        }
         if (SensitiveFieldPolicy.isSensitive(info)) session.cancel()
         panelAction = currentAction(info)
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_START)
@@ -334,9 +349,7 @@ class NagisumiVoiceService :
      * rules instantly; the rest need an installed LLM model.
      */
     private fun onRewriteChip(style: RewriteStyle) {
-        if (runningStyle != null) return
-        val committed = session.lastCommitted.value
-        if (committed.isBlank()) return
+        if (runningStyle != null || runningCustomStyle != null) return
         val engine = when (style) {
             RewriteStyle.FIX, RewriteStyle.LIST -> ruleEngine
             else -> llmEngineOrNull() ?: run {
@@ -344,11 +357,37 @@ class NagisumiVoiceService :
                 return
             }
         }
-        rewriteNote = null
         runningStyle = style
+        runChipRewrite(engine, style, instruction = null)
+    }
+
+    /** Custom chip (task 089): the user's instruction on the LLM engine. */
+    private fun onCustomRewriteChip(custom: CustomRewriteStyle) {
+        if (runningStyle != null || runningCustomStyle != null) return
+        val engine = llmEngineOrNull() ?: run {
+            rewriteNote = getString(R.string.voice_panel_download_rewrite_model)
+            return
+        }
+        runningCustomStyle = custom
+        runChipRewrite(engine, RewriteStyle.CUSTOM, custom.instruction)
+    }
+
+    /** Rewrites the just-dictated span in place; Undo restores it once. */
+    private fun runChipRewrite(
+        engine: RewriteEngine,
+        style: RewriteStyle,
+        instruction: String?,
+    ) {
+        val committed = session.lastCommitted.value
+        if (committed.isBlank()) {
+            runningStyle = null
+            runningCustomStyle = null
+            return
+        }
+        rewriteNote = null
         rewriteJob = scope.launch {
             val (prefix, core) = RewriteSpan.splitPrefix(committed)
-            when (val result = engine.rewrite(core, style)) {
+            when (val result = engine.rewrite(core, style, instruction)) {
                 is Outcome.Ok -> {
                     val replacement = prefix + result.value.trim()
                     if (replaceSpan(committed, replacement)) {
@@ -360,6 +399,7 @@ class NagisumiVoiceService :
                     rewriteNote = getString(R.string.voice_panel_rewrite_failed)
             }
             runningStyle = null
+            runningCustomStyle = null
             rewriteJob = null
         }
     }
@@ -396,7 +436,11 @@ class NagisumiVoiceService :
 
     private fun llmEngineOrNull(): LlmRewriteEngine? {
         val store = LlmStore.inFilesDir(filesDir)
-        val model = LlmCatalog.all.firstOrNull { store.isInstalled(it) } ?: return null
+        // The model chosen in Settings → Voice → Rewrite model wins when
+        // installed; otherwise the first installed catalog model (089).
+        val model = LlmCatalog.all.firstOrNull {
+            it.id == chosenModelId && store.isInstalled(it)
+        } ?: LlmCatalog.all.firstOrNull { store.isInstalled(it) } ?: return null
         if (llmModelId != model.id) {
             llmEngine?.close()
             llmEngine = LlmRewriteEngine(store.modelDir(model))
@@ -409,6 +453,7 @@ class NagisumiVoiceService :
         rewriteJob?.cancel()
         rewriteJob = null
         runningStyle = null
+        runningCustomStyle = null
         rewriteNote = null
         undo = null
     }

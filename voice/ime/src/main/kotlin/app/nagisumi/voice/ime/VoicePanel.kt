@@ -88,8 +88,11 @@ fun VoicePanel(
     editingSelection: Boolean = false,
     showRewriteChips: Boolean = false,
     runningStyle: RewriteStyle? = null,
+    customStyles: List<CustomRewriteStyle> = emptyList(),
+    runningCustomStyle: CustomRewriteStyle? = null,
     undoAvailable: Boolean = false,
     onRewriteChip: (RewriteStyle) -> Unit = {},
+    onCustomRewriteChip: (CustomRewriteStyle) -> Unit = {},
     onUndoRewrite: () -> Unit = {},
 ) {
     val listening = state == DictationSession.State.Listening
@@ -150,6 +153,7 @@ fun VoicePanel(
                 horizontalArrangement = Arrangement.spacedBy(NgSpace.s),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                val busy = runningStyle != null || runningCustomStyle != null
                 for (style in REWRITE_CHIPS) {
                     if (style == runningStyle) {
                         CircularProgressIndicator(
@@ -161,7 +165,23 @@ fun VoicePanel(
                     GlassPill(
                         text = stringResource(style.labelRes()),
                         selected = style == runningStyle,
-                        onClick = { if (runningStyle == null) onRewriteChip(style) },
+                        onClick = { if (!busy) onRewriteChip(style) },
+                    )
+                }
+                // Custom styles (task 089) follow the built-ins, in the
+                // order set in Settings → Voice → Rewrite styles.
+                for (custom in customStyles) {
+                    if (custom == runningCustomStyle) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            color = NgColors.TextPrimary,
+                            strokeWidth = 2.dp,
+                        )
+                    }
+                    GlassPill(
+                        text = custom.name,
+                        selected = custom == runningCustomStyle,
+                        onClick = { if (!busy) onCustomRewriteChip(custom) },
                     )
                 }
             }

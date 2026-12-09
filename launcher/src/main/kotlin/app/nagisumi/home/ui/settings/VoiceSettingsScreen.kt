@@ -23,9 +23,11 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -47,15 +49,22 @@ import app.nagisumi.voice.asr.AuthType
 import app.nagisumi.voice.asr.DewtypeProfileImport
 import app.nagisumi.voice.asr.ProfileSecrets
 import app.nagisumi.voice.asr.UrlPolicy
+import app.nagisumi.voice.ime.CustomRewriteStyle
+import app.nagisumi.voice.ime.CustomRewriteStyles
+import app.nagisumi.voice.ime.RewriteStylesStore
 import app.nagisumi.voice.ime.ServerSecretsStore
 import app.nagisumi.voice.ime.VoiceEngine
 import app.nagisumi.voice.ime.VoiceSettings
 import app.nagisumi.voice.ime.VoiceSettingsCodec
 import app.nagisumi.voice.ime.VoiceSettingsStore
+import app.nagisumi.voice.models.LlmCatalog
+import app.nagisumi.voice.models.LlmStore
 import app.nagisumi.voice.models.ModelPacks
 import app.nagisumi.voice.models.PackLabels
 import app.nagisumi.voice.models.PackStatus
 import app.nagisumi.voice.models.PackStore
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 private val SESSION_LIMITS = listOf(60, 120, 300, 600)
 
@@ -81,6 +90,30 @@ fun VoiceSettingsScreen(onBack: () -> Unit) {
     }
     val secretsStore = remember(context) { ServerSecretsStore(context) }
     var secrets by remember { mutableStateOf(secretsStore.load()) }
+    // Custom rewrite styles + chosen model (task 089, DataStore).
+    val rewriteStore = remember(context) { RewriteStylesStore(context) }
+    val llmStore = remember(context) { LlmStore.inFilesDir(context.filesDir) }
+    val scope = rememberCoroutineScope()
+    var customStyles by remember { mutableStateOf<List<CustomRewriteStyle>>(emptyList()) }
+    var chosenModelId by remember { mutableStateOf<String?>(null) }
+    var editingStyle by remember { mutableStateOf<Int?>(null) }
+    var styleName by remember { mutableStateOf("") }
+    var styleInstruction by remember { mutableStateOf("") }
+    var modelTick by remember { mutableStateOf(0) }
+    var downloadingModel by remember { mutableStateOf<String?>(null) }
+    var downloadFraction by remember { mutableStateOf(0f) }
+    LaunchedEffect(rewriteStore) {
+        customStyles = rewriteStore.styles.first()
+        chosenModelId = rewriteStore.modelId.first()
+    }
+    fun saveStyles(styles: List<CustomRewriteStyle>) {
+        customStyles = CustomRewriteStyles.normalize(styles)
+        scope.launch { rewriteStore.saveStyles(customStyles) }
+    }
+    fun saveChosenModel(modelId: String?) {
+        chosenModelId = modelId
+        scope.launch { rewriteStore.saveModelId(modelId) }
+    }
     fun editSecrets(transform: (ProfileSecrets) -> ProfileSecrets) {
         secrets = transform(secrets)
         secretsStore.save(secrets)
@@ -539,6 +572,208 @@ fun VoiceSettingsScreen(onBack: () -> Unit) {
                             modifier = Modifier.fillMaxWidth(),
                             placeholder = {
                                 Text(stringResource(R.string.voice_snippets_hint))
+                            },
+                        )
+                    }
+                }
+            }
+            item {
+                SectionCard(title = stringResource(R.string.voice_section_rewrite_styles)) {
+                    SettingsRow(
+                        title = stringResource(R.string.voice_rewrite_styles_summary),
+                        subtitle = stringResource(
+                            R.string.voice_rewrite_styles_count,
+                            customStyles.size,
+                            CustomRewriteStyle.MAX_STYLES,
+                        ),
+                    )
+                    customStyles.forEachIndexed { index, style ->
+                        RowDivider()
+                        SettingsRow(
+                            title = style.name,
+                            subtitle = style.instruction,
+                            onClick = {
+                                editingStyle = index
+                                styleName = style.name
+                                styleInstruction = style.instruction
+                            },
+                            trailing = {
+                                Row {
+                                    GlassPill(
+                                        text = stringResource(R.string.voice_style_up),
+                                        selected = false,
+                                        onClick = {
+                                            saveStyles(
+                                                CustomRewriteStyles.move(
+                                                    customStyles, index, -1,
+                                                ),
+                                            )
+                                        },
+                                    )
+                                    GlassPill(
+                                        text = stringResource(R.string.voice_style_down),
+                                        selected = false,
+                                        onClick = {
+                                            saveStyles(
+                                                CustomRewriteStyles.move(
+                                                    customStyles, index, 1,
+                                                ),
+                                            )
+                                        },
+                                    )
+                                    GlassPill(
+                                        text = stringResource(R.string.voice_style_delete),
+                                        selected = false,
+                                        onClick = {
+                                            if (editingStyle == index) editingStyle = null
+                                            saveStyles(
+                                                customStyles.filterIndexed { i, _ ->
+                                                    i != index
+                                                },
+                                            )
+                                        },
+                                    )
+                                }
+                            },
+                        )
+                    }
+                    RowDivider()
+                    VoiceTextField(
+                        label = stringResource(R.string.voice_style_name),
+                        value = styleName,
+                        hint = stringResource(R.string.voice_style_name_hint),
+                        onChange = { styleName = it },
+                    )
+                    VoiceTextField(
+                        label = stringResource(R.string.voice_style_instruction),
+                        value = styleInstruction,
+                        hint = stringResource(R.string.voice_style_instruction_hint),
+                        onChange = { styleInstruction = it },
+                    )
+                    val draft = CustomRewriteStyle(styleName, styleInstruction).sanitized()
+                    val canSave = draft != null &&
+                        (editingStyle != null ||
+                            customStyles.size < CustomRewriteStyle.MAX_STYLES)
+                    SettingsRow(
+                        title = stringResource(
+                            if (editingStyle != null) {
+                                R.string.voice_style_save
+                            } else {
+                                R.string.voice_style_add
+                            },
+                        ),
+                        subtitle = if (canSave) {
+                            stringResource(R.string.voice_rewrite_styles_summary)
+                        } else {
+                            stringResource(R.string.voice_style_add_hint)
+                        },
+                        trailing = {
+                            GlassPill(
+                                text = stringResource(
+                                    if (editingStyle != null) {
+                                        R.string.voice_style_save
+                                    } else {
+                                        R.string.voice_style_add
+                                    },
+                                ),
+                                selected = canSave,
+                                onClick = {
+                                    if (draft != null && canSave) {
+                                        val editing = editingStyle
+                                        saveStyles(
+                                            if (editing != null) {
+                                                customStyles.mapIndexed { i, style ->
+                                                    if (i == editing) draft else style
+                                                }
+                                            } else {
+                                                customStyles + draft
+                                            },
+                                        )
+                                        editingStyle = null
+                                        styleName = ""
+                                        styleInstruction = ""
+                                    }
+                                },
+                            )
+                        },
+                    )
+                }
+            }
+            item {
+                SectionCard(title = stringResource(R.string.voice_section_rewrite_model)) {
+                    // modelTick re-reads installed state after download/delete.
+                    val tick = modelTick
+                    LlmCatalog.all.forEachIndexed { index, model ->
+                        if (index > 0) RowDivider()
+                        val installed = tick >= 0 && llmStore.isInstalled(model)
+                        val downloading = downloadingModel == model.id
+                        SettingsRow(
+                            title = model.name,
+                            subtitle = listOf(
+                                Formatter.formatShortFileSize(
+                                    context,
+                                    model.downloadBytes,
+                                ),
+                                when {
+                                    downloading -> stringResource(
+                                        R.string.voice_pack_downloading,
+                                        (downloadFraction * 100).toInt(),
+                                    )
+                                    installed ->
+                                        stringResource(R.string.voice_pack_installed)
+                                    else ->
+                                        stringResource(R.string.voice_pack_not_installed)
+                                },
+                                if (chosenModelId == model.id) {
+                                    stringResource(R.string.voice_pack_default)
+                                } else {
+                                    null
+                                },
+                            ).filterNotNull().joinToString(" · "),
+                            onClick = { saveChosenModel(model.id) },
+                            trailing = {
+                                when {
+                                    downloading -> GlassPill(
+                                        text = stringResource(
+                                            R.string.voice_pack_downloading,
+                                            (downloadFraction * 100).toInt(),
+                                        ),
+                                        selected = true,
+                                        onClick = {},
+                                    )
+                                    installed -> GlassPill(
+                                        text = stringResource(R.string.voice_pack_delete),
+                                        selected = false,
+                                        onClick = {
+                                            llmStore.delete(model)
+                                            if (chosenModelId == model.id) {
+                                                saveChosenModel(null)
+                                            }
+                                            modelTick++
+                                        },
+                                    )
+                                    else -> GlassPill(
+                                        text = stringResource(R.string.voice_pack_download),
+                                        selected = true,
+                                        onClick = {
+                                            saveChosenModel(model.id)
+                                            downloadingModel = model.id
+                                            downloadFraction = 0f
+                                            scope.launch {
+                                                runCatching {
+                                                    llmStore.install(model) { done ->
+                                                        downloadFraction =
+                                                            done.toFloat() /
+                                                                model.downloadBytes
+                                                                    .coerceAtLeast(1)
+                                                    }
+                                                }
+                                                downloadingModel = null
+                                                modelTick++
+                                            }
+                                        },
+                                    )
+                                }
                             },
                         )
                     }

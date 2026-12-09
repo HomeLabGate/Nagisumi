@@ -23,8 +23,8 @@ class TextInsertionTest {
     fun `no extra space after whitespace or an opening bracket`() {
         assertEquals("world", TextInsertion.withSmartSpacing("Hello ", "world"))
         assertEquals("world", TextInsertion.withSmartSpacing("Hello\n", "world"))
-        assertEquals("world", TextInsertion.withSmartSpacing("(Hello", "world"))
-        assertEquals("world", TextInsertion.withSmartSpacing("\"Hello", "world"))
+        assertEquals("world", TextInsertion.withSmartSpacing("Hello (", "world"))
+        assertEquals("world", TextInsertion.withSmartSpacing("Hello \"", "world"))
     }
 
     @Test

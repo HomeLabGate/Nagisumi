@@ -8,7 +8,6 @@ import app.nagisumi.voice.asr.SpeechEngine
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -28,6 +27,12 @@ class DictationSessionTest {
             for (event in script(frames)) emit(event)
         }
         override fun release() = Unit
+    }
+
+    /** A mic that stays open until the session stops it. */
+    private fun micFrames(): Flow<ShortArray> = flow {
+        emit(ShortArray(320))
+        kotlinx.coroutines.awaitCancellation()
     }
 
     private class FakeSink(var before: String? = null) : DictationSink {
@@ -60,9 +65,9 @@ class DictationSessionTest {
             )
         }
         val session = DictationSession(
-            scope = backgroundScope,
+            scope = this,
             engine = engine,
-            frames = { flowOf(ShortArray(320)) },
+            frames = { micFrames() },
             sink = sink,
         )
         session.start()
@@ -87,7 +92,7 @@ class DictationSessionTest {
             frames.collect { }
             listOf(AsrEvent.Final("just this"))
         }
-        val session = DictationSession(backgroundScope, engine, { flowOf(ShortArray(1)) }, sink)
+        val session = DictationSession(this, engine, { micFrames() }, sink)
         session.toggle()
         runCurrent()
         session.toggle()
@@ -102,7 +107,7 @@ class DictationSessionTest {
         val engine = FakeEngine {
             listOf(AsrEvent.Partial("hel"), AsrEvent.Error("pack missing"))
         }
-        val session = DictationSession(backgroundScope, engine, { flowOf(ShortArray(1)) }, sink)
+        val session = DictationSession(this, engine, { micFrames() }, sink)
         session.start()
         advanceUntilIdle()
         assertEquals("pack missing", session.error.value)
@@ -119,9 +124,9 @@ class DictationSessionTest {
             listOf(AsrEvent.Final("never committed"))
         }
         val session = DictationSession(
-            backgroundScope,
+            this,
             engine,
-            { flow { emit(ShortArray(1)); kotlinx.coroutines.awaitCancellation() } },
+            { micFrames() },
             sink,
         )
         session.start()

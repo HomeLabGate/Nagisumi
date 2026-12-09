@@ -14,7 +14,6 @@ import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.os.Process
-import android.os.UserManager
 import android.util.LruCache
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -130,10 +129,8 @@ class IconLoader(
     private fun badged(key: AppKey, bitmap: Bitmap): Bitmap {
         val user = repository.userHandle(key) ?: return bitmap
         if (user == Process.myUserHandle()) return bitmap
-        val userManager = appContext.getSystemService(UserManager::class.java)
-            ?: return bitmap
         val drawable = BitmapDrawable(appContext.resources, bitmap)
-        return render(userManager.getBadgedIconForUser(drawable, user))
+        return render(appContext.packageManager.getBadgedIconForUser(drawable, user))
     }
 
     private fun drawFull(drawable: Drawable, canvas: Canvas) {

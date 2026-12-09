@@ -6,6 +6,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.produceState
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -41,9 +42,12 @@ import app.nagisumi.home.ui.settings.ServersSettingsScreen
 import app.nagisumi.home.ui.settings.SettingsScreen
 import app.nagisumi.home.ui.settings.UpdatesSection
 import app.nagisumi.home.ui.settings.VoiceSettingsScreen
+import app.nagisumi.home.data.IconPackInfo
 import app.nagisumi.launcher.core.BackupError
 import app.nagisumi.launcher.core.Outcome
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 object Routes {
     const val HOME = "home"
@@ -148,8 +152,16 @@ fun AppNav(
             // Activity-scoped, shared with Settings → Apps; creating it does
             // not fetch anything, Updates checks only on tap.
             val suiteAppsViewModel: SuiteAppsViewModel = viewModel()
+            // Installed icon packs for Settings → Look, discovered off-thread.
+            val iconPacks by produceState<List<IconPackInfo>>(emptyList()) {
+                value = withContext(Dispatchers.IO) {
+                    val container = (context.applicationContext as NagisumiApp).container
+                    container.iconPacks.installedPacks()
+                }
+            }
             SettingsScreen(
                 settings = settings,
+                iconPacks = iconPacks,
                 isDefaultHome = isDefault,
                 versionName = remember { versionName(context) },
                 onEdit = viewModel::edit,

@@ -2,6 +2,13 @@
 // Copyright (C) 2026 Pourya FA
 package app.nagisumi.launcher.core
 
+/** How app icons are drawn: as shipped, monochrome themed, or from an icon pack. */
+enum class IconStyle {
+    SYSTEM,
+    THEMED,
+    PACK,
+}
+
 /** Everything the launcher persists about the user's layout and drawer choices. */
 data class LauncherSettings(
     val dock: List<AppKey?> = List(DEFAULT_DOCK_SIZE) { null },
@@ -22,6 +29,9 @@ data class LauncherSettings(
     val widgets: List<Int> = emptyList(),
     /** The user's own pick per role; roles absent here resolve automatically. */
     val defaultApps: Map<AppRole, String> = emptyMap(),
+    /** Icon style chosen in Settings → Look; [iconPackPackage] set only for PACK. */
+    val iconStyle: IconStyle = IconStyle.SYSTEM,
+    val iconPackPackage: String? = null,
     val schemaVersion: Int = SCHEMA_VERSION,
 ) {
     /** The label to show: the user's rename when set, else the system label. */
@@ -74,6 +84,17 @@ data class LauncherSettings(
             defaultApps + (role to packageName)
         },
     )
+
+    /** Picks an icon style; a pack choice without a package falls back to system. */
+    fun withIconStyle(style: IconStyle, packPackage: String? = null): LauncherSettings =
+        if (style == IconStyle.PACK && packPackage.isNullOrBlank()) {
+            copy(iconStyle = IconStyle.SYSTEM, iconPackPackage = null)
+        } else {
+            copy(
+                iconStyle = style,
+                iconPackPackage = packPackage.takeIf { style == IconStyle.PACK },
+            )
+        }
 
     /** Grows with empty slots or drops trailing ones; out-of-range sizes are ignored. */
     fun withDockSize(size: Int): LauncherSettings {

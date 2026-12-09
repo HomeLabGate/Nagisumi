@@ -25,6 +25,8 @@ class LauncherSettingsCodecTest {
             homePromptDismissed = true,
             onboardingDone = true,
             widgets = listOf(7, 9),
+            iconStyle = IconStyle.PACK,
+            iconPackPackage = "com.example.icons",
         )
         assertEquals(settings, LauncherSettingsCodec.decode(LauncherSettingsCodec.encode(settings)))
     }
@@ -53,6 +55,25 @@ class LauncherSettingsCodecTest {
     fun missingDrawerKeyboardKeyDecodesAsOff() {
         val restored = LauncherSettingsCodec.decode("""{"drawerColumns":5}""")
         assertFalse(restored.openKeyboardOnDrawer)
+    }
+
+    @Test
+    fun iconStyleDefaultsToSystemAndBadValuesFallBack() {
+        assertEquals(IconStyle.SYSTEM, LauncherSettings().iconStyle)
+        assertEquals(
+            IconStyle.SYSTEM,
+            LauncherSettingsCodec.decode("{\"iconStyle\":\"SPARKLY\"}").iconStyle,
+        )
+        assertEquals(
+            IconStyle.SYSTEM,
+            LauncherSettingsCodec.decode("{\"iconStyle\":\"PACK\"}").iconStyle,
+        )
+        val themed = LauncherSettings().withIconStyle(IconStyle.THEMED)
+        assertEquals(themed, LauncherSettingsCodec.decode(LauncherSettingsCodec.encode(themed)))
+        assertEquals(
+            IconStyle.SYSTEM,
+            LauncherSettings().withIconStyle(IconStyle.PACK).iconStyle,
+        )
     }
 
     @Test

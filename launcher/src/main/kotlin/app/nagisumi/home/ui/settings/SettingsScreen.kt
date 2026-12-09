@@ -19,12 +19,15 @@ import app.nagisumi.core.design.components.SettingsRow
 import app.nagisumi.core.design.components.collapsedState
 import app.nagisumi.core.design.theme.NgSpace
 import app.nagisumi.home.R
+import app.nagisumi.home.data.IconPackInfo
+import app.nagisumi.launcher.core.IconStyle
 import app.nagisumi.launcher.core.LauncherSettings
 
 /** One UI-style launcher settings; every change is written straight to the settings store. */
 @Composable
 fun SettingsScreen(
     settings: LauncherSettings,
+    iconPacks: List<IconPackInfo>,
     isDefaultHome: Boolean,
     versionName: String,
     onEdit: ((LauncherSettings) -> LauncherSettings) -> Unit,
@@ -80,6 +83,55 @@ fun SettingsScreen(
                             }
                         },
                     )
+                }
+            }
+            item {
+                SectionCard(title = stringResource(R.string.settings_section_look)) {
+                    SettingsRow(
+                        title = stringResource(R.string.settings_icon_system),
+                        subtitle = stringResource(R.string.settings_icon_system_summary),
+                        trailing = if (settings.iconStyle == IconStyle.SYSTEM) {
+                            { SelectedPill() }
+                        } else {
+                            null
+                        },
+                        onClick = { onEdit { it.withIconStyle(IconStyle.SYSTEM) } },
+                    )
+                    RowDivider()
+                    SettingsRow(
+                        title = stringResource(R.string.settings_icon_themed),
+                        subtitle = stringResource(R.string.settings_icon_themed_summary),
+                        trailing = if (settings.iconStyle == IconStyle.THEMED) {
+                            { SelectedPill() }
+                        } else {
+                            null
+                        },
+                        onClick = { onEdit { it.withIconStyle(IconStyle.THEMED) } },
+                    )
+                    for (pack in iconPacks) {
+                        RowDivider()
+                        SettingsRow(
+                            title = pack.label,
+                            subtitle = pack.packageName,
+                            trailing = if (
+                                settings.iconStyle == IconStyle.PACK &&
+                                settings.iconPackPackage == pack.packageName
+                            ) {
+                                { SelectedPill() }
+                            } else {
+                                null
+                            },
+                            onClick = {
+                                onEdit { it.withIconStyle(IconStyle.PACK, pack.packageName) }
+                            },
+                        )
+                    }
+                    if (iconPacks.isEmpty()) {
+                        RowDivider()
+                        SettingsRow(
+                            title = stringResource(R.string.settings_icon_no_packs),
+                        )
+                    }
                 }
             }
             item {
@@ -217,4 +269,13 @@ fun SettingsScreen(
             }
         }
     }
+}
+
+@Composable
+private fun SelectedPill() {
+    GlassPill(
+        text = stringResource(R.string.default_apps_selected),
+        selected = true,
+        onClick = {},
+    )
 }

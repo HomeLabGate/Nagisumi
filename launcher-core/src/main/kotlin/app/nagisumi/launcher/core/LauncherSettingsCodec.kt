@@ -26,6 +26,8 @@ object LauncherSettingsCodec {
         val onboardingDone: Boolean = false,
         val widgets: List<Int> = emptyList(),
         val defaultApps: Map<String, String> = emptyMap(),
+        val iconStyle: String = IconStyle.SYSTEM.name,
+        val iconPackPackage: String? = null,
         val schemaVersion: Int = LauncherSettings.SCHEMA_VERSION,
     )
 
@@ -44,6 +46,8 @@ object LauncherSettingsCodec {
             onboardingDone = settings.onboardingDone,
             widgets = settings.widgets,
             defaultApps = settings.defaultApps.mapKeys { it.key.key },
+            iconStyle = settings.iconStyle.name,
+            iconPackPackage = settings.iconPackPackage,
             schemaVersion = settings.schemaVersion,
         ),
     )
@@ -75,6 +79,12 @@ object LauncherSettingsCodec {
             defaultApps = stored.defaultApps.mapNotNull { (key, pkg) ->
                 AppRole.fromKey(key)?.let { it to pkg }
             }.toMap(),
+            // Unknown styles and pack choices without a package fall back to system.
+            iconStyle = IconStyle.entries.firstOrNull { it.name == stored.iconStyle }
+                ?.takeUnless { it == IconStyle.PACK && stored.iconPackPackage.isNullOrBlank() }
+                ?: IconStyle.SYSTEM,
+            iconPackPackage = stored.iconPackPackage
+                ?.takeIf { stored.iconStyle == IconStyle.PACK.name && it.isNotBlank() },
         )
     }
 }

@@ -6,6 +6,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
@@ -25,7 +26,9 @@ fun AppIcon(
     modifier: Modifier = Modifier,
     size: Dp = AppIconSize,
 ) {
-    val bitmap by produceState<ImageBitmap?>(initialValue = null, key) {
+    // Reload when the icon style changes, not only when the app changes.
+    val version by loader.version.collectAsState()
+    val bitmap by produceState<ImageBitmap?>(initialValue = null, key, version) {
         value = loader.load(key)
     }
     Box(modifier.size(size)) {

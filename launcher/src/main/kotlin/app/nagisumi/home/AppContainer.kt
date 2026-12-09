@@ -52,8 +52,13 @@ class AppContainer(context: Context) {
     }
     val appRepository = AppRepository(context)
     val defaultApps = DefaultAppResolver(context)
-    val iconLoader = IconLoader(appRepository)
     val iconPacks = IconPackRepository(context)
+    val iconLoader = IconLoader(
+        context,
+        appRepository,
+        iconPacks,
+        settingsRepository.settings,
+    )
 
     init {
         // Let suite apps observing the provider see account changes at once.
@@ -61,6 +66,15 @@ class AppContainer(context: Context) {
         val uri = Uri.parse(AccountsContract.ACCOUNTS_URI)
         scope.launch {
             accounts.accounts.collect { resolver.notifyChange(uri, null) }
+        }
+        // Icon style changes invalidate the icon cache and reload visible icons.
+        scope.launch {
+            var last: Pair<app.nagisumi.launcher.core.IconStyle, String?>? = null
+            settingsRepository.settings.collect { current ->
+                val style = current.iconStyle to current.iconPackPackage
+                if (last != null && last != style) iconLoader.invalidate()
+                last = style
+            }
         }
     }
 

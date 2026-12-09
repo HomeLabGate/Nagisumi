@@ -39,7 +39,8 @@ class LlmStore(
             for (file in model.files) {
                 currentCoroutineContext().ensureActive()
                 val base = done
-                val hash = downloader.download(file.url, file.sha256, File(target, file.name)) { n ->
+                val targetFile = File(target, file.name)
+                val hash = downloader.download(file.url, file.sha256, targetFile) { n ->
                     onProgress(base + n)
                 }
                 if (file.sha256 == null) {

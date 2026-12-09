@@ -15,5 +15,14 @@ All dependencies must be GPL-3.0 compatible.
 | AndroidX and Jetpack Compose (core, activity, lifecycle, navigation, datastore, compose UI, foundation, material3, icons) | Apache-2.0 | https://developer.android.com/jetpack/androidx | `:core:design`, `:launcher` |
 | Kotlin standard library, kotlinx.coroutines and kotlinx.serialization | Apache-2.0 | https://github.com/JetBrains/kotlin | all modules |
 | Haze (glass blur) | Apache-2.0 | https://github.com/chrisbanes/haze | `:core:design` |
-| ONNX Runtime GenAI for Android (on-device LLM rewrite) | MIT | https://github.com/microsoft/onnxruntime-genai | `:voice:rewrite` |
+| AndroidX Media3 (data sources, ExoPlayer and session) | Apache-2.0 | https://developer.android.com/media/media3 | `:core:servers`, `:core:playback`, `:apps:feed` |
+| Coil 3 image loading | Apache-2.0 | https://github.com/coil-kt/coil | `:core:servers`, `:core:playback`, `:apps:gallery`, `:apps:feed` |
+| sshj (SSH/SFTP) | Apache-2.0 | https://github.com/hierynomus/sshj | `:core:servers` |
+| smbj (SMB2/SMB3) | Apache-2.0 | https://github.com/hierynomus/smbj | `:core:servers` |
+| Bouncy Castle (`bcprov-jdk18on`, `bcpkix-jdk18on`) | MIT | https://www.bouncycastle.org | `:core:servers` |
+| Apache Commons Compress | Apache-2.0 | https://commons.apache.org/proper/commons-compress/ | `:core:files` |
+| XZ for Java | 0BSD | https://tukaani.org/xz/java.html | `:core:files` |
+| libVLC (dynamically linked) | LGPL-2.1-or-later | https://www.videolan.org/vlc/libvlc.html | `:apps:player` |
+| NanoHTTPD | BSD-3-Clause | https://github.com/NanoHttpd/nanohttpd | `:apps:player`, `:apps:nearby` |
+| ONNX Runtime for Android (on-device LLM rewrite; GenAI-format Qwen3 exports) | MIT | https://github.com/microsoft/onnxruntime | `:voice:rewrite` |
 | Qwen3 0.6B / 1.7B int4 ONNX exports (downloaded at run time on request; hashes not pinned yet, shown unverified) | Apache-2.0 | https://huggingface.co/Qwen | `:voice:models` |

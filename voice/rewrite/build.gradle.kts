@@ -25,7 +25,7 @@ dependencies {
     implementation(project(":voice:core"))
     implementation(libs.coroutines.core)
     implementation(libs.onnxruntime.android)
-    implementation(libs.onnxruntime.genai.android)
     testImplementation(libs.junit)
+    testImplementation(libs.org.json)
     testImplementation(libs.coroutines.test)
 }

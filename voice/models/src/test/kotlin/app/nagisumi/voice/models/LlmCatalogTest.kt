@@ -13,8 +13,10 @@ class LlmCatalogTest {
         assertEquals(listOf("qwen3-0.6b-int4", "qwen3-1.7b-int4"), LlmCatalog.all.map { it.id })
         for (model in LlmCatalog.all) {
             val names = model.files.map { it.name }
-            assertTrue(names.containsAll(listOf("genai_config.json", "model.onnx", "model.onnx.data")))
-            assertTrue(model.files.all { it.url.startsWith("https://huggingface.co/${model.repo}/") })
+            val required = listOf("genai_config.json", "model.onnx", "model.onnx.data")
+            assertTrue(names.containsAll(required))
+            val prefix = "https://huggingface.co/${model.repo}/"
+            assertTrue(model.files.all { it.url.startsWith(prefix) })
             assertTrue(model.downloadBytes > 900_000_000)
         }
     }

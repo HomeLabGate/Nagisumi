@@ -130,7 +130,7 @@ class IconLoader(
         val user = repository.userHandle(key) ?: return bitmap
         if (user == Process.myUserHandle()) return bitmap
         val drawable = BitmapDrawable(appContext.resources, bitmap)
-        return render(appContext.packageManager.getBadgedIconForUser(drawable, user))
+        return render(appContext.packageManager.getUserBadgedIcon(drawable, user))
     }
 
     private fun drawFull(drawable: Drawable, canvas: Canvas) {

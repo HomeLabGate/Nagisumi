@@ -1,0 +1,23 @@
+# Hand-written baseline profile for the home and drawer paths (task 100).
+# Class-level startup rules only; regenerate with a macrobenchmark if the
+# startup path changes shape. Installed by androidx.profileinstaller.
+HSPLapp/nagisumi/home/NagisumiApp;
+HSPLapp/nagisumi/home/MainActivity;
+HSPLapp/nagisumi/home/AppContainer;
+HSPLapp/nagisumi/home/data/AppRepository;
+HSPLapp/nagisumi/home/data/DefaultAppResolver;
+HSPLapp/nagisumi/home/data/IconLoader;
+HSPLapp/nagisumi/home/data/IconPackRepository;
+HSPLapp/nagisumi/home/data/SettingsRepository;
+HSPLapp/nagisumi/home/ui/AppNavKt;
+HSPLapp/nagisumi/home/ui/common/AppIconKt;
+HSPLapp/nagisumi/home/ui/drawer/DrawerSheetKt;
+HSPLapp/nagisumi/home/ui/drawer/LetterScrubberKt;
+HSPLapp/nagisumi/home/ui/drawer/SearchPillKt;
+HSPLapp/nagisumi/home/ui/home/HomeRootKt;
+HSPLapp/nagisumi/home/ui/home/HomeScreenKt;
+HSPLapp/nagisumi/home/ui/home/HomeViewModel;
+HSPLapp/nagisumi/home/ui/home/GlanceCardsKt;
+HSPLapp/nagisumi/home/ui/home/PageDotsKt;
+HSPLapp/nagisumi/launcher/core/AppOrdering;
+HSPLapp/nagisumi/launcher/core/LauncherSettingsCodec;

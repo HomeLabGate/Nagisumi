@@ -11,6 +11,10 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import app.nagisumi.core.design.components.glass
 import app.nagisumi.core.design.theme.NgColors
@@ -47,6 +51,10 @@ private fun GlanceCard(title: String, value: String, onClick: () -> Unit) {
     Column(
         Modifier
             .glass(NgRadius.Card)
+            .semantics(mergeDescendants = true) {
+                contentDescription = "$title: $value"
+                role = Role.Button
+            }
             .clickable(onClick = onClick)
             .padding(horizontal = NgSpace.l, vertical = NgSpace.m),
     ) {

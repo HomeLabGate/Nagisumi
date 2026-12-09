@@ -25,7 +25,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import app.nagisumi.home.R
 import app.nagisumi.home.system.GlanceState
@@ -60,6 +62,7 @@ fun HomeScreen(
     clock: ClockState,
     onClockClick: () -> Unit,
     dock: List<AppKey?>,
+    dockLabels: Map<AppKey, String> = emptyMap(),
     dockIcon: @Composable (AppKey) -> Unit,
     onDockClick: (AppKey, Rect) -> Unit,
     onDockLongClick: (AppKey, Rect) -> Unit,
@@ -100,10 +103,16 @@ fun HomeScreen(
         HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
             if (page == 0) {
                 Column(Modifier.padding(top = NgSpace.xl)) {
+                    val clockLabel = stringResource(R.string.home_clock_open)
                     BasicText(
                         text = clock.time,
                         style = NgType.clockLarge.copy(color = NgColors.TextPrimary),
-                        modifier = Modifier.clickable(onClick = onClockClick),
+                        modifier = Modifier
+                            .semantics(mergeDescendants = true) {
+                                contentDescription = "${clock.time}, $clockLabel"
+                                role = Role.Button
+                            }
+                            .clickable(onClick = onClockClick),
                     )
                     BasicText(
                         text = clock.date,
@@ -132,6 +141,7 @@ fun HomeScreen(
             PageDots(count = pagerState.pageCount, current = pagerState.currentPage)
             Dock(
                 dock = dock,
+                labels = dockLabels,
                 icon = dockIcon,
                 onClick = onDockClick,
                 onLongClick = onDockLongClick,
@@ -145,6 +155,7 @@ fun HomeScreen(
 @Composable
 private fun Dock(
     dock: List<AppKey?>,
+    labels: Map<AppKey, String>,
     icon: @Composable (AppKey) -> Unit,
     onClick: (AppKey, Rect) -> Unit,
     onLongClick: (AppKey, Rect) -> Unit,
@@ -171,6 +182,10 @@ private fun Dock(
                                 r.left.toInt(), r.top.toInt(), r.right.toInt(), r.bottom.toInt(),
                             )
                         }
+                        .semantics(mergeDescendants = true) {
+                            contentDescription = labels[key] ?: key.packageName
+                            role = Role.Button
+                        }
                         .combinedClickable(
                             onLongClick = { onLongClick(key, bounds) },
                             onClick = { onClick(key, bounds) },
@@ -189,7 +204,10 @@ private fun EmptySlot(onClick: () -> Unit) {
             .size(DockSlotSize)
             .clip(CircleShape)
             .background(NgColors.TextTertiary.copy(alpha = 0.15f))
-            .semantics { contentDescription = label }
+            .semantics(mergeDescendants = true) {
+                contentDescription = label
+                role = Role.Button
+            }
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -198,6 +216,7 @@ private fun EmptySlot(onClick: () -> Unit) {
 }
 
 @Preview(showBackground = true, backgroundColor = 0xFF000000)
+@Preview(showBackground = true, backgroundColor = 0xFF000000, fontScale = 2f)
 @Composable
 private fun HomeScreenPreview() {
     NagisumiTheme {

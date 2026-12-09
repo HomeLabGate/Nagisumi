@@ -22,9 +22,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import app.nagisumi.core.design.components.chromeGlass
+import app.nagisumi.home.R
 import app.nagisumi.core.design.components.rememberHaptics
 import app.nagisumi.core.design.theme.NgColors
 import app.nagisumi.core.design.theme.NgRadius
@@ -55,11 +61,22 @@ fun LetterScrubber(
         }
     }
 
+    val scrubberLabel = stringResource(R.string.drawer_letter_scrubber)
     Box(modifier.fillMaxHeight().width(20.dp)) {
         Column(
             Modifier
                 .fillMaxHeight()
                 .width(20.dp)
+                // TalkBack gets one node; each letter is a custom action that jumps the grid.
+                .clearAndSetSemantics {
+                    contentDescription = scrubberLabel
+                    customActions = letters.map { (letter, index) ->
+                        CustomAccessibilityAction(letter.toString()) {
+                            onJump(index)
+                            true
+                        }
+                    }
+                }
                 .onSizeChanged { height = it.height }
                 .pointerInput(letters) {
                     detectTapGestures(onTap = { select(it.y); active = null })

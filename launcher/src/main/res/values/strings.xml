@@ -18,6 +18,9 @@
     <string name="menu_remove_from_dock">Remove from dock</string>
     <string name="menu_hidden_apps">Hidden apps…</string>
     <string name="dock_add_app">Add app to dock</string>
+    <string name="home_page_indicator">Page %1$d of %2$d</string>
+    <string name="drawer_letter_scrubber">Jump to letter</string>
+    <string name="home_clock_open">Open clock</string>
     <string name="hidden_apps_title">Hidden apps</string>
     <string name="hidden_apps_empty">No hidden apps. Long-press an app and choose Hide.</string>
     <string name="hidden_apps_unhide">Unhide</string>

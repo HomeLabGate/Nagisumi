@@ -37,7 +37,8 @@ object WallpaperRepository {
 
     const val PACK_AUTHORITY = "app.nagisumi.wallpapers.provider"
 
-    private val packBase: Uri = Uri.parse("content://$PACK_AUTHORITY")
+    // Computed, not stored: Uri.parse is an Android stub in unit tests.
+    private val packBase: Uri get() = Uri.parse("content://$PACK_AUTHORITY")
 
     /** Bundled under `assets/wallpapers/` (+ `thumbnails/`), from the Modern pack. */
     val bundled: List<WallpaperChoice> = listOf(

@@ -37,9 +37,15 @@ Promotion is a later decision together with signing.
 ## Phases
 
 0. Contract and docs in both repos (this change), pinned by unit tests.
-1. Kakehashi integration service with pairing and `status`; Nagisumi
-   `:ai:kakehashi-client` module and a Settings status surface
-   (not installed / unpaired / paired).
+1. Kakehashi integration service with pairing and `status` (Phase 1a,
+   implemented on the Kakehashi side; granted `chat`/`rewrite` return
+   `NOT_IMPLEMENTED` until Phase 2). Nagisumi Phase 1a adds the pure
+   `KakehashiCodec` and status model in `:core:contracts` with unit tests.
+   Next step: the `:ai:kakehashi-client` bound-service module and a
+   Settings status surface (not installed / unpaired / paired), using the
+   codec unchanged. Pairing is launched with `startActivityForResult` so
+   Kakehashi can trust `getCallingPackage()`; requested capabilities ride
+   in the `EXTRA_CAPABILITIES` intent extra and are shown to the user.
 2. `chat` and `rewrite` capabilities; Nagisumi `RewriteEngine` adapter
    behind an opt-in toggle, cloud chip in the voice panel, launcher search
    "Ask Kakehashi" handoff. Absent, unpaired, or error states keep the

@@ -87,3 +87,38 @@ To sanity-check a built APK's signer before publishing:
 ```bash
 apksigner verify --print-certs dist/<version>/nagisumi-home-<version>-universal-release.apk
 ```
+
+## Release checklist
+
+Run through this before publishing a release. Publishing stays owner
+only; the agent prepares everything up to this list.
+
+- [ ] Q2 decided: is the repo public? The suite installer and in-app
+      updates read GitHub Releases, and a private repo returns 404 to
+      anonymous requests, so the repo must be public before the first
+      release (see `docs/OPEN_QUESTIONS.md`).
+- [ ] All device checklists done on the phone:
+      `docs/testing/launcher-mvp.md` and `docs/testing/suite-apps.md`,
+      plus the owner checks noted in the task files for this release.
+- [ ] Version bumped everywhere: `versionName` and `versionCode` match
+      in the launcher, every suite app and both packs, and
+      `CHANGELOG.md` plus `docs/releases/vX.Y.Z.md` are written.
+- [ ] Keystore backed up: the whole `keystore/` directory exists
+      locally and an offline backup is confirmed (see "Back it up"
+      above). Never commit or upload it.
+- [ ] Release commit tagged `vX.Y.Z` and the tag pushed.
+- [ ] `scripts/build-suite.sh` run; APKs land in `dist/<version>/`.
+- [ ] `python3 scripts/make-catalog.py dist/<version>` run;
+      `catalog.json` and `SHA256SUMS` sit next to the APKs.
+- [ ] `scripts/check-private.sh` run on the release notes
+      (`docs/releases/vX.Y.Z.md`) and the changelog entry: no personal
+      domains, server URLs, IPs, usernames or other private details.
+- [ ] `scripts/publish-release.sh vX.Y.Z docs/releases/vX.Y.Z.md` run
+      by the owner; the GitHub Release carries every APK plus
+      `catalog.json` and `SHA256SUMS`.
+- [ ] Clean-phone check: on a phone without Nagisumi (or after
+      uninstalling), install the launcher APK from the published
+      release, finish onboarding, and install at least one suite app
+      through the launcher installer (Settings → Apps). Confirm the
+      catalog download, SHA-256 and certificate checks pass against
+      the public release.

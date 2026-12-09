@@ -192,6 +192,7 @@ fun DrawerSheet(
     onLaunch: (AppKey, Rect?) -> Boolean,
     onLongPress: (AppEntry, Rect) -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenVoiceSettings: () -> Unit,
     onWebSearch: (String) -> Unit,
     translucent: Boolean,
     modifier: Modifier = Modifier,
@@ -258,6 +259,13 @@ fun DrawerSheet(
                 },
                 focusOnOpen = openKeyboardOnDrawer && state.isOpen,
                 modifier = Modifier.weight(1f),
+                mic = {
+                    VoiceSearchMic(
+                        query = query,
+                        onQueryChange = { query = it },
+                        onOpenVoiceSettings = onOpenVoiceSettings,
+                    )
+                },
             )
             val settingsLabel = stringResource(R.string.settings_open)
             BasicText(

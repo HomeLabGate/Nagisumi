@@ -61,6 +61,7 @@ fun HomeRoot(
     onAlarmClick: () -> Unit,
     onOpenHiddenApps: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenVoiceSettings: () -> Unit,
 ) {
     val clock by viewModel.clock.collectAsStateWithLifecycle()
     val apps by viewModel.visibleApps.collectAsStateWithLifecycle()
@@ -211,6 +212,7 @@ fun HomeRoot(
                 menu = MenuTarget(app.key, app.label, bounds, inDock = app.key in settings.dock)
             },
             onOpenSettings = onOpenSettings,
+            onOpenVoiceSettings = onOpenVoiceSettings,
             onWebSearch = { query ->
                 // Only the intent: with no browser the search is simply ignored.
                 runCatching {

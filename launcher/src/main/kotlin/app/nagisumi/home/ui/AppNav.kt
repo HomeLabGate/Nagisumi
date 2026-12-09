@@ -98,6 +98,7 @@ fun AppNav(
                 onAlarmClick = onAlarmClick,
                 onOpenHiddenApps = { nav.navigate(Routes.HIDDEN) },
                 onOpenSettings = { nav.navigate(Routes.SETTINGS) },
+                onOpenVoiceSettings = { nav.navigate(Routes.VOICE) },
             )
         }
         composable(Routes.SETTINGS) {

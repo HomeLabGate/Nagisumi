@@ -129,7 +129,7 @@ Built on Dewtype's tinyasr engine (see `docs/VOICE.md`); Dewtype is GPL-3.0-or-l
 - [x] 087 [Rewrite chips in the voice panel](087-ime-rewrite-chips.md) — 2026-12-09 — unit tests
 - [x] 088 [Rewrite selected text by voice (command mode)](088-ime-command-mode.md) — 2026-12-09 — build only
 - [x] 089 [Custom rewrite styles](089-custom-styles.md) — 2026-12-09 — build only
-- [ ] 090 [Record rewrite results and decide the runtime](090-rewrite-results.md) (owner-gated)
+- [~] 090 [Record rewrite results and decide the runtime](090-rewrite-results.md) (waiting for owner: rewrite benchmark CSV in docs/benchmarks/)
 
 ## Phase 7: Icons, wallpapers and theming
 

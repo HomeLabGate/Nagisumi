@@ -1,15 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C    /** Where dictation runs: on this phone (default) or the user's server. */
-    val engine: VoiceEngine = VoiceEngine.ON_DEVICE,
-    /** Non-secret server profile; secrets live in the Keystore credential store. */
-    val serverProfile: ServerProfile = ServerProfile(name = "Your server"),
-)
-
-/** Dictation engine choice, Settings → Voice → Engine (task 082). */
-enum class VoiceEngine {
-    ON_DEVICE,
-    SERVER,
-} 2026 Pourya FA
+// Copyright (C) 2026 Pourya FA
 package app.nagisumi.voice.ime
 
 import app.nagisumi.voice.asr.ServerProfile
@@ -43,4 +33,14 @@ data class VoiceSettings(
     val snippets: List<Snippet> = emptyList(),
     /** Keep dictated text on this phone. Off by default. */
     val localHistory: Boolean = false,
+    /** Where dictation runs: on this phone (default) or the user's server. */
+    val engine: VoiceEngine = VoiceEngine.ON_DEVICE,
+    /** Non-secret server profile; secrets live in the Keystore credential store. */
+    val serverProfile: ServerProfile = ServerProfile(name = "Your server"),
 )
+
+/** Dictation engine choice, Settings → Voice → Engine (task 082). */
+enum class VoiceEngine {
+    ON_DEVICE,
+    SERVER,
+}

@@ -147,7 +147,7 @@ Built on Dewtype's tinyasr engine (see `docs/VOICE.md`); Dewtype is GPL-3.0-or-l
 - [x] 099 [Accessibility and reduced motion pass](099-accessibility-pass.md) 2026-12-09 build only
 - [x] 100 [Performance pass](100-performance-pass.md) 2026-12-09 build only
 - [x] 101 [README screenshots and user guide](101-docs-guide.md) 2026-12-09 build only
-- [ ] 102 [v0.1.0 release checklist](102-release-checklist.md)
+- [x] 102 [v0.1.0 release checklist](102-release-checklist.md) 2026-12-09 build only
 
 ## Phase 9: Path to a custom ROM (research and scaffolding)
 

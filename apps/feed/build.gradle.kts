@@ -15,8 +15,8 @@ android {
         applicationId = "app.nagisumi.feed"
         minSdk = 33
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.0.1"
+        versionCode = 10
+        versionName = "0.1.0"
     }
 
     buildTypes {

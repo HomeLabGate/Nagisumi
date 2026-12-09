@@ -69,6 +69,14 @@ class DictationSession(
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error.asStateFlow()
 
+    /**
+     * Exact text the last finished session inserted (smart-spacing prefix
+     * included), for the rewrite chips (task 087). Empty while listening
+     * and after a cancelled or failed session.
+     */
+    private val _lastCommitted = MutableStateFlow("")
+    val lastCommitted: StateFlow<String> = _lastCommitted.asStateFlow()
+
     private var job: Job? = null
     private var frameJob: Job? = null
     private var limitJob: Job? = null
@@ -76,6 +84,7 @@ class DictationSession(
     private var input: Channel<ShortArray>? = null
     private val committedRaw = ArrayList<String>()
     private var partial = ""
+    private val inserted = StringBuilder()
 
     fun toggle() {
         when (_state.value) {
@@ -89,6 +98,8 @@ class DictationSession(
         if (_state.value != State.Idle) return
         committedRaw.clear()
         partial = ""
+        inserted.clear()
+        _lastCommitted.value = ""
         _transcript.value = ""
         _error.value = null
         _state.value = State.Listening
@@ -152,6 +163,8 @@ class DictationSession(
         input = null
         if (_state.value != State.Idle) {
             sink.clearComposing()
+            inserted.clear()
+            _lastCommitted.value = ""
             finishToIdle()
         }
     }
@@ -230,7 +243,10 @@ class DictationSession(
             is PipelineResult.Error -> raw
         }
         val spaced = TextInsertion.withSmartSpacing(sink.textBeforeCursor(), processed)
-        if (spaced.isNotEmpty()) sink.commit(spaced)
+        if (spaced.isNotEmpty()) {
+            sink.commit(spaced)
+            inserted.append(spaced)
+        }
     }
 
     private fun fail(message: String) {
@@ -243,8 +259,19 @@ class DictationSession(
         finishToIdle()
     }
 
+    /** The chips replaced the dictated span; track the replacement instead. */
+    fun replaceLastCommitted(text: String) {
+        _lastCommitted.value = text
+    }
+
+    /** Drop the rewrite target (input view finished, field changed). */
+    fun clearLastCommitted() {
+        _lastCommitted.value = ""
+    }
+
     private fun finishToIdle() {
         cancelTimers()
+        if (_error.value == null) _lastCommitted.value = inserted.toString()
         _state.value = State.Idle
         job = null
         input = null

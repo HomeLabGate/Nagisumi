@@ -231,4 +231,18 @@
     <string name="voice_section_privacy">Privacy</string>
     <string name="voice_history">Local history</string>
     <string name="voice_history_summary">Keep dictated text on this phone. Off by default.</string>
+    <string name="voice_section_rewrite_styles">Rewrite styles</string>
+    <string name="voice_rewrite_styles_summary">Your own chips, shown after the built-in styles</string>
+    <string name="voice_rewrite_styles_count">%1$d of %2$d custom styles</string>
+    <string name="voice_style_up">Up</string>
+    <string name="voice_style_down">Down</string>
+    <string name="voice_style_delete">Delete</string>
+    <string name="voice_style_name">Style name</string>
+    <string name="voice_style_name_hint">Poem</string>
+    <string name="voice_style_instruction">Instruction</string>
+    <string name="voice_style_instruction_hint">Rewrite this as a short poem</string>
+    <string name="voice_style_add">Add style</string>
+    <string name="voice_style_save">Save style</string>
+    <string name="voice_style_add_hint">Give the style a name and an instruction</string>
+    <string name="voice_section_rewrite_model">Rewrite model</string>
 </resources>

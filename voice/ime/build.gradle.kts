@@ -35,6 +35,7 @@ dependencies {
     implementation(project(":voice:models"))
     implementation(project(":voice:rewrite"))
     implementation(libs.coroutines.android)
+    implementation(libs.datastore.preferences)
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.foundation)

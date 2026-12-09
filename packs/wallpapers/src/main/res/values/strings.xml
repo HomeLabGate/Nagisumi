@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Nagisumi Wallpapers</string>
+    <string name="gallery_title">Nagisumi Wallpapers</string>
+    <string name="gallery_intro">True-black wallpapers in two collections. Tap one, then Apply.</string>
+    <string name="apply">Apply</string>
+    <string name="applied">Wallpaper applied</string>
+    <string name="apply_failed">Could not apply wallpaper</string>
+</resources>

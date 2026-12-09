@@ -61,4 +61,14 @@
     <string name="bench_running">Running…</string>
     <string name="bench_done">Wrote %1$s</string>
     <string name="bench_table_header">pack,mode,clip,rtf,first_partial_ms,total_ms,load_ms,peak_pss_mb,wer</string>
+    <string name="rewrite_bench_title">Rewrite Bench</string>
+    <string name="rewrite_bench_subtitle">%1$d sample messages, every style, each downloaded LLM</string>
+    <string name="rewrite_bench_models">LLM models</string>
+    <string name="rewrite_bench_unverified">Installed · unverified</string>
+    <string name="rewrite_bench_download_size">Downloads on run · %1$d MB</string>
+    <string name="rewrite_bench_progress">Running %1$d of %2$d…</string>
+    <string name="rewrite_bench_export">Export CSV</string>
+    <string name="rewrite_bench_row_title">%1$s · %2$s · sample %3$d</string>
+    <string name="rewrite_bench_metrics">%1$s tokens/s · %2$d ms · peak %3$s MB</string>
+    <string name="rewrite_bench_rate">Rate</string>
 </resources>

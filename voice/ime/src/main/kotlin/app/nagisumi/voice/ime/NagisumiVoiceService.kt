@@ -37,7 +37,8 @@ import kotlinx.coroutines.cancel
 
 /**
  * Nagisumi Voice keyboard: tap the mic, speak, words appear live in the
- * field and finished chunks are cleaned and committed (task 079).
+ * field and finished chunks are cleaned and committed (task 079). Hold-to-
+ * talk, auto-stop and sensitive-field refusal are task 079a.
  *
  * Compose inside an IME needs the lifecycle, saved-state and view-model
  * owners Compose normally finds on an activity, so the service provides
@@ -67,12 +68,16 @@ class NagisumiVoiceService :
     private val engine by lazy {
         TinyAsrSpeechEngine(store, ModelPacks.DEFAULT_ENGLISH_PACK)
     }
+    /** Behaviour knobs; the settings screen that edits them is task 080. */
+    private val settings = VoiceSettings()
+
     private val session by lazy {
         DictationSession(
             scope = scope,
             engine = engine,
             frames = { recorder.frames() },
             sink = sink,
+            settings = { settings },
         )
     }
 
@@ -120,7 +125,10 @@ class NagisumiVoiceService :
                         transcript = transcript,
                         message = error,
                         action = panelAction,
+                        holdToTalk = settings.holdToTalk,
                         onMicClick = ::onMicClick,
+                        onHoldStart = ::onHoldStart,
+                        onHoldRelease = ::onHoldRelease,
                         onSwitchKeyboard = ::switchKeyboard,
                     )
                 }
@@ -128,9 +136,16 @@ class NagisumiVoiceService :
         }
     }
 
+    override fun onStartInput(info: EditorInfo?, restarting: Boolean) {
+        super.onStartInput(info, restarting)
+        if (SensitiveFieldPolicy.isSensitive(info)) session.cancel()
+        panelAction = currentAction(info)
+    }
+
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
-        panelAction = currentAction()
+        if (SensitiveFieldPolicy.isSensitive(info)) session.cancel()
+        panelAction = currentAction(info)
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_START)
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
     }
@@ -156,7 +171,7 @@ class NagisumiVoiceService :
             session.toggle()
             return
         }
-        panelAction = currentAction()
+        panelAction = currentAction(currentInputEditorInfo)
         when (panelAction) {
             VoicePanelAction.Dictate -> session.toggle()
             VoicePanelAction.AllowMicrophone -> startActivity(
@@ -164,10 +179,23 @@ class NagisumiVoiceService :
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             )
             VoicePanelAction.DownloadPack -> openVoiceSettings()
+            VoicePanelAction.SensitiveField -> Unit
         }
     }
 
-    private fun currentAction(): VoicePanelAction = when {
+    /** Hold-to-talk press: same gates as a tap, then start. */
+    private fun onHoldStart() {
+        if (session.state.value != DictationSession.State.Idle) return
+        panelAction = currentAction(currentInputEditorInfo)
+        if (panelAction == VoicePanelAction.Dictate) session.start()
+    }
+
+    private fun onHoldRelease() {
+        if (session.state.value == DictationSession.State.Listening) session.stop()
+    }
+
+    private fun currentAction(info: EditorInfo?): VoicePanelAction = when {
+        SensitiveFieldPolicy.isSensitive(info) -> VoicePanelAction.SensitiveField
         checkSelfPermission(Manifest.permission.RECORD_AUDIO) !=
             PackageManager.PERMISSION_GRANTED -> VoicePanelAction.AllowMicrophone
         !packInstalled() -> VoicePanelAction.DownloadPack

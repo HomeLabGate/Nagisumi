@@ -115,7 +115,7 @@ Built on Dewtype's tinyasr engine (see `docs/VOICE.md`); Dewtype is GPL-3.0-or-l
 - [x] 077 [ASR benchmark screen (debug only)](077-voice-benchmark.md) — 2026-12-09 — unit tests
 - [x] 078 [Voice IME service skeleton](078-voice-ime-skeleton.md) — 2026-12-09 — build only
 - [x] 079 [Live dictation into the text field](079-voice-ime-dictation.md) — 2026-12-09 — unit tests
-- [ ] 079a [Dictation polish: hold-to-talk, auto-stop, sensitive fields, feedback](079a-voice-ime-polish.md)
+- [x] 079a [Dictation polish: hold-to-talk, auto-stop, sensitive fields, feedback](079a-voice-ime-polish.md) — 2026-12-09 — unit tests
 - [ ] 080 [Voice settings and onboarding](080-voice-settings.md)
 - [ ] 081 [Mic in launcher search](081-voice-launcher-search.md)
 - [ ] 082 [Optional server engine (Dewtype profile)](082-voice-server-fallback.md)

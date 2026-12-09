@@ -10,4 +10,5 @@
     <string name="voice_panel_allow_mic">Allow microphone</string>
     <string name="voice_panel_download_pack">Download a voice pack</string>
     <string name="voice_panel_stop">Stop dictation</string>
+    <string name="voice_panel_sensitive">Voice is off in password fields</string>
 </resources>

@@ -9,6 +9,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -138,5 +139,74 @@ class DictationSessionTest {
         assertEquals(DictationSession.State.Idle, session.state.value)
         assertEquals(emptyList<String>(), sink.committed)
         assertEquals(1, sink.cleared)
+    }
+
+    @Test
+    fun `trailing silence auto-stops after speech`() = runTest {
+        val sink = FakeSink()
+        val engine = FakeEngine { frames ->
+            frames.collect { }
+            emit(AsrEvent.Final("hello"))
+        }
+        val loud = ShortArray(320) { 4_000 }
+        val quiet = ShortArray(320)
+        val session = DictationSession(
+            scope = this,
+            engine = engine,
+            frames = {
+                flow {
+                    repeat(20) { emit(loud) }
+                    repeat(120) { emit(quiet) }
+                    kotlinx.coroutines.awaitCancellation()
+                }
+            },
+            sink = sink,
+        )
+        session.start()
+        advanceUntilIdle()
+        assertEquals(listOf("hello"), sink.committed)
+        assertEquals(DictationSession.State.Idle, session.state.value)
+    }
+
+    @Test
+    fun `likely end of turn auto-stops after a pause`() = runTest {
+        val sink = FakeSink()
+        val engine = FakeEngine { frames ->
+            emit(AsrEvent.EndOfTurn(0.9f))
+            frames.collect { }
+            emit(AsrEvent.Final("done"))
+        }
+        val session = DictationSession(this, engine, { micFrames() }, sink)
+        session.start()
+        runCurrent()
+        assertEquals(DictationSession.State.Listening, session.state.value)
+        advanceTimeBy(900)
+        runCurrent()
+        advanceUntilIdle()
+        assertEquals(listOf("done"), sink.committed)
+        assertEquals(DictationSession.State.Idle, session.state.value)
+    }
+
+    @Test
+    fun `session limit auto-stops`() = runTest {
+        val sink = FakeSink()
+        val engine = FakeEngine { frames ->
+            frames.collect { }
+            emit(AsrEvent.Final("long"))
+        }
+        val session = DictationSession(
+            scope = this,
+            engine = engine,
+            frames = { micFrames() },
+            sink = sink,
+            settings = { VoiceSettings(sessionLimitSeconds = 60) },
+        )
+        session.start()
+        runCurrent()
+        advanceTimeBy(61_000)
+        runCurrent()
+        advanceUntilIdle()
+        assertEquals(listOf("long"), sink.committed)
+        assertEquals(DictationSession.State.Idle, session.state.value)
     }
 }

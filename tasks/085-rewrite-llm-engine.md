@@ -43,3 +43,11 @@ scripts/check-private.sh
 - docs/OPEN_QUESTIONS.md defaults (add questions, never change defaults)
 - LICENSE, NOTICE (unless this task says so)
 - `~/Work` (the wiki): only the phase-end step in AGENTS.md section 1b may touch it
+
+## Note (2026-12-09)
+
+LLM download hashes are now pinned: `LlmCatalog` carries the SHA-256 and exact
+size of every file at a pinned Hugging Face revision for both Qwen3 exports
+(0.6B `42e65089e1cc98d7be1f7cf031ba79372702f762`, 1.7B
+`e8aa6ef05a1b08da982f87fc1cc559de616fe27e`), so `VerifiedDownloader` checks
+every file and no unverified badge is needed.

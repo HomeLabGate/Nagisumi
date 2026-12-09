@@ -2,7 +2,6 @@
 // Copyright (C) 2026 Pourya FA
 package app.nagisumi.voice.models
 
-import app.nagisumi.core.common.SafeLog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -14,8 +13,8 @@ import java.io.File
  * ([dir], normally filesDir/models/llm/, see [inFilesDir]) with
  * [VerifiedDownloader]. A model counts as installed only when every catalog
  * file is present and the completion marker exists, so an interrupted
- * download never looks usable. Files without a pinned hash are logged with
- * their computed SHA-256 so the owner can pin them in [LlmCatalog] later.
+ * download never looks usable. Every file is checked against the SHA-256
+ * pinned in [LlmCatalog] for the model's pinned Hugging Face revision.
  */
 class LlmStore(
     private val dir: File,
@@ -40,11 +39,8 @@ class LlmStore(
                 currentCoroutineContext().ensureActive()
                 val base = done
                 val targetFile = File(target, file.name)
-                val hash = downloader.download(file.url, file.sha256, targetFile) { n ->
+                downloader.download(file.url, file.sha256, targetFile) { n ->
                     onProgress(base + n)
-                }
-                if (file.sha256 == null) {
-                    SafeLog.i(TAG) { "unverified ${model.id}/${file.name} sha256=$hash" }
                 }
                 done = base + file.bytes
                 onProgress(done)
@@ -58,7 +54,6 @@ class LlmStore(
     }
 
     companion object {
-        private const val TAG = "LlmStore"
         private const val MARKER = ".complete"
 
         /** The store under filesDir/models/llm/, where LLM models live on the phone. */

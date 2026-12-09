@@ -3,6 +3,8 @@
 The owner generates art with Gemini; the agent only imports, resizes and wires it. Raw Gemini
 output goes into `assets/raw/` (git-ignored); processed files are committed into the right module.
 
+> **Phase 7 handoff:** The [Modern and Traditional wallpaper packs](../design/wallpaper-packs/README.md) already contain finished wallpapers, thumbnails and matching pack icons. Reuse them for task 097; the generation prompts below are for new art. These pack icons are not a replacement for the suite-wide app icons.
+
 ## 1. Style rules for all art
 
 True black `#000000` background, white / light-grey only (`#F2F2F2`, `#9A9A9E`), optional very

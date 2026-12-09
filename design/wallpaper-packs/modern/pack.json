@@ -1,0 +1,114 @@
+{
+  "name": "Nagisumi Modern Style",
+  "cover": "stillwater",
+  "wallpapers": [
+    {
+      "id": "stillwater",
+      "name": "Stillwater",
+      "wallpaper": "wallpapers/01-stillwater.webp",
+      "thumbnail": "thumbnails/01-stillwater.webp",
+      "luma_pct": 2.08,
+      "source_crop_luma_pct": 2.03,
+      "tone_adjusted": false
+    },
+    {
+      "id": "ink-drop-unfurling",
+      "name": "Ink Drop Unfurling",
+      "wallpaper": "wallpapers/02-ink-drop-unfurling.webp",
+      "thumbnail": "thumbnails/02-ink-drop-unfurling.webp",
+      "luma_pct": 0.75,
+      "source_crop_luma_pct": 0.74,
+      "tone_adjusted": false
+    },
+    {
+      "id": "frosted-glass-edge",
+      "name": "Frosted Glass Edge",
+      "wallpaper": "wallpapers/03-frosted-glass-edge.webp",
+      "thumbnail": "thumbnails/03-frosted-glass-edge.webp",
+      "luma_pct": 1.3,
+      "source_crop_luma_pct": 1.29,
+      "tone_adjusted": false
+    },
+    {
+      "id": "moonless-mountain-ridge",
+      "name": "Moonless Mountain Ridge",
+      "wallpaper": "wallpapers/04-moonless-mountain-ridge.webp",
+      "thumbnail": "thumbnails/04-moonless-mountain-ridge.webp",
+      "luma_pct": 0.79,
+      "source_crop_luma_pct": 0.79,
+      "tone_adjusted": false
+    },
+    {
+      "id": "rain-on-black-glass",
+      "name": "Rain on Black Glass",
+      "wallpaper": "wallpapers/05-rain-on-black-glass.webp",
+      "thumbnail": "thumbnails/05-rain-on-black-glass.webp",
+      "luma_pct": 1.36,
+      "source_crop_luma_pct": 1.38,
+      "tone_adjusted": false
+    },
+    {
+      "id": "feather-in-shadow",
+      "name": "Feather in Shadow",
+      "wallpaper": "wallpapers/06-feather-in-shadow.webp",
+      "thumbnail": "thumbnails/06-feather-in-shadow.webp",
+      "luma_pct": 0.75,
+      "source_crop_luma_pct": 0.75,
+      "tone_adjusted": false
+    },
+    {
+      "id": "orbital-arcs",
+      "name": "Orbital Arcs",
+      "wallpaper": "wallpapers/07-orbital-arcs.webp",
+      "thumbnail": "thumbnails/07-orbital-arcs.webp",
+      "luma_pct": 0.17,
+      "source_crop_luma_pct": 0.17,
+      "tone_adjusted": false
+    },
+    {
+      "id": "wind-carved-dune",
+      "name": "Wind-Carved Dune",
+      "wallpaper": "wallpapers/08-wind-carved-dune.webp",
+      "thumbnail": "thumbnails/08-wind-carved-dune.webp",
+      "luma_pct": 2.16,
+      "source_crop_luma_pct": 2.17,
+      "tone_adjusted": false
+    },
+    {
+      "id": "smoke-ribbon",
+      "name": "Smoke Ribbon",
+      "wallpaper": "wallpapers/09-smoke-ribbon.webp",
+      "thumbnail": "thumbnails/09-smoke-ribbon.webp",
+      "luma_pct": 0.29,
+      "source_crop_luma_pct": 0.29,
+      "tone_adjusted": false
+    },
+    {
+      "id": "bamboo-silhouette",
+      "name": "Bamboo Silhouette",
+      "wallpaper": "wallpapers/10-bamboo-silhouette.webp",
+      "thumbnail": "thumbnails/10-bamboo-silhouette.webp",
+      "luma_pct": 0.4,
+      "source_crop_luma_pct": 0.4,
+      "tone_adjusted": false
+    },
+    {
+      "id": "distant-city-in-fog",
+      "name": "Distant City in Fog",
+      "wallpaper": "wallpapers/11-distant-city-in-fog.webp",
+      "thumbnail": "thumbnails/11-distant-city-in-fog.webp",
+      "luma_pct": 2.49,
+      "source_crop_luma_pct": 2.45,
+      "tone_adjusted": false
+    },
+    {
+      "id": "liquid-glass-ribbon",
+      "name": "Liquid Glass Ribbon",
+      "wallpaper": "wallpapers/12-liquid-glass-ribbon.webp",
+      "thumbnail": "thumbnails/12-liquid-glass-ribbon.webp",
+      "luma_pct": 2.09,
+      "source_crop_luma_pct": 2.05,
+      "tone_adjusted": false
+    }
+  ]
+}

@@ -12,6 +12,10 @@
 
 - `AGENTS.md` (rules) and `tasks/PROGRESS.md`
 
+## Artwork handoff
+
+The [Modern and Traditional packs](../design/wallpaper-packs/README.md) already contain 24 finished wallpapers, thumbnails, manifests and one matching mark per collection. Use those assets in place of the placeholder step when present; don't regenerate or re-encode them. This does not supply the per-app icons for tasks 094 or 095.
+
 ## Steps
 
 1. Create `packs/wallpapers` app: wallpapers in `assets/wallpapers/*.webp` + thumbnails + `index.json` (id, name). Exported `ContentProvider` (`app.nagisumi.wallpapers.provider`, read permission = SUITE) serving files; a simple gallery activity with Apply.
@@ -37,7 +41,7 @@ scripts/check-private.sh
 
 Only the owner can do these. Do not wait for them; mention the task number in the one-line report.
 
-- Generate 12 wallpapers with Gemini, import them, rebuild.
+- Verify both collections and their matching icons on-device after the app integration.
 
 ## Do not touch
 

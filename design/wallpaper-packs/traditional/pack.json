@@ -1,0 +1,114 @@
+{
+  "name": "Nagisumi Traditional Style",
+  "cover": "enso-and-reflection",
+  "wallpapers": [
+    {
+      "id": "enso-and-reflection",
+      "name": "Enso and Reflection",
+      "wallpaper": "wallpapers/01-enso-and-reflection.webp",
+      "thumbnail": "thumbnails/01-enso-and-reflection.webp",
+      "luma_pct": 11.5,
+      "source_crop_luma_pct": 19.85,
+      "tone_adjusted": true
+    },
+    {
+      "id": "reed-over-water",
+      "name": "Reed over Water",
+      "wallpaper": "wallpapers/02-reed-over-water.webp",
+      "thumbnail": "thumbnails/02-reed-over-water.webp",
+      "luma_pct": 11.28,
+      "source_crop_luma_pct": 11.26,
+      "tone_adjusted": false
+    },
+    {
+      "id": "pine-in-mist",
+      "name": "Pine in Mist",
+      "wallpaper": "wallpapers/03-pine-in-mist.webp",
+      "thumbnail": "thumbnails/03-pine-in-mist.webp",
+      "luma_pct": 11.69,
+      "source_crop_luma_pct": 11.67,
+      "tone_adjusted": false
+    },
+    {
+      "id": "distant-ridge",
+      "name": "Distant Ridge",
+      "wallpaper": "wallpapers/04-distant-ridge.webp",
+      "thumbnail": "thumbnails/04-distant-ridge.webp",
+      "luma_pct": 10.29,
+      "source_crop_luma_pct": 10.26,
+      "tone_adjusted": false
+    },
+    {
+      "id": "solitary-boat",
+      "name": "Solitary Boat",
+      "wallpaper": "wallpapers/05-solitary-boat.webp",
+      "thumbnail": "thumbnails/05-solitary-boat.webp",
+      "luma_pct": 9.75,
+      "source_crop_luma_pct": 9.73,
+      "tone_adjusted": false
+    },
+    {
+      "id": "rain-rings",
+      "name": "Rain Rings",
+      "wallpaper": "wallpapers/06-rain-rings.webp",
+      "thumbnail": "thumbnails/06-rain-rings.webp",
+      "luma_pct": 8.38,
+      "source_crop_luma_pct": 8.37,
+      "tone_adjusted": false
+    },
+    {
+      "id": "crane-in-ink",
+      "name": "Crane in Ink",
+      "wallpaper": "wallpapers/07-crane-in-ink.webp",
+      "thumbnail": "thumbnails/07-crane-in-ink.webp",
+      "luma_pct": 10.1,
+      "source_crop_luma_pct": 10.09,
+      "tone_adjusted": false
+    },
+    {
+      "id": "plum-blossom",
+      "name": "Plum Blossom",
+      "wallpaper": "wallpapers/08-plum-blossom.webp",
+      "thumbnail": "thumbnails/08-plum-blossom.webp",
+      "luma_pct": 8.5,
+      "source_crop_luma_pct": 8.49,
+      "tone_adjusted": false
+    },
+    {
+      "id": "swept-sand",
+      "name": "Swept Sand",
+      "wallpaper": "wallpapers/09-swept-sand.webp",
+      "thumbnail": "thumbnails/09-swept-sand.webp",
+      "luma_pct": 9.2,
+      "source_crop_luma_pct": 9.2,
+      "tone_adjusted": false
+    },
+    {
+      "id": "waning-moon",
+      "name": "Waning Moon",
+      "wallpaper": "wallpapers/10-waning-moon.webp",
+      "thumbnail": "thumbnails/10-waning-moon.webp",
+      "luma_pct": 9.78,
+      "source_crop_luma_pct": 9.77,
+      "tone_adjusted": false
+    },
+    {
+      "id": "inkstone",
+      "name": "Inkstone",
+      "wallpaper": "wallpapers/11-inkstone.webp",
+      "thumbnail": "thumbnails/11-inkstone.webp",
+      "luma_pct": 9.22,
+      "source_crop_luma_pct": 9.22,
+      "tone_adjusted": false
+    },
+    {
+      "id": "nagi-calligraphy",
+      "name": "Nagi Calligraphy",
+      "wallpaper": "wallpapers/12-nagi-calligraphy.webp",
+      "thumbnail": "thumbnails/12-nagi-calligraphy.webp",
+      "luma_pct": 11.53,
+      "source_crop_luma_pct": 17.79,
+      "tone_adjusted": true
+    }
+  ]
+}

@@ -92,12 +92,11 @@ fun VoiceSettingsScreen(onBack: () -> Unit) {
             }.getOrNull()
             val message = when (val result = text?.let { DewtypeProfileImport.parse(it) }) {
                 is DewtypeProfileImport.Result.Ok -> {
-                    edit {
-                        it.copy(
-                            engine = VoiceEngine.SERVER,
-                            serverProfile = result.profile,
-                        )
-                    }
+                    settings = settings.copy(
+                        engine = VoiceEngine.SERVER,
+                        serverProfile = result.profile,
+                    )
+                    store.save(settings)
                     context.getString(R.string.voice_server_imported, result.profile.name)
                 }
                 is DewtypeProfileImport.Result.Rejected -> result.reason

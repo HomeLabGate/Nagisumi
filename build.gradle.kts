@@ -7,3 +7,6 @@ plugins {
     alias(libs.plugins.kotlin.jvm) apply false
     alias(libs.plugins.ksp) apply false
 }
+
+// Release signing + R8 for every application module (task 098).
+apply(from = "gradle/signing.gradle.kts")

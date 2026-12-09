@@ -143,7 +143,7 @@ Built on Dewtype's tinyasr engine (see `docs/VOICE.md`); Dewtype is GPL-3.0-or-l
 
 ## Phase 8: Release and polish
 
-- [ ] 098 [Release signing for all modules](098-release-signing.md)
+- [x] 098 [Release signing for all modules](098-release-signing.md) 2026-12-09 build only
 - [ ] 099 [Accessibility and reduced motion pass](099-accessibility-pass.md)
 - [ ] 100 [Performance pass](100-performance-pass.md)
 - [ ] 101 [README screenshots and user guide](101-docs-guide.md)

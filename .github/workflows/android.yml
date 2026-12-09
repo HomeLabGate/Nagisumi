@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Pourya FA
 # Build, unit tests and lint for every module, plus privacy checks, on pull requests and main.
-# Debug only: release signing needs the local keystore/, which never reaches GitHub.
+# Release builds run unsigned here: the signing keystore/ never reaches GitHub
+# (docs/RELEASING.md), but R8/resource shrinking must still pass in CI.
 name: Android
 
 on:
@@ -37,8 +38,8 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
             "ndk;27.2.12479018" "cmake;3.22.1" > /dev/null
       - uses: gradle/actions/setup-gradle@v4
-      - name: Build, unit tests and lint
-        run: ./gradlew --console=plain assembleDebug test lintDebug
+      - name: Build (debug + unsigned release), unit tests and lint
+        run: ./gradlew --console=plain assembleDebug assembleRelease test lintDebug
 
   gitleaks:
     permissions:

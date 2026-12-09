@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <category title="Nagisumi suite"/>
+    <item drawable="icon_launcher"/>
+    <item drawable="icon_feed"/>
+    <item drawable="icon_files"/>
+    <item drawable="icon_gallery"/>
+    <item drawable="icon_music"/>
+    <item drawable="icon_nearby"/>
+    <item drawable="icon_notes"/>
+    <item drawable="icon_office"/>
+    <item drawable="icon_player"/>
+    <category title="System apps"/>
+    <item drawable="icon_phone"/>
+    <item drawable="icon_messages"/>
+    <item drawable="icon_camera"/>
+    <item drawable="icon_clock"/>
+    <item drawable="icon_calculator"/>
+    <item drawable="icon_calendar"/>
+    <item drawable="icon_maps"/>
+    <item drawable="icon_browser"/>
+    <item drawable="icon_settings"/>
+    <item drawable="icon_contacts"/>
+    <item drawable="icon_mail"/>
+    <item drawable="icon_photos"/>
+</resources>

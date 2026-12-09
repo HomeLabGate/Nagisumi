@@ -28,6 +28,7 @@ android {
 dependencies {
     implementation(project(":core:common"))
     implementation(project(":core:design"))
+    implementation(project(":core:servers"))
     implementation(project(":voice:asr"))
     implementation(project(":voice:audio"))
     implementation(project(":voice:core"))

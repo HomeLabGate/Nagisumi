@@ -38,20 +38,22 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.nagisumi.core.design.theme.NgColors
 import app.nagisumi.home.R
-import app.nagisumi.voice.asr.TinyAsrSpeechEngine
+import app.nagisumi.voice.asr.SpeechEngine
 import app.nagisumi.voice.audio.AudioRecorder
 import app.nagisumi.voice.core.CleanupOptions
 import app.nagisumi.voice.core.PipelineConfig
 import app.nagisumi.voice.ime.DictationSession
 import app.nagisumi.voice.ime.DictationSink
+import app.nagisumi.voice.ime.VoiceEngine
 import app.nagisumi.voice.ime.VoiceSettings
+import app.nagisumi.voice.ime.createVoiceEngine
 import app.nagisumi.voice.ime.VoiceSettingsStore
 import app.nagisumi.voice.models.ModelPacks
 import app.nagisumi.voice.models.PackStore
 
 /**
  * Mic in the drawer search pill (task 081): in-app dictation with the same
- * [TinyAsrSpeechEngine] and [DictationSession] as the voice keyboard, no IME
+ * engine and [DictationSession] as the voice keyboard, no IME
  * needed. Live partials and committed chunks fill the query as they arrive.
  * With no voice pack installed the tap offers Settings → Voice instead.
  */
@@ -70,7 +72,7 @@ fun VoiceSearchMic(
     val currentOnQueryChange by rememberUpdatedState(onQueryChange)
 
     var session by remember { mutableStateOf<DictationSession?>(null) }
-    var engine by remember { mutableStateOf<TinyAsrSpeechEngine?>(null) }
+    var engine by remember { mutableStateOf<SpeechEngine?>(null) }
     var showDownloadPack by remember { mutableStateOf(false) }
     var pendingStart by remember { mutableStateOf(false) }
 
@@ -109,7 +111,7 @@ fun VoiceSearchMic(
     fun startDictation() {
         val settings = VoiceSettingsStore(context).load()
         val pack = installedPack(store, settings)
-        if (pack == null) {
+        if (settings.engine == VoiceEngine.ON_DEVICE && pack == null) {
             showDownloadPack = true
             return
         }
@@ -135,7 +137,11 @@ fun VoiceSearchMic(
 
             override fun clearComposing() = publish()
         }
-        val newEngine = TinyAsrSpeechEngine(store, pack)
+        val newEngine = createVoiceEngine(
+            context,
+            if (pack != null) settings.copy(packId = pack) else settings,
+            store,
+        )
         engine = newEngine
         session = DictationSession(
             scope = scope,

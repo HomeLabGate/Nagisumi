@@ -7,6 +7,7 @@ import app.nagisumi.voice.asr.AsrEvent
 import app.nagisumi.voice.asr.SpeechEngine
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
@@ -19,12 +20,14 @@ import org.junit.Test
 class DictationSessionTest {
 
     private class FakeEngine(
-        private val script: suspend (frames: Flow<ShortArray>) -> List<AsrEvent>,
+        private val script: suspend FlowCollector<AsrEvent>.(
+            frames: Flow<ShortArray>,
+        ) -> Unit,
     ) : SpeechEngine {
         override val id = "fake"
         override suspend fun prepare(): Outcome<Unit> = Outcome.Ok(Unit)
         override fun transcribe(frames: Flow<ShortArray>): Flow<AsrEvent> = flow {
-            for (event in script(frames)) emit(event)
+            script(frames)
         }
         override fun release() = Unit
     }
@@ -56,13 +59,11 @@ class DictationSessionTest {
     fun `partial composes, commit commits with spacing, final adds the remainder`() = runTest {
         val sink = FakeSink(before = "Say")
         val engine = FakeEngine { frames ->
+            emit(AsrEvent.Partial("hello"))
+            emit(AsrEvent.Partial("hello world"))
             frames.collect { }
-            listOf(
-                AsrEvent.Partial("hello"),
-                AsrEvent.Partial("hello world"),
-                AsrEvent.Commit("hello world."),
-                AsrEvent.Final("hello world. Again"),
-            )
+            emit(AsrEvent.Commit("hello world."))
+            emit(AsrEvent.Final("hello world. Again"))
         }
         val session = DictationSession(
             scope = this,
@@ -90,7 +91,7 @@ class DictationSessionTest {
         val sink = FakeSink()
         val engine = FakeEngine { frames ->
             frames.collect { }
-            listOf(AsrEvent.Final("just this"))
+            emit(AsrEvent.Final("just this"))
         }
         val session = DictationSession(this, engine, { micFrames() }, sink)
         session.toggle()
@@ -105,7 +106,8 @@ class DictationSessionTest {
     fun `error surfaces, clears composing and returns to idle`() = runTest {
         val sink = FakeSink()
         val engine = FakeEngine {
-            listOf(AsrEvent.Partial("hel"), AsrEvent.Error("pack missing"))
+            emit(AsrEvent.Partial("hel"))
+            emit(AsrEvent.Error("pack missing"))
         }
         val session = DictationSession(this, engine, { micFrames() }, sink)
         session.start()
@@ -121,7 +123,7 @@ class DictationSessionTest {
         val sink = FakeSink()
         val engine = FakeEngine { frames ->
             frames.collect { }
-            listOf(AsrEvent.Final("never committed"))
+            emit(AsrEvent.Final("never committed"))
         }
         val session = DictationSession(
             this,

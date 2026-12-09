@@ -27,3 +27,5 @@ PRODUCT_PACKAGES += \
 PRODUCT_COPY_FILES += \
     vendor/nagisumi/permissions/privapp-permissions-nagisumi.xml:$(TARGET_COPY_OUT_SYSTEM)/etc/permissions/privapp-permissions-nagisumi.xml \
     vendor/nagisumi/default-permissions/default-permissions-nagisumi.xml:$(TARGET_COPY_OUT_SYSTEM)/etc/default-permissions/default-permissions-nagisumi.xml
+
+# Overlays are added to PRODUCT_PACKAGES here when they land (overlay/README.md).

@@ -26,7 +26,13 @@ android {
 }
 
 dependencies {
+    implementation(project(":core:common"))
     implementation(project(":core:design"))
+    implementation(project(":voice:asr"))
+    implementation(project(":voice:audio"))
+    implementation(project(":voice:core"))
+    implementation(project(":voice:models"))
+    implementation(libs.coroutines.android)
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.foundation)
@@ -36,4 +42,5 @@ dependencies {
     implementation(libs.lifecycle.viewmodel)
     implementation(libs.savedstate)
     testImplementation(libs.junit)
+    testImplementation(libs.coroutines.test)
 }

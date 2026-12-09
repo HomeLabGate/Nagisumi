@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Nagisumi Voice keyboard (task 078). Merged into the launcher, which
-         is the app the user enables under Settings, Keyboards. -->
+    <!-- Nagisumi Voice keyboard (tasks 078-079). Merged into the launcher,
+         which is the app the user enables under Settings, Keyboards. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
     <application>
         <service
             android:name=".NagisumiVoiceService"
@@ -16,6 +18,12 @@
                 android:name="android.view.im"
                 android:resource="@xml/method" />
         </service>
+
+        <!-- An IME cannot request RECORD_AUDIO; this asks and returns. -->
+        <activity
+            android:name=".MicPermissionActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
     </application>
 
 </manifest>

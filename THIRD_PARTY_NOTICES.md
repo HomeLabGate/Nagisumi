@@ -24,3 +24,5 @@ All dependencies must be GPL-3.0 compatible.
 | XZ for Java | 0BSD | https://tukaani.org/xz/java.html | `:core:files` |
 | libVLC (dynamically linked) | LGPL-2.1-or-later | https://www.videolan.org/vlc/libvlc.html | `:apps:player` |
 | NanoHTTPD | BSD-3-Clause | https://github.com/NanoHttpd/nanohttpd | `:apps:player`, `:apps:nearby` |
+| ONNX Runtime GenAI for Android (on-device LLM rewrite) | MIT | https://github.com/microsoft/onnxruntime-genai | `:voice:rewrite` |
+| Qwen3 0.6B / 1.7B int4 ONNX exports (downloaded at run time on request; hashes not pinned yet, shown unverified) | Apache-2.0 | https://huggingface.co/Qwen | `:voice:models` |

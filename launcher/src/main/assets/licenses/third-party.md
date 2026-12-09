@@ -15,3 +15,5 @@ All dependencies must be GPL-3.0 compatible.
 | AndroidX and Jetpack Compose (core, activity, lifecycle, navigation, datastore, compose UI, foundation, material3, icons) | Apache-2.0 | https://developer.android.com/jetpack/androidx | `:core:design`, `:launcher` |
 | Kotlin standard library, kotlinx.coroutines and kotlinx.serialization | Apache-2.0 | https://github.com/JetBrains/kotlin | all modules |
 | Haze (glass blur) | Apache-2.0 | https://github.com/chrisbanes/haze | `:core:design` |
+| ONNX Runtime GenAI for Android (on-device LLM rewrite) | MIT | https://github.com/microsoft/onnxruntime-genai | `:voice:rewrite` |
+| Qwen3 0.6B / 1.7B int4 ONNX exports (downloaded at run time on request; hashes not pinned yet, shown unverified) | Apache-2.0 | https://huggingface.co/Qwen | `:voice:models` |

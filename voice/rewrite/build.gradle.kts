@@ -24,6 +24,8 @@ dependencies {
     implementation(project(":core:common"))
     implementation(project(":voice:core"))
     implementation(libs.coroutines.core)
+    implementation(libs.onnxruntime.android)
+    implementation(libs.onnxruntime.genai.android)
     testImplementation(libs.junit)
     testImplementation(libs.coroutines.test)
 }

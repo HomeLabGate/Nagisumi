@@ -83,5 +83,7 @@ dependencies {
     implementation(libs.compose.icons.extended)
     implementation(libs.compose.material3)
     debugImplementation(libs.haze)
+    // Rewrite Bench (task 086) is debug-only; release never links the LLM engine.
+    debugImplementation(project(":voice:rewrite"))
     testImplementation(libs.junit)
 }

@@ -7,7 +7,7 @@ agents build and verify, the owner runs the release scripts.
 
 Every APK (launcher, suite apps, icon/wallpaper packs) is signed with one
 key from the local `keystore/` directory, wired up in
-`gradle/signing.gradle.kts`. `keystore/` is git-ignored; nothing in it is
+the root `build.gradle.kts`. `keystore/` is git-ignored; nothing in it is
 ever committed, printed, or uploaded.
 
 Without `keystore/`, `./gradlew assembleRelease` still succeeds, just

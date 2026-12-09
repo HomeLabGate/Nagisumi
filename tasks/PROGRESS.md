@@ -133,7 +133,7 @@ Built on Dewtype's tinyasr engine (see `docs/VOICE.md`); Dewtype is GPL-3.0-or-l
 
 ## Phase 7: Icons, wallpapers and theming
 
-- [ ] 091 [Icon pack support: discovery and appfilter parser](091-icon-pack-parser.md)
+- [x] 091 [Icon pack support: discovery and appfilter parser](091-icon-pack-parser.md) 2026-12-09 unit tests
 - [ ] 092 [Apply icon packs and themed icons](092-icon-pack-apply.md)
 - [ ] 093 [Asset import script](093-import-assets-script.md)
 - [ ] 094 [Nagisumi icon pack app](094-pack-icons-module.md)

@@ -118,7 +118,7 @@ fun FloatingGlassNav(
                         .semantics(mergeDescendants = true) {
                             contentDescription = item.label
                             role = Role.Tab
-                            selected = isSel
+                            this.selected = isSel
                         }
                         .clickable(interaction, indication = null) {
                             if (!isSel) haptics.tick()

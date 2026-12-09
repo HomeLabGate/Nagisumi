@@ -29,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nagisumi.core.design.components.GlassPill
@@ -67,6 +68,7 @@ private val SESSION_LIMITS = listOf(60, 120, 300, 600)
 @Composable
 fun VoiceSettingsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val store = remember(context) { VoiceSettingsStore(context) }
     val packStore = remember(context) { PackStore.inFilesDir(context.filesDir) }
     var settings by remember { mutableStateOf(store.load()) }
@@ -97,10 +99,10 @@ fun VoiceSettingsScreen(onBack: () -> Unit) {
                         serverProfile = result.profile,
                     )
                     store.save(settings)
-                    context.getString(R.string.voice_server_imported, result.profile.name)
+                    resources.getString(R.string.voice_server_imported, result.profile.name)
                 }
                 is DewtypeProfileImport.Result.Rejected -> result.reason
-                null -> context.getString(R.string.voice_server_import_failed)
+                null -> resources.getString(R.string.voice_server_import_failed)
             }
             Toast.makeText(context, message, Toast.LENGTH_LONG).show()
         }

@@ -1,0 +1,77 @@
+// Prebuilt Nagisumi APKs for a system image.
+//
+// The APK files are NOT committed: build the signed release APKs from
+// the Nagisumi repo (scripts/build-suite.sh) and copy them next to this
+// file with the names below before building the image. presigned keeps
+// the release signing key, so system copies update like store installs.
+
+android_app_import {
+    name: "NagisumiHome",
+    apk: "NagisumiHome.apk",
+    presigned: true,
+    // Priv-app: default HOME, double-tap lock, silent suite installs.
+    // Every signature|privileged permission it requests must be in
+    // ../permissions/privapp-permissions-nagisumi.xml.
+    privileged: true,
+    overrides: ["Launcher3", "Launcher3QuickStep", "Trebuchet"],
+}
+
+android_app_import {
+    name: "NagisumiFeed",
+    apk: "NagisumiFeed.apk",
+    presigned: true,
+}
+
+android_app_import {
+    name: "NagisumiFiles",
+    apk: "NagisumiFiles.apk",
+    presigned: true,
+}
+
+android_app_import {
+    name: "NagisumiGallery",
+    apk: "NagisumiGallery.apk",
+    presigned: true,
+}
+
+android_app_import {
+    name: "NagisumiMusic",
+    apk: "NagisumiMusic.apk",
+    presigned: true,
+}
+
+android_app_import {
+    name: "NagisumiNearby",
+    apk: "NagisumiNearby.apk",
+    presigned: true,
+}
+
+android_app_import {
+    name: "NagisumiNotes",
+    apk: "NagisumiNotes.apk",
+    presigned: true,
+}
+
+android_app_import {
+    name: "NagisumiOffice",
+    apk: "NagisumiOffice.apk",
+    presigned: true,
+}
+
+android_app_import {
+    name: "NagisumiPlayer",
+    apk: "NagisumiPlayer.apk",
+    presigned: true,
+}
+
+android_app_import {
+    name: "NagisumiIcons",
+    apk: "NagisumiIcons.apk",
+    presigned: true,
+}
+
+android_app_import {
+    name: "NagisumiWallpapers",
+    apk: "NagisumiWallpapers.apk",
+    presigned: true,
+}

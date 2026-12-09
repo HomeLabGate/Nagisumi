@@ -14,9 +14,10 @@ import app.nagisumi.core.design.theme.NgMotion
 /** Springy press feedback for glass controls, without adding a Material ripple. */
 fun Modifier.pressScale(interactionSource: InteractionSource): Modifier = composed {
     val pressed by interactionSource.collectIsPressedAsState()
+    val reduced = NgMotion.rememberReduced()
     val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.96f else 1f,
-        animationSpec = NgMotion.spring(),
+        targetValue = if (pressed && !reduced) 0.96f else 1f,
+        animationSpec = NgMotion.springOrFade(reduced),
         label = "pressScale",
     )
 

@@ -33,7 +33,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.nagisumi.core.design.theme.NgColors
@@ -191,7 +193,7 @@ fun VoiceSearchMic(
     )
     Box(
         modifier
-            .size(32.dp)
+            .size(48.dp)
             .clip(CircleShape)
             .background(
                 if (listening) {
@@ -200,7 +202,10 @@ fun VoiceSearchMic(
                     NgColors.TextTertiary.copy(alpha = 0.25f)
                 },
             )
-            .semantics { contentDescription = micLabel }
+            .semantics(mergeDescendants = true) {
+                contentDescription = micLabel
+                role = Role.Button
+            }
             .clickable { onMicClick() },
         contentAlignment = Alignment.Center,
     ) {

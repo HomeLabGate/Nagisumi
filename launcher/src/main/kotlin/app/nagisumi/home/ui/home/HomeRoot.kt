@@ -29,6 +29,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.nagisumi.core.design.theme.NgMotion
 import app.nagisumi.home.system.HomeRole
 import app.nagisumi.home.system.StatusBar
 import app.nagisumi.home.system.WindowBlurEffect
@@ -142,14 +143,17 @@ fun HomeRoot(
         HomeScreen(
             modifier = Modifier.graphicsLayer {
                 // Home recedes as the drawer rises: shrinks to 94% and fades out.
+                // Reduced motion keeps only the fade (task 099).
                 val fraction = drawer.fraction
-                scaleX = 1f - HOME_SHRINK * fraction
-                scaleY = 1f - HOME_SHRINK * fraction
+                val shrink = if (NgMotion.reduced(context)) 0f else HOME_SHRINK
+                scaleX = 1f - shrink * fraction
+                scaleY = 1f - shrink * fraction
                 alpha = 1f - fraction
             },
             clock = clock,
             onClockClick = onClockClick,
             dock = settings.dock,
+            dockLabels = apps.associate { it.key to it.label },
             dockIcon = { key -> AppIcon(key, viewModel.iconLoader) },
             onDockClick = { key, bounds -> viewModel.launch(key, bounds) },
             onDockLongClick = { key, bounds ->

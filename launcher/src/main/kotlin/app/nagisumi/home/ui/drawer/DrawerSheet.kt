@@ -32,6 +32,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -59,7 +60,9 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -90,12 +93,12 @@ enum class DrawerValue { Closed, Open }
 
 /** Drag state shared by the home page (swipe up) and the sheet itself. */
 @OptIn(ExperimentalFoundationApi::class)
-class DrawerState(initial: DrawerValue) {
+class DrawerState(initial: DrawerValue, private val reducedMotion: Boolean = false) {
     internal val draggable = AnchoredDraggableState(
         initialValue = initial,
         positionalThreshold = { distance -> distance * DRAWER_POSITIONAL_THRESHOLD_FRACTION },
         velocityThreshold = { DRAWER_VELOCITY_THRESHOLD },
-        snapAnimationSpec = NgMotion.spring(),
+        snapAnimationSpec = NgMotion.springOrFade(reducedMotion),
         decayAnimationSpec = exponentialDecay(),
     )
 
@@ -112,13 +115,23 @@ class DrawerState(initial: DrawerValue) {
 
     val isOpen: Boolean get() = draggable.settledValue == DrawerValue.Open
     val isClosed: Boolean get() = draggable.settledValue == DrawerValue.Closed
-    suspend fun open() = draggable.animateTo(DrawerValue.Open, NgMotion.spring())
-    suspend fun close() = draggable.animateTo(DrawerValue.Closed, NgMotion.spring())
+    suspend fun open() =
+        draggable.animateTo(DrawerValue.Open, NgMotion.springOrFade(reducedMotion))
+
+    suspend fun close() =
+        draggable.animateTo(DrawerValue.Closed, NgMotion.springOrFade(reducedMotion))
 }
 
 @Composable
-fun rememberDrawerState(initiallyOpen: Boolean): DrawerState =
-    remember { DrawerState(if (initiallyOpen) DrawerValue.Open else DrawerValue.Closed) }
+fun rememberDrawerState(initiallyOpen: Boolean): DrawerState {
+    val reduced = NgMotion.rememberReduced()
+    return remember(reduced) {
+        DrawerState(
+            if (initiallyOpen) DrawerValue.Open else DrawerValue.Closed,
+            reducedMotion = reduced,
+        )
+    }
+}
 
 /**
  * Drives the sheet from vertical drags anywhere inside [content]'s box, and keeps list scrolling
@@ -272,7 +285,11 @@ fun DrawerSheet(
                 text = "⚙",
                 style = NgType.title.copy(color = NgColors.TextSecondary),
                 modifier = Modifier
-                    .semantics { contentDescription = settingsLabel }
+                    .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                    .semantics(mergeDescendants = true) {
+                        contentDescription = settingsLabel
+                        role = Role.Button
+                    }
                     .clickable(onClick = onOpenSettings)
                     .padding(NgSpace.xs),
             )
@@ -379,6 +396,10 @@ private fun AppCell(
                 val r = coords.boundsInWindow()
                 bounds = Rect(r.left.toInt(), r.top.toInt(), r.right.toInt(), r.bottom.toInt())
             }
+            .semantics(mergeDescendants = true) {
+                contentDescription = app.label
+                role = Role.Button
+            }
             .combinedClickable(
                 onLongClick = { onLongPress(app, bounds) },
                 onClick = { onLaunch(app.key, bounds) },
@@ -436,6 +457,10 @@ private fun SearchResults(
                             r.right.toInt(),
                             r.bottom.toInt(),
                         )
+                    }
+                    .semantics(mergeDescendants = true) {
+                        contentDescription = app.label
+                        role = Role.Button
                     }
                     .combinedClickable(
                         onLongClick = { onLongPress(app, bounds) },

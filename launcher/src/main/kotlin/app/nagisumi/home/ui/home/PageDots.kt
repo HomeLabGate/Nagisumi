@@ -12,22 +12,34 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import app.nagisumi.core.design.theme.NgColors
 import app.nagisumi.core.design.theme.NgMotion
 import app.nagisumi.core.design.theme.NgRadius
+import app.nagisumi.home.R
 
 /** Small pills, one per page; the current page's pill is wider and brighter. */
 @Composable
 fun PageDots(count: Int, current: Int, modifier: Modifier = Modifier) {
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    val reduced = NgMotion.rememberReduced()
+    val label = stringResource(R.string.home_page_indicator, current + 1, count)
+    Row(
+        modifier.clearAndSetSemantics { contentDescription = label },
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
         repeat(count) { index ->
             val active = index == current
-            val width = animateDpAsState(if (active) 18.dp else 6.dp, NgMotion.spring())
+            val width = animateDpAsState(
+                if (active) 18.dp else 6.dp,
+                NgMotion.springOrFade(reduced),
+            )
             val color = animateColorAsState(
                 if (active) NgColors.TextPrimary else NgColors.TextTertiary,
-                NgMotion.gentle(),
+                NgMotion.gentleOrFade(reduced),
             )
             Box(
                 Modifier

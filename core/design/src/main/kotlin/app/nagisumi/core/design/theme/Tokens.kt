@@ -4,8 +4,13 @@ package app.nagisumi.core.design.theme
 
 import android.content.Context
 import android.provider.Settings
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -94,4 +99,22 @@ object NgMotion {
         Settings.Global.ANIMATOR_DURATION_SCALE,
         1f,
     ) == 0f
+
+    /** Short fade that replaces springs and scale when motion is reduced. */
+    fun <T> fade(): AnimationSpec<T> = tween(durationMillis = 120)
+
+    /** The spring, or a short fade when [reduced] (task 099). */
+    fun <T> springOrFade(reduced: Boolean): AnimationSpec<T> =
+        if (reduced) fade() else spring()
+
+    /** The gentle spring, or a short fade when [reduced]. */
+    fun <T> gentleOrFade(reduced: Boolean): AnimationSpec<T> =
+        if (reduced) fade() else gentle()
+
+    /** [reduced] for the current composition; re-read when the context changes. */
+    @Composable
+    fun rememberReduced(): Boolean {
+        val context = LocalContext.current
+        return remember(context) { reduced(context) }
+    }
 }

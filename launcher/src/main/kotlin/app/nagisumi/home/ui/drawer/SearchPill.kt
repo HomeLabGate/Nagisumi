@@ -7,7 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
@@ -27,7 +27,9 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -52,7 +54,7 @@ fun SearchPill(
     Row(
         modifier
             .fillMaxWidth()
-            .height(48.dp)
+            .heightIn(min = 48.dp)
             .clip(NgRadius.Pill)
             .background(NgColors.GlassFill)
             .padding(horizontal = NgSpace.l),
@@ -82,10 +84,13 @@ fun SearchPill(
             val clearLabel = stringResource(R.string.search_clear)
             Box(
                 Modifier
-                    .size(24.dp)
+                    .size(48.dp)
                     .clip(CircleShape)
                     .background(NgColors.TextTertiary.copy(alpha = 0.4f))
-                    .semantics { contentDescription = clearLabel }
+                    .semantics(mergeDescendants = true) {
+                        contentDescription = clearLabel
+                        role = Role.Button
+                    }
                     .clickable { onQueryChange("") },
                 contentAlignment = Alignment.Center,
             ) {

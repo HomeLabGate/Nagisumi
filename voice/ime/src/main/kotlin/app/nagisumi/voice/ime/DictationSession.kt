@@ -4,6 +4,8 @@ package app.nagisumi.voice.ime
 
 import app.nagisumi.voice.asr.AsrEvent
 import app.nagisumi.voice.asr.SpeechEngine
+import app.nagisumi.voice.audio.EnergyVad
+import app.nagisumi.voice.audio.SessionLimit
 import app.nagisumi.voice.core.DictationPipeline
 import app.nagisumi.voice.core.PipelineConfig
 import app.nagisumi.voice.core.PipelineResult
@@ -11,6 +13,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -40,6 +43,10 @@ interface DictationSink {
  * tests drive it with a fake engine. [stop] ends the frame flow, which is
  * what makes the engine finish and emit [AsrEvent.Final]; the recorder job
  * behind [frames] is cancelled at the same time so the mic closes at once.
+ *
+ * Auto-stop (task 079a): trailing silence after speech, a likely
+ * [AsrEvent.EndOfTurn] followed by a pause, and the [SessionLimit] length
+ * all end the session the same way [stop] does.
  */
 class DictationSession(
     private val scope: CoroutineScope,
@@ -48,6 +55,7 @@ class DictationSession(
     private val sink: DictationSink,
     private val pipeline: DictationPipeline = DictationPipeline(),
     private val config: () -> PipelineConfig = { PipelineConfig() },
+    private val settings: () -> VoiceSettings = { VoiceSettings() },
 ) {
     enum class State { Idle, Listening, Finishing }
 
@@ -63,6 +71,8 @@ class DictationSession(
 
     private var job: Job? = null
     private var frameJob: Job? = null
+    private var limitJob: Job? = null
+    private var endOfTurnJob: Job? = null
     private var input: Channel<ShortArray>? = null
     private val committedRaw = ArrayList<String>()
     private var partial = ""
@@ -84,9 +94,22 @@ class DictationSession(
         _state.value = State.Listening
         val channel = Channel<ShortArray>(Channel.UNLIMITED)
         input = channel
+        val current = settings()
+        val silence = if (current.autoStopOnSilence) {
+            EnergyVad.AutoStopDetector()
+        } else {
+            null
+        }
+        limitJob = scope.launch {
+            delay(SessionLimit.sanitize(current.sessionLimitSeconds) * 1_000L)
+            stop()
+        }
         frameJob = scope.launch {
             try {
-                frames().collect { channel.trySend(it) }
+                frames().collect { frame ->
+                    channel.trySend(frame)
+                    if (silence != null && silence.processChunk(frame)) stop()
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -112,6 +135,7 @@ class DictationSession(
     fun stop() {
         if (_state.value != State.Listening) return
         _state.value = State.Finishing
+        cancelTimers()
         frameJob?.cancel()
         frameJob = null
         input?.close()
@@ -119,6 +143,7 @@ class DictationSession(
 
     /** Abandon the session at once (input view finished, service destroyed). */
     fun cancel() {
+        cancelTimers()
         frameJob?.cancel()
         frameJob = null
         job?.cancel()
@@ -135,6 +160,8 @@ class DictationSession(
         when (event) {
             is AsrEvent.Partial -> {
                 if (_state.value == State.Listening && event.text.isNotBlank()) {
+                    endOfTurnJob?.cancel()
+                    endOfTurnJob = null
                     partial = event.text.trim()
                     sink.setComposing(partial)
                     publishTranscript()
@@ -147,11 +174,28 @@ class DictationSession(
                 finishToIdle()
             }
             is AsrEvent.Error -> fail(event.message)
-            is AsrEvent.EndOfTurn -> Unit
+            is AsrEvent.EndOfTurn -> {
+                if (_state.value == State.Listening && event.probability > 0.5f) {
+                    endOfTurnJob?.cancel()
+                    endOfTurnJob = scope.launch {
+                        delay(settings().endOfTurnPauseMs)
+                        stop()
+                    }
+                }
+            }
         }
     }
 
+    private fun cancelTimers() {
+        limitJob?.cancel()
+        limitJob = null
+        endOfTurnJob?.cancel()
+        endOfTurnJob = null
+    }
+
     private fun commitChunk(raw: String) {
+        endOfTurnJob?.cancel()
+        endOfTurnJob = null
         val text = raw.trim()
         if (text.isEmpty()) return
         committedRaw.add(text)
@@ -190,6 +234,7 @@ class DictationSession(
     }
 
     private fun fail(message: String) {
+        cancelTimers()
         _error.value = message
         sink.clearComposing()
         frameJob?.cancel()
@@ -199,6 +244,7 @@ class DictationSession(
     }
 
     private fun finishToIdle() {
+        cancelTimers()
         _state.value = State.Idle
         job = null
         input = null

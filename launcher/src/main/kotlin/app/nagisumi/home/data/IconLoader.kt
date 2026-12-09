@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import app.nagisumi.core.design.theme.NgColors
+import app.nagisumi.launcher.core.AppEntry
 import app.nagisumi.launcher.core.AppKey
 import app.nagisumi.launcher.core.IconStyle
 import app.nagisumi.launcher.core.LauncherSettings
@@ -67,6 +68,15 @@ class IconLoader(
             val bitmap = styled?.let { badged(key, it) } ?: render(info.getBadgedIcon(0))
             bitmap.asImageBitmap().also { cache.put(cacheKey, it) }
         }
+    }
+
+    /**
+     * Warms the cache for the first drawer screens (task 100) so opening the
+     * drawer does not decode icons during the open animation. Sequential on
+     * purpose: [load] already hops to IO and cache hits return at once.
+     */
+    suspend fun prefetch(keys: List<AppKey>) {
+        for (key in keys) load(key)
     }
 
     /** Drops cached icons and reloads visible ones after a style change. */
@@ -155,3 +165,17 @@ class IconLoader(
         const val MONO_INSET = 0.16f
     }
 }
+
+/** Icons to prefetch: the first [limit] visible drawer apps, hidden ones skipped. */
+internal fun iconPrefetchKeys(
+    apps: List<AppEntry>,
+    hidden: Set<AppKey>,
+    limit: Int = ICON_PREFETCH_LIMIT,
+): List<AppKey> = apps.asSequence()
+    .filter { it.key !in hidden }
+    .take(limit)
+    .map { it.key }
+    .toList()
+
+/** Roughly the first two drawer screens (4 columns x 6 rows x 2). */
+internal const val ICON_PREFETCH_LIMIT = 48

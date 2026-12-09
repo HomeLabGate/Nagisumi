@@ -79,6 +79,8 @@ dependencies {
     implementation(libs.navigation.compose)
     implementation(libs.lifecycle.viewmodel.compose)
     implementation(libs.okhttp)
+    // Installs the hand-written baseline profile (task 100) at first run.
+    implementation(libs.androidx.profileinstaller)
     implementation(libs.coroutines.android)
     implementation(libs.compose.icons.extended)
     implementation(libs.compose.material3)

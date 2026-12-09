@@ -15,6 +15,7 @@ import app.nagisumi.core.servers.remote.RemoteAuth
 import app.nagisumi.home.data.AppRepository
 import app.nagisumi.home.data.DefaultAppResolver
 import app.nagisumi.home.data.IconLoader
+import app.nagisumi.home.data.iconPrefetchKeys
 import app.nagisumi.home.data.IconPackRepository
 import app.nagisumi.home.data.SettingsRepository
 import app.nagisumi.home.widgets.WidgetController
@@ -66,6 +67,17 @@ class AppContainer(context: Context) {
         val uri = Uri.parse(AccountsContract.ACCOUNTS_URI)
         scope.launch {
             accounts.accounts.collect { resolver.notifyChange(uri, null) }
+        }
+        // Prefetch the first two drawer screens once the app list is known
+        // (task 100); cache hits make repeats after package changes cheap.
+        scope.launch {
+            appRepository.apps.collect { apps ->
+                if (apps.isNotEmpty()) {
+                    iconLoader.prefetch(
+                        iconPrefetchKeys(apps, settingsRepository.settings.value.hidden),
+                    )
+                }
+            }
         }
         // Icon style changes invalidate the icon cache and reload visible icons.
         scope.launch {

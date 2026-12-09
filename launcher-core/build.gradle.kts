@@ -20,5 +20,7 @@ kotlin {
 
 dependencies {
     implementation(libs.kotlinx.serialization.json)
+    // appfilter.xml parsing that also runs in JVM tests (task 091).
+    implementation(libs.kxml2)
     testImplementation(libs.junit)
 }

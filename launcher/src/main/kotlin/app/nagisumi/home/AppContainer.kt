@@ -15,6 +15,7 @@ import app.nagisumi.core.servers.remote.RemoteAuth
 import app.nagisumi.home.data.AppRepository
 import app.nagisumi.home.data.DefaultAppResolver
 import app.nagisumi.home.data.IconLoader
+import app.nagisumi.home.data.IconPackRepository
 import app.nagisumi.home.data.SettingsRepository
 import app.nagisumi.home.widgets.WidgetController
 import java.io.File
@@ -52,6 +53,7 @@ class AppContainer(context: Context) {
     val appRepository = AppRepository(context)
     val defaultApps = DefaultAppResolver(context)
     val iconLoader = IconLoader(appRepository)
+    val iconPacks = IconPackRepository(context)
 
     init {
         // Let suite apps observing the provider see account changes at once.

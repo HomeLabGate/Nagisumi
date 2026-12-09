@@ -188,6 +188,62 @@ class DictationSessionTest {
     }
 
     @Test
+    fun `command mode keeps selection untouched and reports instruction`() = runTest {
+        val sink = FakeSink()
+        val engine = FakeEngine { frames ->
+            emit(AsrEvent.Partial("make it"))
+            frames.collect { }
+            emit(AsrEvent.Commit("make it formal"))
+            emit(AsrEvent.Final("make it formal"))
+        }
+        var command: Pair<String, String>? = null
+        val session = DictationSession(
+            scope = this,
+            engine = engine,
+            frames = { micFrames() },
+            sink = sink,
+            onCommand = { selection, instruction -> command = selection to instruction },
+        )
+        session.start("hello there")
+        assertEquals(true, session.editingSelection.value)
+        runCurrent()
+        session.stop()
+        advanceUntilIdle()
+
+        assertEquals("hello there" to "make it formal", command)
+        assertEquals(emptyList<String>(), sink.composing)
+        assertEquals(emptyList<String>(), sink.committed)
+        assertEquals(0, sink.cleared)
+        assertEquals(false, session.editingSelection.value)
+        assertEquals("", session.lastCommitted.value)
+        assertEquals(DictationSession.State.Idle, session.state.value)
+    }
+
+    @Test
+    fun `empty selection stays plain dictation`() = runTest {
+        val sink = FakeSink()
+        val engine = FakeEngine { frames ->
+            frames.collect { }
+            emit(AsrEvent.Final("just this"))
+        }
+        var commanded = false
+        val session = DictationSession(
+            scope = this,
+            engine = engine,
+            frames = { micFrames() },
+            sink = sink,
+            onCommand = { _, _ -> commanded = true },
+        )
+        session.start("")
+        assertEquals(false, session.editingSelection.value)
+        runCurrent()
+        session.stop()
+        advanceUntilIdle()
+        assertEquals(listOf("just this"), sink.committed)
+        assertEquals(false, commanded)
+    }
+
+    @Test
     fun `session limit auto-stops`() = runTest {
         val sink = FakeSink()
         val engine = FakeEngine { frames ->

@@ -85,6 +85,7 @@ fun VoicePanel(
     onHoldStart: () -> Unit,
     onHoldRelease: () -> Unit,
     onSwitchKeyboard: () -> Unit,
+    editingSelection: Boolean = false,
     showRewriteChips: Boolean = false,
     runningStyle: RewriteStyle? = null,
     undoAvailable: Boolean = false,
@@ -95,6 +96,11 @@ fun VoicePanel(
     val sensitive = action == VoicePanelAction.SensitiveField
     val line = when {
         sensitive -> stringResource(R.string.voice_panel_sensitive)
+        editingSelection && transcript.isNotEmpty() -> stringResource(
+            R.string.voice_panel_editing_selection_instruction,
+            transcript,
+        )
+        editingSelection -> stringResource(R.string.voice_panel_editing_selection)
         transcript.isNotEmpty() -> transcript
         message != null -> message
         listening -> stringResource(R.string.voice_panel_listening)

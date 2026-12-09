@@ -10,6 +10,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,11 +21,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Keyboard
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.Stop
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -51,11 +54,13 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.nagisumi.core.design.components.GlassPill
 import app.nagisumi.core.design.theme.NgColors
 import app.nagisumi.core.design.theme.NgGlass
 import app.nagisumi.core.design.theme.NgRadius
 import app.nagisumi.core.design.theme.NgSpace
 import app.nagisumi.core.design.theme.NgType
+import app.nagisumi.voice.rewrite.RewriteStyle
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** What tapping the mic does right now. */
@@ -80,6 +85,11 @@ fun VoicePanel(
     onHoldStart: () -> Unit,
     onHoldRelease: () -> Unit,
     onSwitchKeyboard: () -> Unit,
+    showRewriteChips: Boolean = false,
+    runningStyle: RewriteStyle? = null,
+    undoAvailable: Boolean = false,
+    onRewriteChip: (RewriteStyle) -> Unit = {},
+    onUndoRewrite: () -> Unit = {},
 ) {
     val listening = state == DictationSession.State.Listening
     val sensitive = action == VoicePanelAction.SensitiveField
@@ -125,6 +135,31 @@ fun VoicePanel(
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth(),
         )
+        if (showRewriteChips) {
+            Spacer(Modifier.height(NgSpace.m))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(NgSpace.s),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                for (style in REWRITE_CHIPS) {
+                    if (style == runningStyle) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            color = NgColors.TextPrimary,
+                            strokeWidth = 2.dp,
+                        )
+                    }
+                    GlassPill(
+                        text = stringResource(style.labelRes()),
+                        selected = style == runningStyle,
+                        onClick = { if (runningStyle == null) onRewriteChip(style) },
+                    )
+                }
+            }
+        }
         Spacer(Modifier.weight(1f))
         Box(contentAlignment = Alignment.Center) {
             if (listening) BreathingRing()
@@ -232,6 +267,14 @@ fun VoicePanel(
                     tint = NgColors.TextSecondary,
                 )
             }
+            Spacer(Modifier.weight(1f))
+            if (undoAvailable) {
+                GlassPill(
+                    text = stringResource(R.string.voice_panel_undo),
+                    selected = false,
+                    onClick = onUndoRewrite,
+                )
+            }
         }
     }
 }
@@ -265,4 +308,22 @@ private fun BreathingRing() {
             .alpha(alpha)
             .border(NgGlass.border, NgColors.TextPrimary, CircleShape),
     )
+}
+
+/** Chips shown after dictation, in panel order (task 087). */
+private val REWRITE_CHIPS = listOf(
+    RewriteStyle.FIX,
+    RewriteStyle.SHORTER,
+    RewriteStyle.FORMAL,
+    RewriteStyle.FRIENDLY,
+    RewriteStyle.LIST,
+)
+
+private fun RewriteStyle.labelRes(): Int = when (this) {
+    RewriteStyle.FIX -> R.string.voice_chip_fix
+    RewriteStyle.SHORTER -> R.string.voice_chip_shorter
+    RewriteStyle.FORMAL -> R.string.voice_chip_formal
+    RewriteStyle.FRIENDLY -> R.string.voice_chip_friendly
+    RewriteStyle.LIST -> R.string.voice_chip_list
+    RewriteStyle.CUSTOM -> R.string.voice_chip_custom
 }

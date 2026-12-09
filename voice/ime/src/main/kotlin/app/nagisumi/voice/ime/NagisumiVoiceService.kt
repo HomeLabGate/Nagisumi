@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import android.inputmethodservice.InputMethodService
 import android.view.View
 import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.ExtractedTextRequest
 import android.view.inputmethod.InputMethodManager
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -25,17 +26,25 @@ import androidx.savedstate.SavedStateRegistry
 import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import app.nagisumi.core.common.Outcome
 import app.nagisumi.core.design.theme.NagisumiTheme
 import app.nagisumi.voice.asr.SpeechEngine
 import app.nagisumi.voice.audio.AudioRecorder
 import app.nagisumi.voice.models.ModelPacks
 import app.nagisumi.voice.core.CleanupOptions
 import app.nagisumi.voice.core.PipelineConfig
+import app.nagisumi.voice.models.LlmCatalog
+import app.nagisumi.voice.models.LlmStore
 import app.nagisumi.voice.models.PackStore
+import app.nagisumi.voice.rewrite.RewriteStyle
+import app.nagisumi.voice.rewrite.llm.LlmRewriteEngine
+import app.nagisumi.voice.rewrite.rules.RuleRewriteEngine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 
 /**
  * Nagisumi Voice keyboard: tap the mic, speak, words appear live in the
@@ -120,6 +129,17 @@ class NagisumiVoiceService :
     /** What the mic tap does; refreshed whenever the input view starts. */
     private var panelAction by mutableStateOf(VoicePanelAction.Dictate)
 
+    // Rewrite chips (task 087): running style, one-shot undo, panel note.
+    private var runningStyle by mutableStateOf<RewriteStyle?>(null)
+    private var rewriteNote by mutableStateOf<String?>(null)
+    private var undo by mutableStateOf<UndoRewrite?>(null)
+    private var rewriteJob: Job? = null
+    private val ruleEngine = RuleRewriteEngine()
+    private var llmEngine: LlmRewriteEngine? = null
+    private var llmModelId: String? = null
+
+    private data class UndoRewrite(val original: String, val replacement: String)
+
     private val sink = object : DictationSink {
         override fun textBeforeCursor(): String? =
             currentInputConnection?.getTextBeforeCursor(BEFORE_CURSOR_CHARS, 0)?.toString()
@@ -159,16 +179,24 @@ class NagisumiVoiceService :
                     val state by session.state.collectAsState()
                     val transcript by session.transcript.collectAsState()
                     val error by session.error.collectAsState()
+                    val lastCommitted by session.lastCommitted.collectAsState()
                     VoicePanel(
                         state = state,
                         transcript = transcript,
-                        message = error,
+                        message = rewriteNote ?: error,
                         action = panelAction,
                         holdToTalk = settings.holdToTalk,
                         onMicClick = ::onMicClick,
                         onHoldStart = ::onHoldStart,
                         onHoldRelease = ::onHoldRelease,
                         onSwitchKeyboard = ::switchKeyboard,
+                        showRewriteChips = state == DictationSession.State.Idle &&
+                            lastCommitted.isNotBlank() &&
+                            panelAction != VoicePanelAction.SensitiveField,
+                        runningStyle = runningStyle,
+                        undoAvailable = undo != null,
+                        onRewriteChip = ::onRewriteChip,
+                        onUndoRewrite = ::onUndoRewrite,
                     )
                 }
             }
@@ -191,13 +219,17 @@ class NagisumiVoiceService :
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
+        cancelRewrite()
         session.cancel()
+        session.clearLastCommitted()
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_STOP)
         super.onFinishInputView(finishingInput)
     }
 
     override fun onDestroy() {
+        cancelRewrite()
+        llmEngine?.close()
         session.cancel()
         engine.release()
         scope.cancel()
@@ -213,7 +245,10 @@ class NagisumiVoiceService :
         }
         panelAction = currentAction(currentInputEditorInfo)
         when (panelAction) {
-            VoicePanelAction.Dictate -> session.toggle()
+            VoicePanelAction.Dictate -> {
+                cancelRewrite()
+                session.toggle()
+            }
             VoicePanelAction.AllowMicrophone -> startActivity(
                 Intent(this, MicPermissionActivity::class.java)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
@@ -227,11 +262,98 @@ class NagisumiVoiceService :
     private fun onHoldStart() {
         if (session.state.value != DictationSession.State.Idle) return
         panelAction = currentAction(currentInputEditorInfo)
-        if (panelAction == VoicePanelAction.Dictate) session.start()
+        if (panelAction == VoicePanelAction.Dictate) {
+            cancelRewrite()
+            session.start()
+        }
     }
 
     private fun onHoldRelease() {
         if (session.state.value == DictationSession.State.Listening) session.stop()
+    }
+
+    /**
+     * Chip tap: rewrite the just-dictated span in place. Fix/List run on
+     * rules instantly; the rest need an installed LLM model.
+     */
+    private fun onRewriteChip(style: RewriteStyle) {
+        if (runningStyle != null) return
+        val committed = session.lastCommitted.value
+        if (committed.isBlank()) return
+        val engine = when (style) {
+            RewriteStyle.FIX, RewriteStyle.LIST -> ruleEngine
+            else -> llmEngineOrNull() ?: run {
+                rewriteNote = getString(R.string.voice_panel_download_rewrite_model)
+                return
+            }
+        }
+        rewriteNote = null
+        runningStyle = style
+        rewriteJob = scope.launch {
+            val (prefix, core) = RewriteSpan.splitPrefix(committed)
+            when (val result = engine.rewrite(core, style)) {
+                is Outcome.Ok -> {
+                    val replacement = prefix + result.value.trim()
+                    if (replaceSpan(committed, replacement)) {
+                        undo = UndoRewrite(committed, replacement)
+                        session.replaceLastCommitted(replacement)
+                    }
+                }
+                is Outcome.Err ->
+                    rewriteNote = getString(R.string.voice_panel_rewrite_failed)
+            }
+            runningStyle = null
+            rewriteJob = null
+        }
+    }
+
+    /** Undo restores the pre-rewrite text once. */
+    private fun onUndoRewrite() {
+        val pending = undo ?: return
+        if (replaceSpan(pending.replacement, pending.original)) {
+            session.replaceLastCommitted(pending.original)
+        }
+        undo = null
+    }
+
+    /** Selects the span holding [expected] and commits [replacement] over it. */
+    private fun replaceSpan(expected: String, replacement: String): Boolean {
+        val connection = currentInputConnection ?: return false
+        val extracted = connection.getExtractedText(ExtractedTextRequest(), 0)
+            ?: return false
+        val span = RewriteSpan.locate(
+            extracted.text.toString(),
+            extracted.selectionStart,
+            extracted.selectionEnd,
+            expected,
+        ) ?: return false
+        connection.beginBatchEdit()
+        try {
+            connection.setSelection(span.start, span.end)
+            connection.commitText(replacement, 1)
+        } finally {
+            connection.endBatchEdit()
+        }
+        return true
+    }
+
+    private fun llmEngineOrNull(): LlmRewriteEngine? {
+        val store = LlmStore.inFilesDir(filesDir)
+        val model = LlmCatalog.all.firstOrNull { store.isInstalled(it) } ?: return null
+        if (llmModelId != model.id) {
+            llmEngine?.close()
+            llmEngine = LlmRewriteEngine(store.modelDir(model))
+            llmModelId = model.id
+        }
+        return llmEngine
+    }
+
+    private fun cancelRewrite() {
+        rewriteJob?.cancel()
+        rewriteJob = null
+        runningStyle = null
+        rewriteNote = null
+        undo = null
     }
 
     private fun currentAction(info: EditorInfo?): VoicePanelAction = when {
@@ -257,7 +379,9 @@ class NagisumiVoiceService :
     }
 
     private fun switchKeyboard() {
+        cancelRewrite()
         session.cancel()
+        session.clearLastCommitted()
         if (!switchToPreviousInputMethod()) {
             val imm = getSystemService(InputMethodManager::class.java)
             imm?.showInputMethodPicker()

@@ -11,4 +11,13 @@
     <string name="voice_panel_download_pack">Download a voice pack</string>
     <string name="voice_panel_stop">Stop dictation</string>
     <string name="voice_panel_sensitive">Voice is off in password fields</string>
+    <string name="voice_chip_fix">Fix</string>
+    <string name="voice_chip_shorter">Shorter</string>
+    <string name="voice_chip_formal">Formal</string>
+    <string name="voice_chip_friendly">Friendly</string>
+    <string name="voice_chip_list">List</string>
+    <string name="voice_chip_custom">Custom</string>
+    <string name="voice_panel_undo">Undo</string>
+    <string name="voice_panel_download_rewrite_model">Download a rewrite model</string>
+    <string name="voice_panel_rewrite_failed">Rewrite failed</string>
 </resources>

@@ -33,6 +33,7 @@ dependencies {
     implementation(project(":voice:audio"))
     implementation(project(":voice:core"))
     implementation(project(":voice:models"))
+    implementation(project(":voice:rewrite"))
     implementation(libs.coroutines.android)
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)

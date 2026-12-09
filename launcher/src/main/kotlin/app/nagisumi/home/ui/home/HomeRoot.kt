@@ -44,6 +44,7 @@ import app.nagisumi.home.ui.menu.HomeMenu
 import app.nagisumi.home.ui.menu.HomeMenuItem
 import app.nagisumi.home.ui.menu.MenuTarget
 import app.nagisumi.home.ui.menu.RenameDialog
+import app.nagisumi.home.ui.wallpaper.WallpaperPicker
 import app.nagisumi.home.ui.widgets.WidgetPicker
 import app.nagisumi.home.ui.widgets.WidgetsPage
 import kotlinx.coroutines.launch
@@ -93,6 +94,7 @@ fun HomeRoot(
         viewModel.widgetController.onBindResult(activity, result.resultCode == Activity.RESULT_OK)
     }
     var homeMenuAt by remember { mutableStateOf<IntOffset?>(null) }
+    var pickingWallpaper by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf<MenuTarget?>(null) }
     var menu by remember { mutableStateOf<MenuTarget?>(null) }
     val menuActions = remember(viewModel, settings.hasFreeDockSlot) {
@@ -255,13 +257,14 @@ fun HomeRoot(
                         scope.launch { pagerState.animateScrollToPage(1) }
                     },
                     HomeMenuItem(stringResource(R.string.menu_wallpaper)) {
-                        val intent = Intent(Intent.ACTION_SET_WALLPAPER)
-                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        runCatching { context.startActivity(intent) }
+                        pickingWallpaper = true
                     },
                 ),
                 onDismiss = { homeMenuAt = null },
             )
+        }
+        if (pickingWallpaper) {
+            WallpaperPicker(onDismiss = { pickingWallpaper = false })
         }
         renaming?.let { target ->
             RenameDialog(

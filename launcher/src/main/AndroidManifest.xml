@@ -23,6 +23,9 @@
     <!-- Lets the swipe-down gesture open the notification shade. -->
     <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
 
+    <!-- Wallpaper picker (task 096): apply bundled/pack wallpapers. -->
+    <uses-permission android:name="android.permission.SET_WALLPAPER" />
+
     <!-- Q18 / task 031b: keep the sideloaded HOME app's visibility fallback
          until the owner checks the narrower intent query on device. -->
     <uses-permission
@@ -88,6 +91,8 @@
         <!-- Icon pack discovery for IconPackRepository (task 091). -->
         <intent><action android:name="org.adw.launcher.THEMES" /></intent>
         <intent><action android:name="com.novalauncher.THEME" /></intent>
+        <!-- Wallpaper pack provider for the picker (tasks 096/097). -->
+        <provider android:authorities="app.nagisumi.wallpapers.provider" />
     </queries>
 
     <application

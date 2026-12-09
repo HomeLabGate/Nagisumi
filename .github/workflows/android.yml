@@ -1,7 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Pourya FA
 # Build, unit tests and lint for every module, plus privacy checks, on pull requests and main.
-# Debug only: release signing needs the local keystore/, which never reaches GitHub.
+# Release builds run unsigned here: the signing keystore/ never reaches GitHub
+# (docs/RELEASING.md), but R8/resource shrinking must still pass in CI. They run
+# as a parallel matrix job because R8 for every app in one job is too slow.
 name: Android
 
 on:
@@ -39,6 +41,46 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Build, unit tests and lint
         run: ./gradlew --console=plain assembleDebug test lintDebug
+
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: launcher-feed-files
+            tasks: >-
+              :launcher:assembleRelease :apps:feed:assembleRelease
+              :apps:files:assembleRelease
+          - name: gallery-music-nearby-notes
+            tasks: >-
+              :apps:gallery:assembleRelease :apps:music:assembleRelease
+              :apps:nearby:assembleRelease :apps:notes:assembleRelease
+          - name: office-player-packs
+            tasks: >-
+              :apps:office:assembleRelease :apps:player:assembleRelease
+              :packs:icons:assembleRelease :packs:wallpapers:assembleRelease
+    name: release (${{ matrix.name }})
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install Android platform
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "platforms;android-37.2" > /dev/null || true
+      # :voice:asr builds libnagisumi_asr.so from vendored tinyasr (Rust) via CMake.
+      - name: Install native toolchain (Rust targets, NDK, CMake)
+        run: |
+          rustup target add aarch64-linux-android x86_64-linux-android
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "ndk;27.2.12479018" "cmake;3.22.1" > /dev/null
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build unsigned release APKs (R8)
+        run: ./gradlew --console=plain ${{ matrix.tasks }}
 
   gitleaks:
     permissions:

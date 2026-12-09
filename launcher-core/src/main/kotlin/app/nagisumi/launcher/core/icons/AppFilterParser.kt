@@ -3,8 +3,8 @@
 package app.nagisumi.launcher.core.icons
 
 import java.io.StringReader
-import org.kxml2.io.KXmlParser
 import org.xmlpull.v1.XmlPullParser
+import org.xmlpull.v1.XmlPullParserFactory
 
 /** One activity an icon pack can theme; [activityName] is always fully qualified. */
 data class IconComponent(
@@ -63,15 +63,17 @@ data class IconPackMap(
 }
 
 /**
- * Reads ADW/Nova `appfilter.xml` with kxml2 so the same code runs in JVM tests
- * and on device. Real packs are messy, so malformed entries are skipped and a
+ * Reads ADW/Nova `appfilter.xml` through XmlPullParserFactory so the same code
+ * runs in JVM tests (kxml2, test-only) and on device (the framework parser;
+ * bundling kxml2 would shadow the framework's org.xmlpull classes and break
+ * R8, task 098). Real packs are messy, so malformed entries are skipped and a
  * broken document yields whatever was collected before the error.
  */
 object AppFilterParser {
     fun parse(xmlText: String): IconPackMap {
         if (xmlText.isBlank()) return IconPackMap()
-        val parser = KXmlParser()
         return runCatching {
+            val parser = XmlPullParserFactory.newInstance().newPullParser()
             parser.setInput(StringReader(xmlText))
             parse(parser)
         }.getOrDefault(IconPackMap())

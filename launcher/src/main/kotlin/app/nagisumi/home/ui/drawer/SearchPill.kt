@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -43,6 +45,7 @@ fun SearchPill(
     onGo: () -> Unit,
     focusOnOpen: Boolean = false,
     modifier: Modifier = Modifier,
+    mic: @Composable () -> Unit = {},
 ) {
     val focus = remember { FocusRequester() }
     LaunchedEffect(focusOnOpen) { if (focusOnOpen) focus.requestFocus() }
@@ -73,7 +76,9 @@ fun SearchPill(
                 modifier = Modifier.fillMaxWidth().focusRequester(focus),
             )
         }
+        mic()
         if (query.isNotEmpty()) {
+            Spacer(Modifier.width(NgSpace.s))
             val clearLabel = stringResource(R.string.search_clear)
             Box(
                 Modifier

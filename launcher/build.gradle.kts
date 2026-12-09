@@ -65,6 +65,10 @@ dependencies {
     implementation(project(":voice:ime"))
     implementation(project(":voice:core"))
     implementation(project(":voice:models"))
+    // In-app dictation in drawer search (task 081) uses the same engine and
+    // recorder as the voice keyboard, so both ship in release too.
+    implementation(project(":voice:asr"))
+    implementation(project(":voice:audio"))
     implementation(libs.androidx.activity.compose)
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
@@ -79,7 +83,5 @@ dependencies {
     implementation(libs.compose.icons.extended)
     implementation(libs.compose.material3)
     debugImplementation(libs.haze)
-    // Voice Bench (task 077) is debug-only; release never links the ASR engine.
-    debugImplementation(project(":voice:asr"))
     testImplementation(libs.junit)
 }

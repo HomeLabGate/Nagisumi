@@ -28,6 +28,9 @@ object KakehashiContract {
     /** Bundle key holding the JSON payload string. */
     const val KEY_PAYLOAD = "payload"
 
+    /** Pairing intent extra: requested capability wire names (StringArrayList). */
+    const val EXTRA_CAPABILITIES = "cloud.codex.gateway.extra.CAPABILITIES"
+
     const val MAX_CHAT_INPUT_CHARS = 32_000
     const val MAX_REWRITE_INPUT_CHARS = 8_000
     const val MAX_IN_FLIGHT_PER_CALLER = 1
@@ -55,6 +58,7 @@ object KakehashiContract {
         "PROVIDER_ERROR",
         "TIMEOUT",
         "CANCELLED",
+        "NOT_IMPLEMENTED",
     )
 
     /** Rewrite style wire names, matching voice RewriteStyle entries. */

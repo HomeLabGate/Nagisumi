@@ -119,7 +119,7 @@ Built on Dewtype's tinyasr engine (see `docs/VOICE.md`); Dewtype is GPL-3.0-or-l
 - [x] 080 [Voice settings and onboarding](080-voice-settings.md) — 2026-12-09 — unit tests
 - [x] 081 [Mic in launcher search](081-voice-launcher-search.md) — 2026-12-09 — unit tests
 - [x] 082 [Optional server engine (Dewtype profile)](082-voice-server-fallback.md) — 2026-12-09 — unit tests
-- [ ] 083 [Record ASR results and choose the default pack](083-voice-bench-results.md) (owner-gated)
+- [~] 083 [Record ASR results and choose the default pack](083-voice-bench-results.md) (waiting for owner: ASR benchmark CSV in docs/benchmarks/)
 
 ## Phase 6: Speak & Rewrite (Telegram-inspired)
 

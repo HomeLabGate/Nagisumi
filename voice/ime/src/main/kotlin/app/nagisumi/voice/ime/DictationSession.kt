@@ -47,6 +47,12 @@ interface DictationSink {
  * Auto-stop (task 079a): trailing silence after speech, a likely
  * [AsrEvent.EndOfTurn] followed by a pause, and the [SessionLimit] length
  * all end the session the same way [stop] does.
+ *
+ * Command mode (task 088): when [start] gets a non-empty selection, the
+ * transcript is an instruction for rewriting that selection, not text to
+ * insert. Nothing is composed or committed into the field (either would
+ * destroy the selection); on Final, [onCommand] receives the selection
+ * and the spoken instruction.
  */
 class DictationSession(
     private val scope: CoroutineScope,
@@ -56,6 +62,7 @@ class DictationSession(
     private val pipeline: DictationPipeline = DictationPipeline(),
     private val config: () -> PipelineConfig = { PipelineConfig() },
     private val settings: () -> VoiceSettings = { VoiceSettings() },
+    private val onCommand: (selection: String, instruction: String) -> Unit = { _, _ -> },
 ) {
     enum class State { Idle, Listening, Finishing }
 
@@ -77,6 +84,12 @@ class DictationSession(
     private val _lastCommitted = MutableStateFlow("")
     val lastCommitted: StateFlow<String> = _lastCommitted.asStateFlow()
 
+    /** True while a command-mode session edits the selection (task 088). */
+    private val _editingSelection = MutableStateFlow(false)
+    val editingSelection: StateFlow<Boolean> = _editingSelection.asStateFlow()
+
+    private var commandSelection: String? = null
+
     private var job: Job? = null
     private var frameJob: Job? = null
     private var limitJob: Job? = null
@@ -86,16 +99,19 @@ class DictationSession(
     private var partial = ""
     private val inserted = StringBuilder()
 
-    fun toggle() {
+    fun toggle(selection: String? = null) {
         when (_state.value) {
-            State.Idle -> start()
+            State.Idle -> start(selection)
             State.Listening -> stop()
             State.Finishing -> Unit
         }
     }
 
-    fun start() {
+    /** [selection] non-empty starts command mode over that text (task 088). */
+    fun start(selection: String? = null) {
         if (_state.value != State.Idle) return
+        commandSelection = selection?.takeIf { it.isNotEmpty() }
+        _editingSelection.value = commandSelection != null
         committedRaw.clear()
         partial = ""
         inserted.clear()
@@ -162,7 +178,7 @@ class DictationSession(
         input?.close()
         input = null
         if (_state.value != State.Idle) {
-            sink.clearComposing()
+            if (commandSelection == null) sink.clearComposing()
             inserted.clear()
             _lastCommitted.value = ""
             finishToIdle()
@@ -176,15 +192,22 @@ class DictationSession(
                     endOfTurnJob?.cancel()
                     endOfTurnJob = null
                     partial = event.text.trim()
-                    sink.setComposing(partial)
+                    if (commandSelection == null) sink.setComposing(partial)
                     publishTranscript()
                 }
             }
             is AsrEvent.Commit -> commitChunk(event.text)
             is AsrEvent.Final -> {
                 commitRemainder(event.text)
-                sink.clearComposing()
-                finishToIdle()
+                val selection = commandSelection
+                if (selection == null) {
+                    sink.clearComposing()
+                    finishToIdle()
+                } else {
+                    val instruction = committedRaw.joinToString(" ").trim()
+                    finishToIdle()
+                    onCommand(selection, instruction)
+                }
             }
             is AsrEvent.Error -> fail(event.message)
             is AsrEvent.EndOfTurn -> {
@@ -213,7 +236,7 @@ class DictationSession(
         if (text.isEmpty()) return
         committedRaw.add(text)
         partial = ""
-        commitProcessed(text)
+        if (commandSelection == null) commitProcessed(text)
         publishTranscript()
     }
 
@@ -230,7 +253,7 @@ class DictationSession(
         }
         if (remainder.isNotEmpty()) {
             committedRaw.add(remainder)
-            commitProcessed(remainder)
+            if (commandSelection == null) commitProcessed(remainder)
         }
         partial = ""
         publishTranscript()
@@ -252,7 +275,7 @@ class DictationSession(
     private fun fail(message: String) {
         cancelTimers()
         _error.value = message
-        sink.clearComposing()
+        if (commandSelection == null) sink.clearComposing()
         frameJob?.cancel()
         frameJob = null
         input?.close()
@@ -271,6 +294,8 @@ class DictationSession(
 
     private fun finishToIdle() {
         cancelTimers()
+        commandSelection = null
+        _editingSelection.value = false
         if (_error.value == null) _lastCommitted.value = inserted.toString()
         _state.value = State.Idle
         job = null

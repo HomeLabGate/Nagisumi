@@ -20,4 +20,8 @@
     <string name="voice_panel_undo">Undo</string>
     <string name="voice_panel_download_rewrite_model">Download a rewrite model</string>
     <string name="voice_panel_rewrite_failed">Rewrite failed</string>
+    <string name="voice_panel_editing_selection">Editing selection</string>
+    <string name="voice_panel_editing_selection_instruction">Editing selection: %1$s</string>
+    <string name="voice_panel_rewriting_selection">Rewriting selection…</string>
+    <string name="voice_panel_no_instruction">No instruction heard</string>
 </resources>

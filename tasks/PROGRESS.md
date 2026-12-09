@@ -127,7 +127,7 @@ Built on Dewtype's tinyasr engine (see `docs/VOICE.md`); Dewtype is GPL-3.0-or-l
 - [x] 085 [On-device LLM engine (ONNX Runtime GenAI)](085-rewrite-llm-engine.md) — 2026-12-09 — unit tests
 - [x] 086 [Rewrite benchmark screen (debug only)](086-rewrite-benchmark.md) — 2026-12-09 — build only
 - [x] 087 [Rewrite chips in the voice panel](087-ime-rewrite-chips.md) — 2026-12-09 — unit tests
-- [ ] 088 [Rewrite selected text by voice (command mode)](088-ime-command-mode.md)
+- [x] 088 [Rewrite selected text by voice (command mode)](088-ime-command-mode.md) — 2026-12-09 — build only
 - [ ] 089 [Custom rewrite styles](089-custom-styles.md)
 - [ ] 090 [Record rewrite results and decide the runtime](090-rewrite-results.md) (owner-gated)
 

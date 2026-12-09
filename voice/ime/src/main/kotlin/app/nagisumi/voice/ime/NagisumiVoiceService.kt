@@ -108,6 +108,7 @@ class NagisumiVoiceService :
             )
         },
         settings = { settings },
+        onCommand = ::onCommand,
     )
 
     /** Picks up Settings → Voice edits; engine changes get a fresh engine. */
@@ -180,6 +181,7 @@ class NagisumiVoiceService :
                     val transcript by session.transcript.collectAsState()
                     val error by session.error.collectAsState()
                     val lastCommitted by session.lastCommitted.collectAsState()
+                    val editingSelection by session.editingSelection.collectAsState()
                     VoicePanel(
                         state = state,
                         transcript = transcript,
@@ -190,6 +192,7 @@ class NagisumiVoiceService :
                         onHoldStart = ::onHoldStart,
                         onHoldRelease = ::onHoldRelease,
                         onSwitchKeyboard = ::switchKeyboard,
+                        editingSelection = editingSelection,
                         showRewriteChips = state == DictationSession.State.Idle &&
                             lastCommitted.isNotBlank() &&
                             panelAction != VoicePanelAction.SensitiveField,
@@ -247,7 +250,7 @@ class NagisumiVoiceService :
         when (panelAction) {
             VoicePanelAction.Dictate -> {
                 cancelRewrite()
-                session.toggle()
+                session.toggle(selectedText())
             }
             VoicePanelAction.AllowMicrophone -> startActivity(
                 Intent(this, MicPermissionActivity::class.java)
@@ -264,12 +267,66 @@ class NagisumiVoiceService :
         panelAction = currentAction(currentInputEditorInfo)
         if (panelAction == VoicePanelAction.Dictate) {
             cancelRewrite()
-            session.start()
+            session.start(selectedText())
         }
     }
 
     private fun onHoldRelease() {
         if (session.state.value == DictationSession.State.Listening) session.stop()
+    }
+
+    /** Text selected in the field right now, for command mode (task 088). */
+    private fun selectedText(): String? =
+        currentInputConnection?.getSelectedText(0)?.toString()?.takeIf { it.isNotEmpty() }
+
+    /**
+     * Command mode (task 088): the spoken instruction rewrites the
+     * selection via RewriteStyle.CUSTOM on the LLM engine. The selection
+     * is only replaced if it is still selected when the rewrite lands;
+     * Undo then restores it once, like the chips.
+     */
+    private fun onCommand(selection: String, instruction: String) {
+        if (instruction.isBlank()) {
+            rewriteNote = getString(R.string.voice_panel_no_instruction)
+            return
+        }
+        val engine = llmEngineOrNull() ?: run {
+            rewriteNote = getString(R.string.voice_panel_download_rewrite_model)
+            return
+        }
+        rewriteNote = getString(R.string.voice_panel_rewriting_selection)
+        runningStyle = RewriteStyle.CUSTOM
+        rewriteJob = scope.launch {
+            when (val result = engine.rewrite(
+                selection,
+                RewriteStyle.CUSTOM,
+                instruction,
+            )) {
+                is Outcome.Ok -> {
+                    val replacement = result.value.trim()
+                    val connection = currentInputConnection
+                    if (replacement.isNotEmpty() && connection != null &&
+                        connection.getSelectedText(0)?.toString() == selection
+                    ) {
+                        connection.beginBatchEdit()
+                        try {
+                            connection.commitText(replacement, 1)
+                        } finally {
+                            connection.endBatchEdit()
+                        }
+                        undo = UndoRewrite(selection, replacement)
+                        session.replaceLastCommitted(replacement)
+                        rewriteNote = null
+                    } else {
+                        rewriteNote = getString(R.string.voice_panel_rewrite_failed)
+                    }
+                }
+                is Outcome.Err ->
+                    rewriteNote = getString(R.string.voice_panel_rewrite_failed)
+            }
+            runningStyle = null
+            rewriteJob = null
+        }
     }
 
     /**

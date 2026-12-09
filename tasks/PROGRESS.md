@@ -151,6 +151,6 @@ Built on Dewtype's tinyasr engine (see `docs/VOICE.md`); Dewtype is GPL-3.0-or-l
 
 ## Phase 9: Path to a custom ROM (research and scaffolding)
 
-- [ ] 103 [ROM research document](103-rom-research.md)
+- [x] 103 [ROM research document](103-rom-research.md) 2026-12-09 build only
 - [ ] 104 [`rom/vendor/nagisumi` product skeleton](104-rom-vendor-skeleton.md)
 - [ ] 105 [System-only features plan](105-rom-system-features.md)

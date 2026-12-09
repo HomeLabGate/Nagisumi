@@ -3,6 +3,9 @@
 package app.nagisumi.voice.ime
 
 import android.content.Context
+import app.nagisumi.voice.asr.AuthType
+import app.nagisumi.voice.asr.ProfilePreset
+import app.nagisumi.voice.asr.ServerProfile
 import app.nagisumi.voice.core.Snippet
 
 /**
@@ -41,6 +44,27 @@ class VoiceSettingsStore(context: Context) {
                 prefs.getString(KEY_SNIPPETS, "").orEmpty(),
             ),
             localHistory = prefs.getBoolean(KEY_HISTORY, defaults.localHistory),
+            engine = runCatching {
+                VoiceEngine.valueOf(prefs.getString(KEY_ENGINE, null).orEmpty())
+            }.getOrDefault(defaults.engine),
+            serverProfile = ServerProfile(
+                name = prefs.getString(KEY_SERVER_NAME, null)
+                    ?: defaults.serverProfile.name,
+                preset = runCatching {
+                    ProfilePreset.valueOf(prefs.getString(KEY_SERVER_PRESET, null).orEmpty())
+                }.getOrDefault(defaults.serverProfile.preset),
+                baseUrl = prefs.getString(KEY_SERVER_URL, "").orEmpty(),
+                authType = runCatching {
+                    AuthType.valueOf(prefs.getString(KEY_SERVER_AUTH, null).orEmpty())
+                }.getOrDefault(defaults.serverProfile.authType),
+                customHeaderName = prefs.getString(KEY_SERVER_HEADER, "").orEmpty(),
+                sttModel = prefs.getString(KEY_SERVER_MODEL, null)
+                    ?: defaults.serverProfile.sttModel,
+                trustUserCa = prefs.getBoolean(KEY_SERVER_TRUST_CA, false),
+                languages = VoiceSettingsCodec.parseTerms(
+                    prefs.getString(KEY_SERVER_LANGUAGES, "").orEmpty(),
+                ),
+            ),
         )
     }
 
@@ -57,6 +81,18 @@ class VoiceSettingsStore(context: Context) {
             .putString(KEY_DICTIONARY, VoiceSettingsCodec.formatTerms(settings.dictionaryTerms))
             .putString(KEY_SNIPPETS, VoiceSettingsCodec.formatSnippets(settings.snippets))
             .putBoolean(KEY_HISTORY, settings.localHistory)
+            .putString(KEY_ENGINE, settings.engine.name)
+            .putString(KEY_SERVER_NAME, settings.serverProfile.name)
+            .putString(KEY_SERVER_PRESET, settings.serverProfile.preset.name)
+            .putString(KEY_SERVER_URL, settings.serverProfile.baseUrl)
+            .putString(KEY_SERVER_AUTH, settings.serverProfile.authType.name)
+            .putString(KEY_SERVER_HEADER, settings.serverProfile.customHeaderName)
+            .putString(KEY_SERVER_MODEL, settings.serverProfile.sttModel)
+            .putBoolean(KEY_SERVER_TRUST_CA, settings.serverProfile.trustUserCa)
+            .putString(
+                KEY_SERVER_LANGUAGES,
+                VoiceSettingsCodec.formatTerms(settings.serverProfile.languages),
+            )
             .apply()
     }
 
@@ -73,6 +109,15 @@ class VoiceSettingsStore(context: Context) {
         const val KEY_DICTIONARY = "dictionary_terms"
         const val KEY_SNIPPETS = "snippets"
         const val KEY_HISTORY = "local_history"
+        const val KEY_ENGINE = "engine"
+        const val KEY_SERVER_NAME = "server_name"
+        const val KEY_SERVER_PRESET = "server_preset"
+        const val KEY_SERVER_URL = "server_url"
+        const val KEY_SERVER_AUTH = "server_auth_type"
+        const val KEY_SERVER_HEADER = "server_custom_header"
+        const val KEY_SERVER_MODEL = "server_model"
+        const val KEY_SERVER_TRUST_CA = "server_trust_user_ca"
+        const val KEY_SERVER_LANGUAGES = "server_languages"
     }
 }
 

@@ -26,7 +26,7 @@ import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import app.nagisumi.core.design.theme.NagisumiTheme
-import app.nagisumi.voice.asr.TinyAsrSpeechEngine
+import app.nagisumi.voice.asr.SpeechEngine
 import app.nagisumi.voice.audio.AudioRecorder
 import app.nagisumi.voice.models.ModelPacks
 import app.nagisumi.voice.core.CleanupOptions
@@ -71,7 +71,7 @@ class NagisumiVoiceService :
 
     /** Behaviour knobs from Settings → Voice; reloaded per input view. */
     private var settings by mutableStateOf(VoiceSettings())
-    private lateinit var engine: TinyAsrSpeechEngine
+    private lateinit var engine: SpeechEngine
 
     // State-backed so the panel recomposes onto a fresh session when the
     // chosen pack changes in Settings → Voice.
@@ -101,14 +101,15 @@ class NagisumiVoiceService :
         settings = { settings },
     )
 
-    /** Picks up Settings → Voice edits; a new pack gets a fresh engine. */
+    /** Picks up Settings → Voice edits; engine changes get a fresh engine. */
     private fun reloadSettings() {
         val loaded = settingsStore.load()
-        if (loaded.packId != settings.packId &&
-            session.state.value == DictationSession.State.Idle
-        ) {
+        val engineChanged = loaded.engine != settings.engine ||
+            loaded.packId != settings.packId ||
+            loaded.serverProfile != settings.serverProfile
+        if (engineChanged && session.state.value == DictationSession.State.Idle) {
             engine.release()
-            engine = TinyAsrSpeechEngine(store, loaded.packId)
+            engine = createVoiceEngine(this, loaded, store)
             settings = loaded
             session = newSession()
         } else {
@@ -140,7 +141,7 @@ class NagisumiVoiceService :
         savedStateController.performRestore(null)
         super.onCreate()
         settings = settingsStore.load()
-        engine = TinyAsrSpeechEngine(store, settings.packId)
+        engine = createVoiceEngine(this, settings, store)
         session = newSession()
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
     }

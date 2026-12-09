@@ -3,6 +3,10 @@
 package app.nagisumi.home.ui.settings
 
 import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import android.provider.Settings
 import android.text.format.Formatter
 import android.view.inputmethod.InputMethodManager
@@ -13,6 +17,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -21,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nagisumi.core.design.components.GlassPill
@@ -34,6 +43,12 @@ import app.nagisumi.core.design.components.SettingsRow
 import app.nagisumi.core.design.components.collapsedState
 import app.nagisumi.core.design.theme.NgSpace
 import app.nagisumi.home.R
+import app.nagisumi.voice.asr.AuthType
+import app.nagisumi.voice.asr.DewtypeProfileImport
+import app.nagisumi.voice.asr.ProfileSecrets
+import app.nagisumi.voice.asr.UrlPolicy
+import app.nagisumi.voice.ime.ServerSecretsStore
+import app.nagisumi.voice.ime.VoiceEngine
 import app.nagisumi.voice.ime.VoiceSettings
 import app.nagisumi.voice.ime.VoiceSettingsCodec
 import app.nagisumi.voice.ime.VoiceSettingsStore
@@ -53,6 +68,7 @@ private val SESSION_LIMITS = listOf(60, 120, 300, 600)
 @Composable
 fun VoiceSettingsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val store = remember(context) { VoiceSettingsStore(context) }
     val packStore = remember(context) { PackStore.inFilesDir(context.filesDir) }
     var settings by remember { mutableStateOf(store.load()) }
@@ -62,6 +78,34 @@ fun VoiceSettingsScreen(onBack: () -> Unit) {
     }
     var snippetsText by remember {
         mutableStateOf(VoiceSettingsCodec.formatSnippets(settings.snippets))
+    }
+    val secretsStore = remember(context) { ServerSecretsStore(context) }
+    var secrets by remember { mutableStateOf(secretsStore.load()) }
+    fun editSecrets(transform: (ProfileSecrets) -> ProfileSecrets) {
+        secrets = transform(secrets)
+        secretsStore.save(secrets)
+    }
+    val importLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri: Uri? ->
+        if (uri != null) {
+            val text = runCatching {
+                context.contentResolver.openInputStream(uri)?.bufferedReader()?.readText()
+            }.getOrNull()
+            val message = when (val result = text?.let { DewtypeProfileImport.parse(it) }) {
+                is DewtypeProfileImport.Result.Ok -> {
+                    settings = settings.copy(
+                        engine = VoiceEngine.SERVER,
+                        serverProfile = result.profile,
+                    )
+                    store.save(settings)
+                    resources.getString(R.string.voice_server_imported, result.profile.name)
+                }
+                is DewtypeProfileImport.Result.Rejected -> result.reason
+                null -> resources.getString(R.string.voice_server_import_failed)
+            }
+            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+        }
     }
     val listState = rememberLazyListState()
     val collapsed by listState.collapsedState()
@@ -123,6 +167,174 @@ fun VoiceSettingsScreen(onBack: () -> Unit) {
                         ),
                         onClick = { imm?.showInputMethodPicker() },
                     )
+                }
+            }
+            item {
+                SectionCard(title = stringResource(R.string.voice_section_engine)) {
+                    SettingsRow(
+                        title = stringResource(R.string.voice_engine),
+                        subtitle = stringResource(R.string.voice_engine_summary),
+                        trailing = {
+                            SegmentedToggle(
+                                options = listOf(
+                                    stringResource(R.string.voice_engine_on_device),
+                                    stringResource(R.string.voice_engine_server),
+                                ),
+                                selected = if (settings.engine == VoiceEngine.SERVER) 1 else 0,
+                                onSelect = { index ->
+                                    edit {
+                                        it.copy(
+                                            engine = if (index == 1) {
+                                                VoiceEngine.SERVER
+                                            } else {
+                                                VoiceEngine.ON_DEVICE
+                                            },
+                                        )
+                                    }
+                                },
+                            )
+                        },
+                    )
+                    if (settings.engine == VoiceEngine.SERVER) {
+                        val profile = settings.serverProfile
+                        RowDivider()
+                        VoiceTextField(
+                            label = stringResource(R.string.voice_server_url),
+                            value = profile.baseUrl,
+                            hint = profile.preset.urlPlaceholder,
+                            onChange = { value ->
+                                edit {
+                                    it.copy(
+                                        serverProfile = it.serverProfile.copy(
+                                            baseUrl = value,
+                                        ),
+                                    )
+                                }
+                            },
+                        )
+                        val urlError = if (profile.baseUrl.isBlank()) {
+                            null
+                        } else {
+                            runCatching { UrlPolicy.validateUrl(profile.baseUrl) }
+                                .exceptionOrNull()?.message
+                        }
+                        if (urlError != null) {
+                            SettingsRow(
+                                title = stringResource(R.string.voice_server_url_invalid),
+                                subtitle = urlError,
+                            )
+                        }
+                        RowDivider()
+                        SettingsRow(
+                            title = stringResource(R.string.voice_server_auth),
+                            trailing = {
+                                SegmentedToggle(
+                                    options = AuthType.entries.map { it.label },
+                                    selected = AuthType.entries.indexOf(profile.authType),
+                                    onSelect = { index ->
+                                        edit {
+                                            it.copy(
+                                                serverProfile = it.serverProfile.copy(
+                                                    authType = AuthType.entries[index],
+                                                ),
+                                            )
+                                        }
+                                    },
+                                )
+                            },
+                        )
+                        when (profile.authType) {
+                            AuthType.NONE -> Unit
+                            AuthType.BEARER -> VoiceTextField(
+                                label = stringResource(R.string.voice_server_bearer),
+                                value = secrets.bearerToken,
+                                secret = true,
+                                onChange = { value ->
+                                    editSecrets { it.copy(bearerToken = value) }
+                                },
+                            )
+                            AuthType.BASIC -> {
+                                VoiceTextField(
+                                    label = stringResource(R.string.voice_server_username),
+                                    value = secrets.basicUsername,
+                                    onChange = { value ->
+                                        editSecrets { it.copy(basicUsername = value) }
+                                    },
+                                )
+                                VoiceTextField(
+                                    label = stringResource(R.string.voice_server_password),
+                                    value = secrets.basicPassword,
+                                    secret = true,
+                                    onChange = { value ->
+                                        editSecrets { it.copy(basicPassword = value) }
+                                    },
+                                )
+                            }
+                            AuthType.CUSTOM_HEADER -> {
+                                VoiceTextField(
+                                    label = stringResource(R.string.voice_server_header_name),
+                                    value = profile.customHeaderName,
+                                    onChange = { value ->
+                                        edit {
+                                            it.copy(
+                                                serverProfile = it.serverProfile.copy(
+                                                    customHeaderName = value,
+                                                ),
+                                            )
+                                        }
+                                    },
+                                )
+                                VoiceTextField(
+                                    label = stringResource(R.string.voice_server_header_value),
+                                    value = secrets.customHeaderValue,
+                                    secret = true,
+                                    onChange = { value ->
+                                        editSecrets { it.copy(customHeaderValue = value) }
+                                    },
+                                )
+                            }
+                        }
+                        VoiceTextField(
+                            label = stringResource(R.string.voice_server_model),
+                            value = profile.sttModel,
+                            onChange = { value ->
+                                edit {
+                                    it.copy(
+                                        serverProfile = it.serverProfile.copy(
+                                            sttModel = value,
+                                        ),
+                                    )
+                                }
+                            },
+                        )
+                        RowDivider()
+                        SettingsRow(
+                            title = stringResource(R.string.voice_server_trust_ca),
+                            subtitle = stringResource(R.string.voice_server_trust_ca_summary),
+                            trailing = {
+                                NgSwitch(
+                                    checked = profile.trustUserCa,
+                                    onChange = { on ->
+                                        edit {
+                                            it.copy(
+                                                serverProfile = it.serverProfile.copy(
+                                                    trustUserCa = on,
+                                                ),
+                                            )
+                                        }
+                                    },
+                                )
+                            },
+                        )
+                        RowDivider()
+                        SettingsRow(
+                            title = stringResource(R.string.voice_server_import),
+                            subtitle = stringResource(R.string.voice_server_import_summary),
+                            onClick = {
+                                importLauncher.launch(arrayOf("application/json", "text/*"))
+                            },
+                        )
+                    }
                 }
             }
             item {
@@ -347,5 +559,38 @@ fun VoiceSettingsScreen(onBack: () -> Unit) {
                 }
             }
         }
+    }
+}
+
+/** One labelled text field in the server profile form. */
+@Composable
+private fun VoiceTextField(
+    label: String,
+    value: String,
+    hint: String? = null,
+    secret: Boolean = false,
+    onChange: (String) -> Unit,
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = NgSpace.l, vertical = NgSpace.s),
+    ) {
+        OutlinedTextField(
+            value = value,
+            onValueChange = onChange,
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text(label) },
+            placeholder = hint?.let { { Text(it) } },
+            singleLine = true,
+            visualTransformation = if (secret) {
+                PasswordVisualTransformation()
+            } else {
+                VisualTransformation.None
+            },
+            keyboardOptions = KeyboardOptions(
+                keyboardType = if (secret) KeyboardType.Password else KeyboardType.Text,
+            ),
+        )
     }
 }

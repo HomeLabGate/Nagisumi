@@ -15,9 +15,9 @@ package app.nagisumi.core.contracts
  * without it.
  */
 object KakehashiContract {
-    const val PACKAGE_NAME = "cloud.codex.gateway"
-    const val SERVICE_ACTION = "cloud.codex.gateway.action.INTEGRATION"
-    const val PAIR_ACTION = "cloud.codex.gateway.action.PAIR"
+    const val PACKAGE_NAME = "app.nagisumi.kakehashi"
+    const val SERVICE_ACTION = "app.nagisumi.kakehashi.action.INTEGRATION"
+    const val PAIR_ACTION = "app.nagisumi.kakehashi.action.PAIR"
     const val PROTOCOL_VERSION = 1
 
     /** Messenger message types. */
@@ -29,7 +29,7 @@ object KakehashiContract {
     const val KEY_PAYLOAD = "payload"
 
     /** Pairing intent extra: requested capability wire names (StringArrayList). */
-    const val EXTRA_CAPABILITIES = "cloud.codex.gateway.extra.CAPABILITIES"
+    const val EXTRA_CAPABILITIES = "app.nagisumi.kakehashi.extra.CAPABILITIES"
 
     const val MAX_CHAT_INPUT_CHARS = 32_000
     const val MAX_REWRITE_INPUT_CHARS = 8_000

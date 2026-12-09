@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Suite-internal access (task 060): only apps signed with the suite
+         key may read the wallpaper provider. -->
+    <permission
+        android:name="app.nagisumi.permission.SUITE"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="app.nagisumi.permission.SUITE" />
+    <uses-permission android:name="android.permission.SET_WALLPAPER" />
+
+    <application
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Nagisumi">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <!-- Launcher contract (task 096): query id/name rows at
+             content://app.nagisumi.wallpapers.provider/wallpapers and open
+             streams at .../wallpapers/<id> and .../thumbnails/<id>. -->
+        <provider
+            android:name=".WallpaperProvider"
+            android:authorities="app.nagisumi.wallpapers.provider"
+            android:exported="true"
+            android:readPermission="app.nagisumi.permission.SUITE"
+            android:writePermission="app.nagisumi.permission.SUITE" />
+    </application>
+
+</manifest>

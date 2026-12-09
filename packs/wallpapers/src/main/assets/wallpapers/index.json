@@ -1,0 +1,112 @@
+{
+  "collections": [
+    {
+      "id": "modern",
+      "name": "Modern Style",
+      "wallpapers": [
+        {
+          "id": "stillwater",
+          "name": "Stillwater"
+        },
+        {
+          "id": "ink-drop-unfurling",
+          "name": "Ink Drop Unfurling"
+        },
+        {
+          "id": "frosted-glass-edge",
+          "name": "Frosted Glass Edge"
+        },
+        {
+          "id": "moonless-mountain-ridge",
+          "name": "Moonless Mountain Ridge"
+        },
+        {
+          "id": "rain-on-black-glass",
+          "name": "Rain on Black Glass"
+        },
+        {
+          "id": "feather-in-shadow",
+          "name": "Feather in Shadow"
+        },
+        {
+          "id": "orbital-arcs",
+          "name": "Orbital Arcs"
+        },
+        {
+          "id": "wind-carved-dune",
+          "name": "Wind-Carved Dune"
+        },
+        {
+          "id": "smoke-ribbon",
+          "name": "Smoke Ribbon"
+        },
+        {
+          "id": "bamboo-silhouette",
+          "name": "Bamboo Silhouette"
+        },
+        {
+          "id": "distant-city-in-fog",
+          "name": "Distant City in Fog"
+        },
+        {
+          "id": "liquid-glass-ribbon",
+          "name": "Liquid Glass Ribbon"
+        }
+      ]
+    },
+    {
+      "id": "traditional",
+      "name": "Traditional Style",
+      "wallpapers": [
+        {
+          "id": "enso-and-reflection",
+          "name": "Enso and Reflection"
+        },
+        {
+          "id": "reed-over-water",
+          "name": "Reed over Water"
+        },
+        {
+          "id": "pine-in-mist",
+          "name": "Pine in Mist"
+        },
+        {
+          "id": "distant-ridge",
+          "name": "Distant Ridge"
+        },
+        {
+          "id": "solitary-boat",
+          "name": "Solitary Boat"
+        },
+        {
+          "id": "rain-rings",
+          "name": "Rain Rings"
+        },
+        {
+          "id": "crane-in-ink",
+          "name": "Crane in Ink"
+        },
+        {
+          "id": "plum-blossom",
+          "name": "Plum Blossom"
+        },
+        {
+          "id": "swept-sand",
+          "name": "Swept Sand"
+        },
+        {
+          "id": "waning-moon",
+          "name": "Waning Moon"
+        },
+        {
+          "id": "inkstone",
+          "name": "Inkstone"
+        },
+        {
+          "id": "nagi-calligraphy",
+          "name": "Nagi Calligraphy"
+        }
+      ]
+    }
+  ]
+}

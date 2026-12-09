@@ -139,7 +139,7 @@ Built on Dewtype's tinyasr engine (see `docs/VOICE.md`); Dewtype is GPL-3.0-or-l
 - [x] 094 [Nagisumi icon pack app](094-pack-icons-module.md) 2026-12-09 build only
 - [~] 095 [Final app icons for launcher and suite](095-suite-app-icons.md) (waiting for owner: final app icons in assets/raw/app-icons/)
 - [x] 096 [Wallpaper picker in the launcher](096-wallpaper-picker.md) 2026-12-09 build only
-- [ ] 097 [Nagisumi wallpaper pack app](097-pack-wallpapers-module.md)
+- [x] 097 [Nagisumi wallpaper pack app](097-pack-wallpapers-module.md) 2026-12-09 build only
 
 ## Phase 8: Release and polish
 

@@ -23,15 +23,16 @@ integrates with it as an optional companion, not as merged code.
 
 `KakehashiContract` in `:core:contracts` mirrors Kakehashi's contract
 constants; both repos pin the values with tests. Transport is a bound
-service (`cloud.codex.gateway.action.INTEGRATION`) using Android Messenger
+service (`app.nagisumi.kakehashi.action.INTEGRATION`) using Android Messenger
 with a JSON payload, protocol version 1. Callers are authenticated by
 package name plus signing-certificate SHA-256 and must be approved in
 Kakehashi's pairing screen per capability; approvals are revocable there.
 
-Kakehashi is not a `SuiteApp` and not in the release catalog yet: its
-application ID is `cloud.codex.gateway`, and suite assumptions (`.debug`
-suffix, shared signing key, catalog asset) do not hold. Promotion is a
-later decision together with package ID and signing.
+Kakehashi is not a `SuiteApp` and not in the release catalog yet. Its
+application ID is `app.nagisumi.kakehashi` (owner decision; renamed from
+the original package, so it installs as a new app), but suite assumptions
+(`.debug` suffix, shared signing key, catalog asset) do not hold yet.
+Promotion is a later decision together with signing.
 
 ## Phases
 

@@ -15,9 +15,9 @@ package app.nagisumi.core.contracts
  * without it.
  */
 object KakehashiContract {
-    const val PACKAGE_NAME = "cloud.codex.gateway"
-    const val SERVICE_ACTION = "cloud.codex.gateway.action.INTEGRATION"
-    const val PAIR_ACTION = "cloud.codex.gateway.action.PAIR"
+    const val PACKAGE_NAME = "app.nagisumi.kakehashi"
+    const val SERVICE_ACTION = "app.nagisumi.kakehashi.action.INTEGRATION"
+    const val PAIR_ACTION = "app.nagisumi.kakehashi.action.PAIR"
     const val PROTOCOL_VERSION = 1
 
     /** Messenger message types. */

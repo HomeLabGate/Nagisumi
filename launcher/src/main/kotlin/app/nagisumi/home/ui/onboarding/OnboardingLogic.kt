@@ -4,8 +4,8 @@ package app.nagisumi.home.ui.onboarding
 
 import app.nagisumi.home.ui.apps.SuiteAppRow
 
-/** The four first-run steps, in order. */
-enum class OnboardingStep { WELCOME, SET_HOME, CHOOSE_APPS, DONE }
+/** The first-run steps, in order. Voice typing is optional (task 080). */
+enum class OnboardingStep { WELCOME, SET_HOME, CHOOSE_APPS, VOICE, DONE }
 
 fun OnboardingStep.next(): OnboardingStep =
     OnboardingStep.entries.getOrElse(ordinal + 1) { this }

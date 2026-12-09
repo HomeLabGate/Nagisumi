@@ -29,6 +29,8 @@ import app.nagisumi.core.design.theme.NagisumiTheme
 import app.nagisumi.voice.asr.TinyAsrSpeechEngine
 import app.nagisumi.voice.audio.AudioRecorder
 import app.nagisumi.voice.models.ModelPacks
+import app.nagisumi.voice.core.CleanupOptions
+import app.nagisumi.voice.core.PipelineConfig
 import app.nagisumi.voice.models.PackStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -65,20 +67,53 @@ class NagisumiVoiceService :
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val recorder = AudioRecorder()
     private val store by lazy { PackStore.inFilesDir(filesDir) }
-    private val engine by lazy {
-        TinyAsrSpeechEngine(store, ModelPacks.DEFAULT_ENGLISH_PACK)
-    }
-    /** Behaviour knobs; the settings screen that edits them is task 080. */
-    private val settings = VoiceSettings()
+    private val settingsStore by lazy { VoiceSettingsStore(this) }
 
-    private val session by lazy {
-        DictationSession(
-            scope = scope,
-            engine = engine,
-            frames = { recorder.frames() },
-            sink = sink,
-            settings = { settings },
-        )
+    /** Behaviour knobs from Settings → Voice; reloaded per input view. */
+    private var settings by mutableStateOf(VoiceSettings())
+    private lateinit var engine: TinyAsrSpeechEngine
+
+    // State-backed so the panel recomposes onto a fresh session when the
+    // chosen pack changes in Settings → Voice.
+    private var sessionState by mutableStateOf<DictationSession?>(null)
+    private var session: DictationSession
+        get() = checkNotNull(sessionState)
+        set(value) {
+            sessionState = value
+        }
+
+    private fun newSession() = DictationSession(
+        scope = scope,
+        engine = engine,
+        frames = { recorder.frames() },
+        sink = sink,
+        config = {
+            PipelineConfig(
+                cleanupOptions = CleanupOptions(
+                    selfCorrection = settings.cleanupSelfCorrection,
+                    spokenPunctuation = settings.cleanupSpokenPunctuation,
+                    numberedLists = settings.cleanupNumberedLists,
+                ),
+                dictionaryTerms = settings.dictionaryTerms,
+                snippets = settings.snippets,
+            )
+        },
+        settings = { settings },
+    )
+
+    /** Picks up Settings → Voice edits; a new pack gets a fresh engine. */
+    private fun reloadSettings() {
+        val loaded = settingsStore.load()
+        if (loaded.packId != settings.packId &&
+            session.state.value == DictationSession.State.Idle
+        ) {
+            engine.release()
+            engine = TinyAsrSpeechEngine(store, loaded.packId)
+            settings = loaded
+            session = newSession()
+        } else {
+            settings = loaded
+        }
     }
 
     /** What the mic tap does; refreshed whenever the input view starts. */
@@ -104,6 +139,9 @@ class NagisumiVoiceService :
     override fun onCreate() {
         savedStateController.performRestore(null)
         super.onCreate()
+        settings = settingsStore.load()
+        engine = TinyAsrSpeechEngine(store, settings.packId)
+        session = newSession()
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
     }
 
@@ -144,6 +182,7 @@ class NagisumiVoiceService :
 
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
+        reloadSettings()
         if (SensitiveFieldPolicy.isSensitive(info)) session.cancel()
         panelAction = currentAction(info)
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_START)
@@ -203,11 +242,11 @@ class NagisumiVoiceService :
     }
 
     private fun packInstalled(): Boolean {
-        val pack = ModelPacks.all.firstOrNull { it.id == ModelPacks.DEFAULT_ENGLISH_PACK }
+        val pack = ModelPacks.all.firstOrNull { it.id == settings.packId }
         return pack != null && store.isInstalled(pack)
     }
 
-    /** Settings -> Voice in the launcher (the screen itself is task 080). */
+    /** Settings -> Voice in the launcher (task 080). */
     private fun openVoiceSettings() {
         val intent = Intent()
             .setClassName(packageName, "app.nagisumi.home.MainActivity")

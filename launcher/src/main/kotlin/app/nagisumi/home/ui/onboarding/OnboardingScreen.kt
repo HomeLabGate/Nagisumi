@@ -50,6 +50,10 @@ import app.nagisumi.home.system.HomeRole
 import app.nagisumi.home.ui.apps.SuiteAppsViewModel
 import app.nagisumi.home.ui.apps.SuiteInstallState
 import app.nagisumi.home.ui.apps.canStartInstall
+import app.nagisumi.voice.models.ModelPacks
+import app.nagisumi.voice.models.PackLabels
+import app.nagisumi.voice.models.PackStatus
+import app.nagisumi.voice.models.PackStore
 
 /**
  * First-run onboarding, shown once: welcome, set as home, choose suite
@@ -79,14 +83,19 @@ fun OnboardingScreen(viewModel: SuiteAppsViewModel, onFinish: () -> Unit) {
     fun installSelected() {
         val rows = selectedSuiteRows(state.rows, selected.toSet())
         if (rows.isEmpty()) {
-            stepName = OnboardingStep.DONE.name
+            stepName = OnboardingStep.VOICE.name
         } else if (context.packageManager.canRequestPackageInstalls()) {
             rows.forEach(viewModel::install)
-            stepName = OnboardingStep.DONE.name
+            stepName = OnboardingStep.VOICE.name
         } else {
             permissionNeeded = true
         }
     }
+
+    // Optional voice typing step (task 080): the provisional English pack.
+    val packStore = remember(context) { PackStore.inFilesDir(context.filesDir) }
+    val packStatus by packStore.status.collectAsStateWithLifecycle()
+    val voicePack = remember { ModelPacks.find(ModelPacks.DEFAULT_ENGLISH_PACK) }
 
     GlassScreen(
         title = stringResource(R.string.onboarding_title),
@@ -282,7 +291,76 @@ fun OnboardingScreen(viewModel: SuiteAppsViewModel, onFinish: () -> Unit) {
                             primary = stringResource(R.string.onboarding_install_selected),
                             onPrimary = ::installSelected,
                             secondary = stringResource(R.string.onboarding_skip),
-                            onSecondary = { stepName = OnboardingStep.DONE.name },
+                            onSecondary = { stepName = OnboardingStep.VOICE.name },
+                        )
+                    }
+                }
+                OnboardingStep.VOICE -> {
+                    item {
+                        LargeTitle(
+                            title = stringResource(R.string.onboarding_voice_title),
+                            subtitle = stringResource(
+                                R.string.onboarding_voice_body,
+                                voicePack?.let {
+                                    Formatter.formatShortFileSize(context, it.downloadBytes)
+                                } ?: "",
+                            ),
+                        )
+                    }
+                    if (voicePack != null) {
+                        item {
+                            val status = packStatus[voicePack.id]
+                                ?: PackStatus.NotInstalled
+                            SectionCard {
+                                SettingsRow(
+                                    title = PackLabels.title(voicePack),
+                                    subtitle = when (status) {
+                                        PackStatus.Installed -> stringResource(
+                                            R.string.onboarding_voice_installed,
+                                        )
+                                        is PackStatus.Downloading -> stringResource(
+                                            R.string.voice_pack_downloading,
+                                            (status.fraction * 100).toInt(),
+                                        )
+                                        is PackStatus.Failed -> status.message
+                                        PackStatus.NotInstalled ->
+                                            PackLabels.subtitle(voicePack)
+                                    },
+                                    trailing = when (status) {
+                                        PackStatus.Installed -> null
+                                        is PackStatus.Downloading -> {
+                                            {
+                                                GlassPill(
+                                                    text = stringResource(
+                                                        R.string.voice_pack_cancel,
+                                                    ),
+                                                    selected = false,
+                                                    onClick = { packStore.cancel(voicePack) },
+                                                )
+                                            }
+                                        }
+                                        else -> {
+                                            {
+                                                GlassPill(
+                                                    text = stringResource(
+                                                        R.string.onboarding_voice_download,
+                                                    ),
+                                                    selected = true,
+                                                    onClick = { packStore.download(voicePack) },
+                                                )
+                                            }
+                                        }
+                                    },
+                                )
+                            }
+                        }
+                    }
+                    item {
+                        NavRow(
+                            primary = stringResource(R.string.onboarding_continue),
+                            onPrimary = { stepName = step.next().name },
+                            secondary = stringResource(R.string.onboarding_skip),
+                            onSecondary = { stepName = step.next().name },
                         )
                     }
                 }

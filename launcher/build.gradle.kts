@@ -63,6 +63,8 @@ dependencies {
     implementation(project(":core:servers"))
     implementation(project(":core:update"))
     implementation(project(":voice:ime"))
+    implementation(project(":voice:core"))
+    implementation(project(":voice:models"))
     implementation(libs.androidx.activity.compose)
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
@@ -79,7 +81,5 @@ dependencies {
     debugImplementation(libs.haze)
     // Voice Bench (task 077) is debug-only; release never links the ASR engine.
     debugImplementation(project(":voice:asr"))
-    debugImplementation(project(":voice:core"))
-    debugImplementation(project(":voice:models"))
     testImplementation(libs.junit)
 }

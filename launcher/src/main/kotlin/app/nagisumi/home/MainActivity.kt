@@ -11,6 +11,9 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import app.nagisumi.core.common.SafeLog
 import app.nagisumi.core.design.theme.NagisumiTheme
 import app.nagisumi.home.widgets.WidgetController
@@ -19,6 +22,15 @@ import app.nagisumi.home.ui.home.HomeViewModel
 
 class MainActivity : ComponentActivity() {
     private val viewModel: HomeViewModel by viewModels()
+
+    /** Route asked for by another Nagisumi surface (voice IME, task 080). */
+    private var initialRoute by mutableStateOf<String?>(null)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        initialRoute = intent.getStringExtra(EXTRA_OPEN_ROUTE)
+    }
 
     private fun openAlarms() {
         // Some ROMs have no alarm app; ignoring keeps the clock tap harmless.
@@ -63,6 +75,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        initialRoute = intent?.getStringExtra(EXTRA_OPEN_ROUTE)
         enableEdgeToEdge()
         onBackPressedDispatcher.addCallback(
             this,
@@ -78,8 +91,11 @@ class MainActivity : ComponentActivity() {
                     viewModel = viewModel,
                     onClockClick = ::openAlarms,
                     onAlarmClick = ::openAlarmCard,
+                    initialRoute = initialRoute,
                 )
             }
         }
     }
 }
+
+private const val EXTRA_OPEN_ROUTE = "app.nagisumi.extra.OPEN_ROUTE"

@@ -137,7 +137,7 @@ Built on Dewtype's tinyasr engine (see `docs/VOICE.md`); Dewtype is GPL-3.0-or-l
 - [x] 092 [Apply icon packs and themed icons](092-icon-pack-apply.md) 2026-12-09 build only
 - [x] 093 [Asset import script](093-import-assets-script.md) 2026-12-09 unit tests
 - [x] 094 [Nagisumi icon pack app](094-pack-icons-module.md) 2026-12-09 build only
-- [ ] 095 [Final app icons for launcher and suite](095-suite-app-icons.md) (owner-gated)
+- [~] 095 [Final app icons for launcher and suite](095-suite-app-icons.md) (waiting for owner: final app icons in assets/raw/app-icons/)
 - [ ] 096 [Wallpaper picker in the launcher](096-wallpaper-picker.md)
 - [ ] 097 [Nagisumi wallpaper pack app](097-pack-wallpapers-module.md)
 

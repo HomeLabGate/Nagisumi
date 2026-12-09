@@ -20,7 +20,10 @@ kotlin {
 
 dependencies {
     implementation(libs.kotlinx.serialization.json)
-    // appfilter.xml parsing that also runs in JVM tests (task 091).
-    implementation(libs.kxml2)
+    // appfilter.xml parsing (task 091): compile against the XmlPull API and
+    // use kxml2 only in JVM tests. On device the framework provides both, and
+    // bundling kxml2 shadows org.xmlpull and breaks R8 (task 098).
+    compileOnly(libs.kxml2)
+    testImplementation(libs.kxml2)
     testImplementation(libs.junit)
 }

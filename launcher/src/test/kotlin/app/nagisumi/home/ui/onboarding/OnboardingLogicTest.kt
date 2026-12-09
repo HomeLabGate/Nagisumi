@@ -29,10 +29,11 @@ class OnboardingLogicTest {
     fun `steps walk forward and back without leaving the ends`() {
         assertEquals(OnboardingStep.SET_HOME, OnboardingStep.WELCOME.next())
         assertEquals(OnboardingStep.CHOOSE_APPS, OnboardingStep.SET_HOME.next())
-        assertEquals(OnboardingStep.DONE, OnboardingStep.CHOOSE_APPS.next())
+        assertEquals(OnboardingStep.VOICE, OnboardingStep.CHOOSE_APPS.next())
+        assertEquals(OnboardingStep.DONE, OnboardingStep.VOICE.next())
         assertEquals(OnboardingStep.DONE, OnboardingStep.DONE.next())
         assertEquals(OnboardingStep.WELCOME, OnboardingStep.WELCOME.previous())
-        assertEquals(OnboardingStep.CHOOSE_APPS, OnboardingStep.DONE.previous())
+        assertEquals(OnboardingStep.VOICE, OnboardingStep.DONE.previous())
     }
 
     @Test

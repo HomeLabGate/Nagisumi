@@ -5,6 +5,7 @@ package app.nagisumi.home.ui
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -39,6 +40,7 @@ import app.nagisumi.home.ui.settings.HiddenAppsScreen
 import app.nagisumi.home.ui.settings.ServersSettingsScreen
 import app.nagisumi.home.ui.settings.SettingsScreen
 import app.nagisumi.home.ui.settings.UpdatesSection
+import app.nagisumi.home.ui.settings.VoiceSettingsScreen
 import app.nagisumi.launcher.core.BackupError
 import app.nagisumi.launcher.core.Outcome
 import kotlinx.coroutines.launch
@@ -52,6 +54,7 @@ object Routes {
     const val DEFAULT_APPS = "settings/default-apps"
     const val SUITE_APPS = "settings/apps"
     const val SERVERS = "settings/servers"
+    const val VOICE = "settings/voice"
 }
 
 /** Home is the start destination; every other screen is one back press away. */
@@ -60,6 +63,7 @@ fun AppNav(
     viewModel: HomeViewModel,
     onClockClick: () -> Unit,
     onAlarmClick: () -> Unit,
+    initialRoute: String? = null,
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val settingsLoaded by viewModel.settingsLoaded.collectAsStateWithLifecycle()
@@ -75,6 +79,10 @@ fun AppNav(
         return
     }
     val nav = rememberNavController()
+    // Deep link from the voice IME (task 080): open Settings → Voice.
+    LaunchedEffect(initialRoute) {
+        if (initialRoute == Routes.VOICE) nav.navigate(Routes.VOICE)
+    }
     NavHost(
         navController = nav,
         startDestination = Routes.HOME,
@@ -149,6 +157,7 @@ fun AppNav(
                 onOpenDefaultApps = { nav.navigate(Routes.DEFAULT_APPS) },
                 onOpenSuiteApps = { nav.navigate(Routes.SUITE_APPS) },
                 onOpenServers = { nav.navigate(Routes.SERVERS) },
+                onOpenVoice = { nav.navigate(Routes.VOICE) },
                 onExport = {
                     exportPicker.launch(backupFileName)
                 },
@@ -180,6 +189,9 @@ fun AppNav(
                 container = container,
                 onBack = { nav.popBackStack() },
             )
+        }
+        composable(Routes.VOICE) {
+            VoiceSettingsScreen(onBack = { nav.popBackStack() })
         }
         composable(Routes.LICENCES) {
             val context = LocalContext.current

@@ -96,6 +96,33 @@ smoke ribbon, bamboo silhouette, night city through fog, abstract liquid glass b
 
 ## 5. Import pipeline
 
-`scripts/import-assets.py` (task 093) does: SVG → vector drawable; PNG → adaptive foreground
-(432 px, safe-zone check) + monochrome + 512 px store icon; wallpapers → 1440 × 3120 WebP +
-thumbnail + luminance check. It refuses files that break the rules and prints why.
+`scripts/import-assets.py` (task 093, Python 3 + Pillow only) does: SVG → vector drawable; PNG →
+adaptive foreground (432 px, safe-zone check) + monochrome + 512 px store icon; wallpapers →
+1440 × 3120 WebP + thumbnail + luminance check. It refuses files that break the rules and prints
+why. Raw input stays in `assets/raw/` (git-ignored); run it from the repo root:
+
+```bash
+# App icon for a module (PNG: WebP layers per density in mipmap-*;
+# SVG: vector layers in drawable/, glyph scaled into the 66 dp safe zone).
+# Either way it rewrites mipmap-anydpi-v26/ic_launcher.xml to match and
+# writes <module>/store/icon-512.png.
+python3 scripts/import-assets.py app-icon assets/raw/music.png --module apps/music
+python3 scripts/import-assets.py app-icon assets/raw/music.svg --module apps/music
+
+# One icon-pack drawable (192 px PNG or 48 dp vector under packs/icons);
+# prints the appfilter.xml line to add for it.
+python3 scripts/import-assets.py pack-icon assets/raw/phone.svg --name phone
+
+# Wallpaper (1440 × 3120 WebP q90 cover-crop + 360 × 780 thumbnail under
+# assets/wallpapers/ + assets/wallpapers/thumbnails/; refuses mean
+# luminance over 12% or a file over 1.5 MB).
+python3 scripts/import-assets.py wallpaper assets/raw/still-sea.png --name still-sea --bundle pack
+python3 scripts/import-assets.py wallpaper assets/raw/still-sea.png --name still-sea --bundle launcher
+
+python3 scripts/import-assets.py --self-test   # fake inputs in a temp dir
+```
+
+SVG input is the Lucide subset only (`path`, `circle`, `rect`, `line`, `polyline` with stroke
+attributes, 24 × 24 viewBox); other elements, transforms and colours other than hex/`currentColor`
+are refused. A PNG app icon's glyph bounding box must fit the central 66 dp of the 108 dp canvas
+(the middle ~61%), or the import is refused — regenerate with the glyph smaller.

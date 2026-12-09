@@ -4,6 +4,7 @@ package app.nagisumi.voice.ime
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Keyboard
 import androidx.compose.material.icons.outlined.Mic
+import androidx.compose.material.icons.outlined.Stop
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -33,13 +35,37 @@ import app.nagisumi.core.design.theme.NgRadius
 import app.nagisumi.core.design.theme.NgSpace
 import app.nagisumi.core.design.theme.NgType
 
+/** What tapping the mic does right now. */
+enum class VoicePanelAction { Dictate, AllowMicrophone, DownloadPack }
+
 /**
  * The voice panel (docs/DESIGN.md): 280 dp glass sheet, transcript line,
- * big circular mic, switch-keyboard button bottom-left. Static for the
- * skeleton task; live dictation wires the mic up in task 079.
+ * big circular mic, switch-keyboard button bottom-left. Tap the mic to
+ * start or stop dictation; without mic permission or a downloaded pack
+ * the tap opens the matching fix instead and the line above says so.
  */
 @Composable
-fun VoicePanel(onSwitchKeyboard: () -> Unit) {
+fun VoicePanel(
+    state: DictationSession.State,
+    transcript: String,
+    message: String?,
+    action: VoicePanelAction,
+    onMicClick: () -> Unit,
+    onSwitchKeyboard: () -> Unit,
+) {
+    val listening = state == DictationSession.State.Listening
+    val line = when {
+        transcript.isNotEmpty() -> transcript
+        message != null -> message
+        listening -> stringResource(R.string.voice_panel_listening)
+        state == DictationSession.State.Finishing ->
+            stringResource(R.string.voice_panel_finishing)
+        action == VoicePanelAction.AllowMicrophone ->
+            stringResource(R.string.voice_panel_allow_mic)
+        action == VoicePanelAction.DownloadPack ->
+            stringResource(R.string.voice_panel_download_pack)
+        else -> stringResource(R.string.voice_panel_transcript_hint)
+    }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -51,9 +77,13 @@ fun VoicePanel(onSwitchKeyboard: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            text = stringResource(R.string.voice_panel_transcript_hint),
+            text = line,
             style = NgType.body,
-            color = NgColors.TextSecondary,
+            color = if (transcript.isNotEmpty()) {
+                NgColors.TextPrimary
+            } else {
+                NgColors.TextSecondary
+            },
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -62,13 +92,20 @@ fun VoicePanel(onSwitchKeyboard: () -> Unit) {
             modifier = Modifier
                 .size(88.dp)
                 .clip(CircleShape)
-                .background(NgColors.SurfaceHigh)
-                .border(NgGlass.border, NgColors.GlassBorderTop, CircleShape),
+                .background(if (listening) NgColors.Surface else NgColors.SurfaceHigh)
+                .border(
+                    NgGlass.border,
+                    if (listening) NgColors.TextPrimary else NgColors.GlassBorderTop,
+                    CircleShape,
+                )
+                .clickable(onClick = onMicClick),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                imageVector = Icons.Outlined.Mic,
-                contentDescription = stringResource(R.string.voice_panel_mic),
+                imageVector = if (listening) Icons.Outlined.Stop else Icons.Outlined.Mic,
+                contentDescription = stringResource(
+                    if (listening) R.string.voice_panel_stop else R.string.voice_panel_mic,
+                ),
                 tint = NgColors.TextPrimary,
                 modifier = Modifier.size(40.dp),
             )

@@ -2,10 +2,17 @@
 // Copyright (C) 2026 Pourya FA
 package app.nagisumi.voice.ime
 
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.inputmethodservice.InputMethodService
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -19,14 +26,23 @@ import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import app.nagisumi.core.design.theme.NagisumiTheme
+import app.nagisumi.voice.asr.TinyAsrSpeechEngine
+import app.nagisumi.voice.audio.AudioRecorder
+import app.nagisumi.voice.models.ModelPacks
+import app.nagisumi.voice.models.PackStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 
 /**
- * Nagisumi Voice keyboard. Task 078 is the skeleton: the glass panel shows,
- * dictation itself lands in task 079.
+ * Nagisumi Voice keyboard: tap the mic, speak, words appear live in the
+ * field and finished chunks are cleaned and committed (task 079).
  *
  * Compose inside an IME needs the lifecycle, saved-state and view-model
  * owners Compose normally finds on an activity, so the service provides
- * them and installs them on the input window's decor view.
+ * them and installs them on the input window's decor view. All dictation
+ * logic lives in [DictationSession]; this class only wires Android.
  */
 class NagisumiVoiceService :
     InputMethodService(),
@@ -45,6 +61,41 @@ class NagisumiVoiceService :
 
     override val viewModelStore: ViewModelStore = ViewModelStore()
 
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val recorder = AudioRecorder()
+    private val store by lazy { PackStore.inFilesDir(filesDir) }
+    private val engine by lazy {
+        TinyAsrSpeechEngine(store, ModelPacks.DEFAULT_ENGLISH_PACK)
+    }
+    private val session by lazy {
+        DictationSession(
+            scope = scope,
+            engine = engine,
+            frames = { recorder.frames() },
+            sink = sink,
+        )
+    }
+
+    /** What the mic tap does; refreshed whenever the input view starts. */
+    private var panelAction by mutableStateOf(VoicePanelAction.Dictate)
+
+    private val sink = object : DictationSink {
+        override fun textBeforeCursor(): String? =
+            currentInputConnection?.getTextBeforeCursor(BEFORE_CURSOR_CHARS, 0)?.toString()
+
+        override fun setComposing(text: String) {
+            currentInputConnection?.setComposingText(text, 1)
+        }
+
+        override fun commit(text: String) {
+            currentInputConnection?.commitText(text, 1)
+        }
+
+        override fun clearComposing() {
+            currentInputConnection?.finishComposingText()
+        }
+    }
+
     override fun onCreate() {
         savedStateController.performRestore(null)
         super.onCreate()
@@ -61,7 +112,17 @@ class NagisumiVoiceService :
         return ComposeView(this).apply {
             setContent {
                 NagisumiTheme {
-                    VoicePanel(onSwitchKeyboard = ::switchKeyboard)
+                    val state by session.state.collectAsState()
+                    val transcript by session.transcript.collectAsState()
+                    val error by session.error.collectAsState()
+                    VoicePanel(
+                        state = state,
+                        transcript = transcript,
+                        message = error,
+                        action = panelAction,
+                        onMicClick = ::onMicClick,
+                        onSwitchKeyboard = ::switchKeyboard,
+                    )
                 }
             }
         }
@@ -69,26 +130,75 @@ class NagisumiVoiceService :
 
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
+        panelAction = currentAction()
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_START)
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
+        session.cancel()
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_STOP)
         super.onFinishInputView(finishingInput)
     }
 
     override fun onDestroy() {
+        session.cancel()
+        engine.release()
+        scope.cancel()
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY)
         viewModelStore.clear()
         super.onDestroy()
     }
 
+    private fun onMicClick() {
+        if (session.state.value != DictationSession.State.Idle) {
+            session.toggle()
+            return
+        }
+        panelAction = currentAction()
+        when (panelAction) {
+            VoicePanelAction.Dictate -> session.toggle()
+            VoicePanelAction.AllowMicrophone -> startActivity(
+                Intent(this, MicPermissionActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+            VoicePanelAction.DownloadPack -> openVoiceSettings()
+        }
+    }
+
+    private fun currentAction(): VoicePanelAction = when {
+        checkSelfPermission(Manifest.permission.RECORD_AUDIO) !=
+            PackageManager.PERMISSION_GRANTED -> VoicePanelAction.AllowMicrophone
+        !packInstalled() -> VoicePanelAction.DownloadPack
+        else -> VoicePanelAction.Dictate
+    }
+
+    private fun packInstalled(): Boolean {
+        val pack = ModelPacks.all.firstOrNull { it.id == ModelPacks.DEFAULT_ENGLISH_PACK }
+        return pack != null && store.isInstalled(pack)
+    }
+
+    /** Settings -> Voice in the launcher (the screen itself is task 080). */
+    private fun openVoiceSettings() {
+        val intent = Intent()
+            .setClassName(packageName, "app.nagisumi.home.MainActivity")
+            .putExtra(EXTRA_OPEN_ROUTE, ROUTE_VOICE_SETTINGS)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { startActivity(intent) }
+    }
+
     private fun switchKeyboard() {
+        session.cancel()
         if (!switchToPreviousInputMethod()) {
             val imm = getSystemService(InputMethodManager::class.java)
             imm?.showInputMethodPicker()
         }
+    }
+
+    private companion object {
+        const val BEFORE_CURSOR_CHARS = 64
+        const val EXTRA_OPEN_ROUTE = "app.nagisumi.extra.OPEN_ROUTE"
+        const val ROUTE_VOICE_SETTINGS = "settings/voice"
     }
 }

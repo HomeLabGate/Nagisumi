@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ADW/Nova icon pack map. Unmapped apps fall back to iconback +
+     iconmask compositing at scale 0.7. -->
+<resources>
+    <iconback img1="iconback"/>
+    <iconmask img1="iconmask"/>
+    <scale factor="0.7"/>
+    <item component="ComponentInfo{app.nagisumi.home/app.nagisumi.home.MainActivity}" drawable="icon_launcher"/>
+    <item component="ComponentInfo{app.nagisumi.feed/app.nagisumi.feed.MainActivity}" drawable="icon_feed"/>
+    <item component="ComponentInfo{app.nagisumi.files/app.nagisumi.files.MainActivity}" drawable="icon_files"/>
+    <item component="ComponentInfo{app.nagisumi.gallery/app.nagisumi.gallery.MainActivity}" drawable="icon_gallery"/>
+    <item component="ComponentInfo{app.nagisumi.music/app.nagisumi.music.MainActivity}" drawable="icon_music"/>
+    <item component="ComponentInfo{app.nagisumi.nearby/app.nagisumi.nearby.MainActivity}" drawable="icon_nearby"/>
+    <item component="ComponentInfo{app.nagisumi.notes/app.nagisumi.notes.MainActivity}" drawable="icon_notes"/>
+    <item component="ComponentInfo{app.nagisumi.office/app.nagisumi.office.MainActivity}" drawable="icon_office"/>
+    <item component="ComponentInfo{app.nagisumi.player/app.nagisumi.player.MainActivity}" drawable="icon_player"/>
+    <item component="ComponentInfo{com.android.dialer/com.android.dialer.DialtactsActivity}" drawable="icon_phone"/>
+    <item component="ComponentInfo{com.google.android.dialer/com.google.android.dialer.main.impl.MainActivity}" drawable="icon_phone"/>
+    <item component="ComponentInfo{com.android.mms/com.android.mms.ui.ConversationList}" drawable="icon_messages"/>
+    <item component="ComponentInfo{com.google.android.apps.messaging/com.google.android.apps.messaging.ui.ConversationListActivity}" drawable="icon_messages"/>
+    <item component="ComponentInfo{com.android.camera2/com.android.camera.CameraLauncher}" drawable="icon_camera"/>
+    <item component="ComponentInfo{com.google.android.GoogleCamera/com.android.camera.CameraLauncher}" drawable="icon_camera"/>
+    <item component="ComponentInfo{com.android.deskclock/com.android.deskclock.DeskClock}" drawable="icon_clock"/>
+    <item component="ComponentInfo{com.google.android.deskclock/com.android.deskclock.DeskClock}" drawable="icon_clock"/>
+    <item component="ComponentInfo{com.android.calculator2/com.android.calculator2.Calculator}" drawable="icon_calculator"/>
+    <item component="ComponentInfo{com.google.android.calculator/com.android.calculator2.Calculator}" drawable="icon_calculator"/>
+    <item component="ComponentInfo{com.android.calendar/com.android.calendar.AllInOneActivity}" drawable="icon_calendar"/>
+    <item component="ComponentInfo{com.google.android.calendar/com.android.calendar.AllInOneActivity}" drawable="icon_calendar"/>
+    <item component="ComponentInfo{com.google.android.apps.maps/com.google.android.maps.MapsActivity}" drawable="icon_maps"/>
+    <item component="ComponentInfo{com.android.chrome/com.google.android.apps.chrome.Main}" drawable="icon_browser"/>
+    <item component="ComponentInfo{org.mozilla.firefox/org.mozilla.firefox.App}" drawable="icon_browser"/>
+    <item component="ComponentInfo{com.android.browser/com.android.browser.BrowserActivity}" drawable="icon_browser"/>
+    <item component="ComponentInfo{com.android.settings/com.android.settings.Settings}" drawable="icon_settings"/>
+    <item component="ComponentInfo{com.android.contacts/com.android.contacts.activities.PeopleActivity}" drawable="icon_contacts"/>
+    <item component="ComponentInfo{com.google.android.contacts/com.android.contacts.activities.PeopleActivity}" drawable="icon_contacts"/>
+    <item component="ComponentInfo{com.android.email/com.android.email.activity.Welcome}" drawable="icon_mail"/>
+    <item component="ComponentInfo{com.google.android.gm/com.google.android.gm.ConversationListActivityGmail}" drawable="icon_mail"/>
+    <item component="ComponentInfo{com.android.gallery3d/com.android.gallery3d.app.GalleryActivity}" drawable="icon_photos"/>
+    <item component="ComponentInfo{com.google.android.apps.photos/com.google.android.apps.photos.home.HomeActivity}" drawable="icon_photos"/>
+</resources>

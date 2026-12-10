@@ -223,8 +223,11 @@ fun DrawerSheet(
         if (state.isOpen) {
             haptics.tick()
         } else {
-            gridState.scrollToItem(0)
+            // Clear the query first: while a query is shown the grid is not
+            // laid out, and scrollToItem then suspends, so the old text used
+            // to survive closing the drawer (and showed up in the dock picker).
             query = ""
+            gridState.scrollToItem(0)
         }
     }
     val launch: (AppKey, Rect?) -> Unit = { key, bounds ->

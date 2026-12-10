@@ -122,6 +122,32 @@ Result:
 
 Result:
 
+### Player device check: files opened from other apps
+
+Use the test files in `/sdcard/Movies/NagisumiTest` on the A54 (the good
+MP4, the MKV and the broken MP4). Debug build:
+`app.nagisumi.player.debug`.
+
+- [ ] content:// MP4: run
+  `adb shell am start -a android.intent.action.VIEW -d content://media/external/video/media/<id> -t video/mp4 --grant-read-uri-permission -p app.nagisumi.player.debug`
+  (with the MP4's MediaStore id). Video and audio start on their own;
+  logcat `SbPlayer` shows Playing (0x104) and Vout (0x112), not just
+  Opening/Buffering/ES added/Length.
+- [ ] content:// MKV: open the MKV from a file manager / Files with
+  "Open with → Nagisumi Player". It starts the same way.
+- [ ] File path: open the MKV by raw path (from Nagisumi Files, or a
+  `file:///sdcard/Movies/NagisumiTest/...` VIEW intent). If video access
+  is not granted yet, the permission prompt appears and granting it
+  starts playback; denying it shows the no-access message, not a black
+  screen.
+- [ ] Controls on the MP4 and the MKV: pause and resume with the Play
+  button, seek forwards and back, and let the MP4 play to the end. A
+  normal end shows the finished state, not an error.
+- [ ] Broken MP4: open it the same way as the good MP4. It shows
+  "Nagisumi can't play this file…" instead of ending silently at 0.
+
+Result:
+
 ## Files (`app.nagisumi.files`)
 
 - [ ] Home shows the storage card, categories, recent files and

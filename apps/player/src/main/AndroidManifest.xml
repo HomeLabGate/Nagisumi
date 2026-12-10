@@ -14,6 +14,10 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Raw file paths handed over by other apps (Files): this app needs its own
+         media access since the suite split. Asked at runtime only when a file
+         path cannot be read; content:// grants do not need it. -->
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
 
     <!-- Shared accounts (task 070): see the launcher's accounts provider. -->
     <queries>
@@ -48,7 +52,7 @@
             android:resizeableActivity="true"
             android:autoRemoveFromRecents="true"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|navigation|uiMode|density"
-            android:theme="@style/Theme.Nagisumi">
+            android:theme="@style/Theme.Nagisumi.Player">
             <intent-filter android:label="@string/player_full_name">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />

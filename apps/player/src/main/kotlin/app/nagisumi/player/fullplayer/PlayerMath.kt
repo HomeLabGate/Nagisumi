@@ -120,6 +120,14 @@ object PlayerMath {
         return positionMs < durationMs - 10_000 && positionMs < durationMs * 0.97
     }
 
+    /**
+     * The stream ended without ever playing: clock still at 0 and no Playing event.
+     * That is a damaged/unsupported file ending early, not a normal end of stream
+     * after real playback (which always advances the clock or reports Playing).
+     */
+    fun endedAtZero(maxTimeMs: Long, sawPlaying: Boolean): Boolean =
+        maxTimeMs <= 0L && !sawPlaying
+
     /** What to store when leaving a file: 0 when it was (almost) finished, else the position. */
     fun positionToSave(positionMs: Long, durationMs: Long): Long =
         if (positionMs <= 0) 0 else if (durationMs > 0 && !shouldResume(positionMs, durationMs) && positionMs >= 5_000) 0 else positionMs

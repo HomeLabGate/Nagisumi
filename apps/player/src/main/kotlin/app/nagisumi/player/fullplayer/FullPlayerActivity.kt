@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Pourya FA
 package app.nagisumi.player.fullplayer
 
+import android.Manifest
 import android.app.PendingIntent
 import android.app.PictureInPictureParams
 import android.app.RemoteAction
@@ -10,6 +11,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ActivityInfo
+import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.drawable.Icon
 import android.os.Build
@@ -19,6 +21,7 @@ import android.view.SurfaceView
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +34,7 @@ import androidx.lifecycle.lifecycleScope
 import app.nagisumi.player.PlayerApp
 import app.nagisumi.player.ui.LocalContainer
 import app.nagisumi.core.design.theme.NagisumiTheme
+import java.io.File
 import kotlinx.coroutines.launch
 
 /**
@@ -48,6 +52,33 @@ class FullPlayerActivity : ComponentActivity() {
 
     private val pipReceiver = object : BroadcastReceiver() {
         override fun onReceive(c: Context?, i: Intent?) { engine?.toggle(); updatePip() }
+    }
+
+    /**
+     * Raw file paths from other apps (e.g. Files) need this app's own media access
+     * since the suite split; content:// grants do not. Ask only when a file path
+     * actually cannot be read, then reopen the queue if access is granted.
+     */
+    private val mediaPermission = registerForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) {
+            val q = FullPlayer.parse(this, intent)
+            if (q != null) engine?.setQueue(q.first, q.second)
+        }
+    }
+
+    private fun maybeRequestMediaPermission(queue: Pair<List<PlayItem>, Int>?) {
+        val unreadablePath = queue?.first?.any { item ->
+            val uri = android.net.Uri.parse(item.uri)
+            (uri.scheme == "file" || uri.scheme == null) &&
+                uri.path?.let { File(it).exists() && !File(it).canRead() } == true
+        } == true
+        if (!unreadablePath) return
+        val granted = ContextCompat.checkSelfPermission(
+            this, Manifest.permission.READ_MEDIA_VIDEO,
+        ) == PackageManager.PERMISSION_GRANTED
+        if (!granted) mediaPermission.launch(Manifest.permission.READ_MEDIA_VIDEO)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -70,6 +101,7 @@ class FullPlayerActivity : ComponentActivity() {
             if (savedInstanceState == null) {
                 val q = FullPlayer.parse(this, intent)
                 if (q != null) e.setQueue(q.first, q.second)
+                maybeRequestMediaPermission(q)
             }
             FullPlayerService.stop(this)
         }
@@ -88,6 +120,7 @@ class FullPlayerActivity : ComponentActivity() {
         super.onNewIntent(intent)
         val q = FullPlayer.parse(this, intent) ?: return
         engine?.setQueue(q.first, q.second)
+        maybeRequestMediaPermission(q)
     }
 
     fun hideSystemBars() {

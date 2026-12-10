@@ -190,7 +190,10 @@ fun FullPlayerScreen(activity: FullPlayerActivity, engine: VlcEngine) {
                     FrameLayout(c).apply {
                         clipChildren = true
                         val frame = FrameLayout(c).apply { clipChildren = true }
-                        val video = SurfaceView(c)
+                        // Same surface setup as libVLC's own VLCVideoLayout.
+                        val video = SurfaceView(c).apply {
+                            holder.setFormat(android.graphics.PixelFormat.RGBX_8888)
+                        }
                         // Subtitles get their own transparent surface above the video (libVLC can't blend into HW-decoded frames).
                         val subs = SurfaceView(c).apply { setZOrderMediaOverlay(true); holder.setFormat(android.graphics.PixelFormat.TRANSLUCENT) }
                         frame.addView(video, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))

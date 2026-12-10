@@ -144,6 +144,19 @@ class FullPlayerMathTest {
         assertEquals(0L to 499L, LoopbackStream.Range.parse("bytes=0-499"))
         assertNull(LoopbackStream.Range.parse(null))
         assertNull(LoopbackStream.Range.parse("bytes=0-1,5-9"))
+        // Suffix and malformed ranges fall back to a full response.
+        assertNull(LoopbackStream.Range.parse("bytes=-500"))
+        assertNull(LoopbackStream.Range.parse("bytes=abc-"))
+        assertNull(LoopbackStream.Range.parse("bytes=100-50"))
+    }
+
+    @Test fun endedAtZeroOnlyWhenNothingEverPlayed() {
+        // Broken file: ends at 0, Playing never fired.
+        assertTrue(PlayerMath.endedAtZero(0, sawPlaying = false))
+        // Normal end of stream after real playback must not show an error.
+        assertFalse(PlayerMath.endedAtZero(20_000, sawPlaying = true))
+        assertFalse(PlayerMath.endedAtZero(5_000, sawPlaying = false))
+        assertFalse(PlayerMath.endedAtZero(0, sawPlaying = true))
     }
 
     // ---- Friendly Jellyfin errors ----

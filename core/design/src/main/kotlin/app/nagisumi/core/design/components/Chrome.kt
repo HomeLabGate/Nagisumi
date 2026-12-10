@@ -87,7 +87,10 @@ fun FloatingGlassNav(
             .windowInsetsPadding(WindowInsets.navigationBars)
             .padding(horizontal = NgSpace.xl, vertical = NgSpace.m)
             .fillMaxWidth()
-            .heightIn(min = 64.dp)
+            // Fixed height: the children use fillMaxHeight, so a min-only
+            // height let the bar grow to the whole screen (a giant pill over
+            // Feed and Music on device).
+            .height(64.dp)
             .chromeGlass(NgRadius.Pill),
     ) {
         val itemWidth = maxWidth / items.size

@@ -255,8 +255,7 @@ object Markdown {
                     continue
                 }
 
-                (c == '*' || c == '_') &&
-                    !(c == '_' && i > 0 && text[i - 1].isLetterOrDigit()) -> {
+                c == '*' || (c == '_' && isUnderscoreDelimiter(text, i, italic)) -> {
                     emit()
                     italic = !italic
                     i++
@@ -284,6 +283,18 @@ object Markdown {
         return out
     }
 }
+
+/**
+ * An underscore opens italics only when it does not follow a letter or digit
+ * (snake_case stays literal) and closes them only when no letter or digit
+ * follows, so "_word_" is italic while "a_b_c" is not.
+ */
+internal fun isUnderscoreDelimiter(text: String, i: Int, italicOpen: Boolean): Boolean =
+    if (italicOpen) {
+        i + 1 >= text.length || !text[i + 1].isLetterOrDigit()
+    } else {
+        i == 0 || !text[i - 1].isLetterOrDigit()
+    }
 
 /** Formatting-toolbar edits on a text + selection. Pure; returns new text and selection. */
 object MdEdit {

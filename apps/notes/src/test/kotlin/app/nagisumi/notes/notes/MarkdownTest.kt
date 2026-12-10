@@ -46,6 +46,14 @@ class MarkdownTest {
     }
 
     @Test
+    fun underscoreItalics() {
+        val spans = Markdown.inline("with _Markdown_. and a_b_c")
+        assertTrue(spans.any { it.text == "Markdown" && it.italic })
+        assertTrue(spans.none { "_" in it.text && it.italic })
+        assertTrue(spans.any { "a_b_c" in it.text && !it.italic })
+    }
+
+    @Test
     fun toolbarEdits() {
         assertEquals(MdEdit.Edit("a **bc** d", 4, 6), MdEdit.wrap("a bc d", 2, 4, "**"))
         assertEquals(MdEdit.Edit("a bc d", 2, 4), MdEdit.wrap("a **bc** d", 2, 8, "**"))

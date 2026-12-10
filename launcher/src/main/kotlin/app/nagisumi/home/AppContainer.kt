@@ -64,9 +64,17 @@ class AppContainer(context: Context) {
     init {
         // Let suite apps observing the provider see account changes at once.
         val resolver = context.contentResolver
-        val uri = Uri.parse(AccountsContract.ACCOUNTS_URI)
+        // Debug builds serve the provider under "<applicationId>.accounts"
+        // (src/debug manifest), so derive the authority from the package name
+        // instead of the release constant; notifying an unregistered authority
+        // throws SecurityException and crashed the debug launcher on start.
+        val uri = Uri.parse(
+            "content://${context.packageName}.accounts/${AccountsContract.PATH_ACCOUNTS}",
+        )
         scope.launch {
-            accounts.accounts.collect { resolver.notifyChange(uri, null) }
+            accounts.accounts.collect {
+                runCatching { resolver.notifyChange(uri, null) }
+            }
         }
         // Prefetch the first two drawer screens once the app list is known
         // (task 100); cache hits make repeats after package changes cheap.

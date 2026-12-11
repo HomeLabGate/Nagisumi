@@ -56,29 +56,46 @@ class FullPlayerActivity : ComponentActivity() {
 
     /**
      * Raw file paths from other apps (e.g. Files) need this app's own media access
-     * since the suite split; content:// grants do not. Ask only when a file path
-     * actually cannot be read, then reopen the queue if access is granted.
+     * since the suite split; content:// grants do not. Ask when a file path cannot
+     * be read, then reopen the queue (from the newest intent) if access is granted.
      */
     private val mediaPermission = registerForActivityResult(
-        ActivityResultContracts.RequestPermission(),
-    ) { granted ->
-        if (granted) {
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) { result ->
+        if (result.values.any { it }) {
             val q = FullPlayer.parse(this, intent)
             if (q != null) engine?.setQueue(q.first, q.second)
+        } else {
+            engine?.showNoAccess()
         }
     }
 
     private fun maybeRequestMediaPermission(queue: Pair<List<PlayItem>, Int>?) {
-        val unreadablePath = queue?.first?.any { item ->
+        // Do not gate on the file existing: without media access a raw path can
+        // look missing, and then the prompt would never show. A path that is
+        // already readable needs no permission; anything else asks first, for
+        // the permission matching the file type (audio, video, or both).
+        // Only the item being opened decides: siblings share its folder and type.
+        val needed = listOfNotNull(queue?.first?.getOrNull(queue.second)).flatMap { item ->
             val uri = android.net.Uri.parse(item.uri)
-            (uri.scheme == "file" || uri.scheme == null) &&
-                uri.path?.let { File(it).exists() && !File(it).canRead() } == true
-        } == true
-        if (!unreadablePath) return
-        val granted = ContextCompat.checkSelfPermission(
-            this, Manifest.permission.READ_MEDIA_VIDEO,
-        ) == PackageManager.PERMISSION_GRANTED
-        if (!granted) mediaPermission.launch(Manifest.permission.READ_MEDIA_VIDEO)
+            val path = uri.path
+            if ((uri.scheme != "file" && uri.scheme != null) || path == null) {
+                emptyList()
+            } else if (File(path).canRead()) {
+                emptyList()
+            } else {
+                FullPlayer.accessFor(item.name.ifBlank { path }).map { access ->
+                    when (access) {
+                        MediaAccess.AUDIO -> Manifest.permission.READ_MEDIA_AUDIO
+                        MediaAccess.VIDEO -> Manifest.permission.READ_MEDIA_VIDEO
+                    }
+                }
+            }
+        }.distinct().filter { permission ->
+            ContextCompat.checkSelfPermission(this, permission) !=
+                PackageManager.PERMISSION_GRANTED
+        }
+        if (needed.isNotEmpty()) mediaPermission.launch(needed.toTypedArray())
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -118,6 +135,9 @@ class FullPlayerActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        // singleTask: without this, getIntent() keeps the first file, and the
+        // permission-grant reopen would replay it instead of the new one.
+        setIntent(intent)
         val q = FullPlayer.parse(this, intent) ?: return
         engine?.setQueue(q.first, q.second)
         maybeRequestMediaPermission(q)

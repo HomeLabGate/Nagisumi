@@ -310,6 +310,13 @@ fun FullPlayerScreen(activity: FullPlayerActivity, engine: VlcEngine) {
         )
 
         if (engine.buffering && engine.error == null) CircularProgressIndicator(Modifier.align(Alignment.Center), color = Color.White)
+        if (engine.preparingFonts && engine.error == null) {
+            Text(
+                androidx.compose.ui.res.stringResource(app.nagisumi.player.R.string.player_preparing_fonts),
+                color = Color.White, style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.align(Alignment.Center).padding(top = 96.dp, start = 32.dp, end = 32.dp),
+            )
+        }
 
         indicator?.let { (icon, text) ->
             Row(

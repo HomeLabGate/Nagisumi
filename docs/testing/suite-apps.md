@@ -125,8 +125,8 @@ Result:
 ### Player device check: files opened from other apps
 
 Use the test files in `/sdcard/Movies/NagisumiTest` on the A54 (the good
-MP4, the MKV and the broken MP4). Debug build:
-`app.nagisumi.player.debug`.
+MP4, the MKV and the broken MP4), plus any audio file (e.g. an MP3 or FLAC
+in `/sdcard/Music`). Debug build: `app.nagisumi.player.debug`.
 
 - [ ] content:// MP4: run
   `adb shell am start -a android.intent.action.VIEW -d content://media/external/video/media/<id> -t video/mp4 --grant-read-uri-permission -p app.nagisumi.player.debug`
@@ -135,16 +135,32 @@ MP4, the MKV and the broken MP4). Debug build:
   Opening/Buffering/ES added/Length.
 - [ ] content:// MKV: open the MKV from a file manager / Files with
   "Open with → Nagisumi Player". It starts the same way.
-- [ ] File path: open the MKV by raw path (from Nagisumi Files, or a
-  `file:///sdcard/Movies/NagisumiTest/...` VIEW intent). If video access
-  is not granted yet, the permission prompt appears and granting it
-  starts playback; denying it shows the no-access message, not a black
-  screen.
+- [ ] File path, permission not yet granted: revoke Player's media
+  permissions (or reinstall), then open the MKV by raw path (from Nagisumi
+  Files, or a `file:///sdcard/Movies/NagisumiTest/...` VIEW intent). The
+  permission prompt appears even though the file is not readable yet, and
+  granting it starts playback; denying it shows the no-access message,
+  not a black screen.
+- [ ] Second file while the player is open: with the MP4 playing (or the
+  permission prompt just granted for it), open the MKV from another app.
+  The MKV opens, not the MP4 again (singleTask `onNewIntent`).
+- [ ] Raw-path audio: open an audio file by raw path from Files. If audio
+  access is not granted yet, the prompt asks for it and granting it plays
+  the file; letting it finish shows the finished state, not an error.
 - [ ] Controls on the MP4 and the MKV: pause and resume with the Play
   button, seek forwards and back, and let the MP4 play to the end. A
   normal end shows the finished state, not an error.
 - [ ] Broken MP4: open it the same way as the good MP4. It shows
-  "Nagisumi can't play this file…" instead of ending silently at 0.
+  "Nagisumi can't play this file…" instead of ending silently at 0, even
+  though libVLC reports Playing before EndReached (no Vout, clock at 0,
+  "moov atom not found" in the log). It must not skip to a next item.
+- [ ] First play after install: uninstall, reinstall, open Player and let
+  it sit on the home screen for a minute (the font cache builds in the
+  background), then play the MP4. It should start in about a second, not
+  after the ~26 s font-database scan. Also try opening the MP4 straight
+  from another app immediately after reinstall: the player shows
+  "Preparing fonts for the first playback…" and then plays, once only;
+  later plays start at once and subtitles still render.
 
 Result:
 

@@ -121,12 +121,14 @@ object PlayerMath {
     }
 
     /**
-     * The stream ended without ever playing: clock still at 0 and no Playing event.
-     * That is a damaged/unsupported file ending early, not a normal end of stream
-     * after real playback (which always advances the clock or reports Playing).
+     * The stream produced nothing: it ended with the clock still at 0 and no video
+     * output ever appeared, or libVLC reported an error outright. Playing alone does
+     * not prove playback: a damaged MP4 (moov atom not found) goes Opening, Playing,
+     * EndReached with no Vout and no clock updates. A normal end always advances the
+     * clock (audio-only included, where no Vout is expected), so it never matches.
      */
-    fun endedAtZero(maxTimeMs: Long, sawPlaying: Boolean): Boolean =
-        maxTimeMs <= 0L && !sawPlaying
+    fun endedAtZero(maxTimeMs: Long, sawVout: Boolean, encounteredError: Boolean): Boolean =
+        encounteredError || (maxTimeMs <= 0L && !sawVout)
 
     /** What to store when leaving a file: 0 when it was (almost) finished, else the position. */
     fun positionToSave(positionMs: Long, durationMs: Long): Long =

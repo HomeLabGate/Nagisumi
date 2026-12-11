@@ -19,5 +19,6 @@
     <string name="licenses_third_party_summary">Libraries and their licences</string>
     <string name="player_error_cant_play">Nagisumi can\'t play this file. It may be damaged or use an unsupported format.</string>
     <string name="player_error_couldnt_open">Couldn\'t open this file. It may have been moved or deleted.</string>
-    <string name="player_error_no_access">Nagisumi Player doesn\'t have access to this file. Allow video access, or open it from an app that shares it.</string>
+    <string name="player_error_no_access">Nagisumi Player doesn\'t have access to this file. Allow media access, or open it from an app that shares it.</string>
+    <string name="player_preparing_fonts">Preparing fonts for the first playback. This can take a few seconds.</string>
 </resources>

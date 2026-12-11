@@ -16,8 +16,9 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Raw file paths handed over by other apps (Files): this app needs its own
          media access since the suite split. Asked at runtime only when a file
-         path cannot be read; content:// grants do not need it. -->
+         path cannot be read; content:// grants do not need them. -->
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
 
     <!-- Shared accounts (task 070): see the launcher's accounts provider. -->
     <queries>

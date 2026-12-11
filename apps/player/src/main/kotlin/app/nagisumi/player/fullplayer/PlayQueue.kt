@@ -21,6 +21,9 @@ import java.io.File
  */
 data class PlayItem(val uri: String, val name: String, val mediaId: Long = -1, val viaLoopback: Boolean = false)
 
+/** The runtime media permission a raw file path needs, by file type. */
+enum class MediaAccess { AUDIO, VIDEO }
+
 object FullPlayer {
     private const val EXTRA_URIS = "fp_uris"
     private const val EXTRA_NAMES = "fp_names"
@@ -43,6 +46,19 @@ object FullPlayer {
     )
 
     fun isVideoName(name: String) = name.substringAfterLast('.', "").lowercase() in VIDEO_EXT
+
+    fun isAudioName(name: String) = name.substringAfterLast('.', "").lowercase() in AUDIO_EXT
+
+    /** Audio containers the full player opens from the file manager. */
+    val AUDIO_EXT = MediaSource.AUDIO_EXT +
+        setOf("wma", "aif", "aiff", "mid", "midi", "amr", "mka", "ra")
+
+    /** Which media access a raw file path needs; unknown types ask for both. */
+    fun accessFor(name: String): Set<MediaAccess> = when {
+        isAudioName(name) -> setOf(MediaAccess.AUDIO)
+        isVideoName(name) -> setOf(MediaAccess.VIDEO)
+        else -> setOf(MediaAccess.AUDIO, MediaAccess.VIDEO)
+    }
 
     /** Containers the full player opens from the file manager (wider than the feed's list). */
     val VIDEO_EXT = MediaSource.VIDEO_EXT + setOf("mpg", "mpeg", "m2ts", "mts", "vob", "wmv", "asf", "flv", "ogv", "rm", "rmvb", "divx", "f4v", "mxf")

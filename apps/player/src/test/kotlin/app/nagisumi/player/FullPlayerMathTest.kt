@@ -4,7 +4,9 @@ package app.nagisumi.player
 
 import app.nagisumi.player.fullplayer.AbRepeat
 import app.nagisumi.player.fullplayer.AspectMode
+import app.nagisumi.player.fullplayer.FullPlayer
 import app.nagisumi.player.fullplayer.LoopbackStream
+import app.nagisumi.player.fullplayer.MediaAccess
 import app.nagisumi.player.fullplayer.PlayerMath
 import app.nagisumi.player.fullplayer.PlayerMath.Gesture
 import app.nagisumi.core.servers.remote.HttpException
@@ -151,12 +153,32 @@ class FullPlayerMathTest {
     }
 
     @Test fun endedAtZeroOnlyWhenNothingEverPlayed() {
-        // Broken file: ends at 0, Playing never fired.
-        assertTrue(PlayerMath.endedAtZero(0, sawPlaying = false))
-        // Normal end of stream after real playback must not show an error.
-        assertFalse(PlayerMath.endedAtZero(20_000, sawPlaying = true))
-        assertFalse(PlayerMath.endedAtZero(5_000, sawPlaying = false))
-        assertFalse(PlayerMath.endedAtZero(0, sawPlaying = true))
+        // Broken file on device: Opening, Playing, EndReached, clock still 0,
+        // no Vout (moov atom not found). Playing firing does not save it.
+        assertTrue(PlayerMath.endedAtZero(0, sawVout = false, encounteredError = false))
+        // An outright libVLC error is an error whatever the clock and Vout did.
+        assertTrue(PlayerMath.endedAtZero(0, sawVout = false, encounteredError = true))
+        assertTrue(PlayerMath.endedAtZero(20_000, sawVout = true, encounteredError = true))
+        // Normal video end: clock advanced and a video output appeared.
+        assertFalse(PlayerMath.endedAtZero(20_000, sawVout = true, encounteredError = false))
+        // Normal audio end: no Vout is expected, but the clock advanced.
+        assertFalse(PlayerMath.endedAtZero(20_000, sawVout = false, encounteredError = false))
+        // A frame was shown even though the clock never reported past 0.
+        assertFalse(PlayerMath.endedAtZero(0, sawVout = true, encounteredError = false))
+    }
+
+    @Test fun rawPathAccessMatchesFileType() {
+        assertEquals(setOf(MediaAccess.AUDIO), FullPlayer.accessFor("song.flac"))
+        assertEquals(setOf(MediaAccess.AUDIO), FullPlayer.accessFor("SONG.MP3"))
+        assertEquals(setOf(MediaAccess.VIDEO), FullPlayer.accessFor("movie.mkv"))
+        assertEquals(
+            setOf(MediaAccess.AUDIO, MediaAccess.VIDEO),
+            FullPlayer.accessFor("mystery.xyz"),
+        )
+        assertEquals(
+            setOf(MediaAccess.AUDIO, MediaAccess.VIDEO),
+            FullPlayer.accessFor("noextension"),
+        )
     }
 
     // ---- Friendly Jellyfin errors ----

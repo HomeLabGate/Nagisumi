@@ -17,9 +17,13 @@ import app.nagisumi.player.AppContainer
 import app.nagisumi.player.R
 import app.nagisumi.core.playback.ui.components.HOLD_SPEED
 import app.nagisumi.core.servers.remote.fs.RemotePaths
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.videolan.libvlc.LibVLC
 import org.videolan.libvlc.Media
 import org.videolan.libvlc.MediaPlayer
@@ -44,6 +48,43 @@ class VlcEngine private constructor(private val app: Context, private val contai
 
         /** Loading the native libraries fails on CPUs we don't ship (x86). */
         fun available(): Boolean = runCatching { System.loadLibrary("c++_shared"); System.loadLibrary("vlc"); System.loadLibrary("vlcjni"); true }.getOrDefault(false)
+
+        @Volatile private var fontWarmup: Deferred<Boolean>? = null
+
+        /**
+         * libVLC's freetype renderer has fontconfig scan every system font the first
+         * time a video output is created, blocking playback for tens of seconds on a
+         * fresh install (about 26 s on the A54). The scan leaves a cache under
+         * libVLC's home (`app_vlc/.cache/fontconfig`) and later starts reuse it, so
+         * build it once, in the background at app start, while there is no cache.
+         * libvlc-all 3.7.7 exposes this as [LibVLC.buildFontCache]; subtitles keep
+         * working, unlike disabling the text renderer. A system update that changes
+         * the fonts can still leave a stale cache that libVLC rebuilds at the next
+         * first video, as before.
+         */
+        fun warmFontCache(ctx: Context, scope: CoroutineScope) {
+            if (fontWarmup != null) return
+            val app = ctx.applicationContext
+            val cache = File(app.getDir("vlc", Context.MODE_PRIVATE), ".cache/fontconfig")
+            if (cache.listFiles()?.isNotEmpty() == true) return
+            synchronized(this) {
+                if (fontWarmup != null) return
+                fontWarmup = scope.async(Dispatchers.IO) {
+                    if (!available()) return@async false
+                    val started = android.os.SystemClock.elapsedRealtime()
+                    val ok = runCatching {
+                        val lib = LibVLC(app)
+                        try { lib.buildFontCache() } finally { lib.release() }
+                    }.getOrDefault(false)
+                    val took = android.os.SystemClock.elapsedRealtime() - started
+                    android.util.Log.d("SbPlayer", "font cache warmup ok=$ok took=${took}ms")
+                    ok
+                }
+            }
+        }
+
+        /** The in-flight warmup, if any; playback waits for it rather than scanning twice. */
+        internal fun pendingFontWarmup(): Deferred<Boolean>? = fontWarmup
     }
 
     val prefs = PlayerPrefs(app)
@@ -52,8 +93,11 @@ class VlcEngine private constructor(private val app: Context, private val contai
     private var player: MediaPlayer? = null
     /** Keeps the content:// descriptor libVLC is reading from open until the next item. */
     private var fdHolder: Closeable? = null
-    /** Whether the current item ever reached Playing, and how far its clock got. */
-    private var sawPlaying = false
+    /** Per item: whether a video output ever appeared, whether libVLC errored, and
+     *  how far the clock got. Together they tell a damaged file (Playing, then
+     *  EndReached at 0 with no Vout) from a normal end. Reset in [playIndex]. */
+    private var sawVout = false
+    private var encounteredError = false
     private var maxTimeMs = 0L
     private var loopback: LoopbackStream? = null
     private var views: Pair<SurfaceView, SurfaceView>? = null
@@ -63,6 +107,8 @@ class VlcEngine private constructor(private val app: Context, private val contai
     var index by mutableIntStateOf(0); private set
     var playing by mutableStateOf(false); private set
     var buffering by mutableStateOf(false); private set
+    /** True while the first play waits for the font cache build (fresh install). */
+    var preparingFonts by mutableStateOf(false); private set
     var timeMs by mutableLongStateOf(0L); private set
     var lengthMs by mutableLongStateOf(0L); private set
     var ended by mutableStateOf(false); private set
@@ -118,7 +164,7 @@ class VlcEngine private constructor(private val app: Context, private val contai
             android.util.Log.d("SbPlayer", "event 0x${Integer.toHexString(e.type)}")
         when (e.type) {
             MediaPlayer.Event.Playing -> {
-                playing = true; buffering = false; ended = false; error = null; sawPlaying = true
+                playing = true; buffering = false; ended = false; error = null
                 onStateChanged?.invoke()
                 if (autoSubPending) {
                     autoSubPending = false
@@ -134,15 +180,17 @@ class VlcEngine private constructor(private val app: Context, private val contai
                 ab.check(timeMs)?.let { mp.setTime(it) }
             }
             MediaPlayer.Event.LengthChanged -> lengthMs = e.lengthChanged
+            MediaPlayer.Event.Vout -> sawVout = true
             MediaPlayer.Event.ESAdded, MediaPlayer.Event.ESDeleted, MediaPlayer.Event.ESSelected -> { tracksVersion++; readCodec() }
             MediaPlayer.Event.EndReached -> {
                 playing = false; buffering = false
                 saveResume(0)
                 when {
-                    // A damaged file can end at 0 without Playing or a single frame and
-                    // without EncounteredError; surface the same error text instead of
-                    // silently looking finished (or skipping to the next item).
-                    PlayerMath.endedAtZero(maxTimeMs, sawPlaying) -> {
+                    // A damaged file can report Playing and still end at 0 with no
+                    // Vout and no clock updates (moov atom not found), without
+                    // EncounteredError; surface the error text instead of silently
+                    // looking finished (or skipping to the next item).
+                    PlayerMath.endedAtZero(maxTimeMs, sawVout, encounteredError) -> {
                         error = app.getString(R.string.player_error_cant_play)
                         ended = false; onStateChanged?.invoke()
                     }
@@ -151,7 +199,8 @@ class VlcEngine private constructor(private val app: Context, private val contai
                 }
             }
             MediaPlayer.Event.EncounteredError -> {
-                playing = false; buffering = false
+                playing = false; buffering = false; ended = false
+                encounteredError = true
                 error = app.getString(R.string.player_error_cant_play)
                 onStateChanged?.invoke()
             }
@@ -181,6 +230,7 @@ class VlcEngine private constructor(private val app: Context, private val contai
 
     fun attachViews(video: SurfaceView, subs: SurfaceView, onLayout: (VideoLayout) -> Unit) {
         layoutListener = IVLCVout.OnNewVideoLayoutListener { _, w, h, vw, vh, sn, sd ->
+            sawVout = true
             val l = VideoLayout(w, h, vw, vh, sn, sd); layout = l; onLayout(l)
             android.util.Log.d("SbPlayer", "layout $l")
         }
@@ -242,8 +292,16 @@ class VlcEngine private constructor(private val app: Context, private val contai
         ab.clear(); abVersion++
         val item = items[i]
         ended = false; error = null; timeMs = 0; lengthMs = 0; layout = null; buffering = true
-        sawPlaying = false; maxTimeMs = 0
+        sawVout = false; encounteredError = false; maxTimeMs = 0
         container.appScope.launch {
+            // A video opened while the font cache is still building would make
+            // libVLC scan the fonts a second time on its input thread; wait for
+            // the background build instead (bounded, then play regardless).
+            pendingFontWarmup()?.takeIf { !it.isCompleted }?.let { warmup ->
+                withContext(Dispatchers.Main) { preparingFonts = true }
+                withTimeoutOrNull(60_000) { warmup.await() }
+                withContext(Dispatchers.Main) { preparingFonts = false }
+            }
             val resume = startOverride ?: resumeFor(item)
             val target = resolve(item)
             withContext(Dispatchers.Main) {
@@ -252,6 +310,13 @@ class VlcEngine private constructor(private val app: Context, private val contai
                 if (item.mediaId >= 0) container.appScope.launch { container.library.markWatched(item.mediaId) }
             }
         }
+    }
+
+    /** The user denied the media permission a raw file path needs: say so in the UI. */
+    fun showNoAccess() {
+        buffering = false; playing = false; ended = false
+        error = app.getString(R.string.player_error_no_access)
+        onStateChanged?.invoke()
     }
 
     fun next() { if (hasNext) playIndex(index + 1) }
@@ -328,6 +393,7 @@ class VlcEngine private constructor(private val app: Context, private val contai
         }
         media.setHWDecoderEnabled(hwDecoding, false)
         pendingResume = if (exact && resumeMs > 0 || PlayerMath.shouldResume(resumeMs, 0)) resumeMs else 0
+        if (pendingResume > maxTimeMs) maxTimeMs = pendingResume
         if (pendingResume > 0) media.addOption(":start-time=${pendingResume / 1000.0}")
         mp.media = media
         media.release()

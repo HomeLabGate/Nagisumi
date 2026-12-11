@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Pourya FA
 package app.nagisumi.player.fullplayer
 
+import android.Manifest
 import android.app.PendingIntent
 import android.app.PictureInPictureParams
 import android.app.RemoteAction
@@ -10,6 +11,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ActivityInfo
+import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.drawable.Icon
 import android.os.Build
@@ -19,6 +21,7 @@ import android.view.SurfaceView
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +34,7 @@ import androidx.lifecycle.lifecycleScope
 import app.nagisumi.player.PlayerApp
 import app.nagisumi.player.ui.LocalContainer
 import app.nagisumi.core.design.theme.NagisumiTheme
+import java.io.File
 import kotlinx.coroutines.launch
 
 /**
@@ -48,6 +52,50 @@ class FullPlayerActivity : ComponentActivity() {
 
     private val pipReceiver = object : BroadcastReceiver() {
         override fun onReceive(c: Context?, i: Intent?) { engine?.toggle(); updatePip() }
+    }
+
+    /**
+     * Raw file paths from other apps (e.g. Files) need this app's own media access
+     * since the suite split; content:// grants do not. Ask when a file path cannot
+     * be read, then reopen the queue (from the newest intent) if access is granted.
+     */
+    private val mediaPermission = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) { result ->
+        if (result.values.any { it }) {
+            val q = FullPlayer.parse(this, intent)
+            if (q != null) engine?.setQueue(q.first, q.second)
+        } else {
+            engine?.showNoAccess()
+        }
+    }
+
+    private fun maybeRequestMediaPermission(queue: Pair<List<PlayItem>, Int>?) {
+        // Do not gate on the file existing: without media access a raw path can
+        // look missing, and then the prompt would never show. A path that is
+        // already readable needs no permission; anything else asks first, for
+        // the permission matching the file type (audio, video, or both).
+        // Only the item being opened decides: siblings share its folder and type.
+        val needed = listOfNotNull(queue?.first?.getOrNull(queue.second)).flatMap { item ->
+            val uri = android.net.Uri.parse(item.uri)
+            val path = uri.path
+            if ((uri.scheme != "file" && uri.scheme != null) || path == null) {
+                emptyList()
+            } else if (File(path).canRead()) {
+                emptyList()
+            } else {
+                FullPlayer.accessFor(item.name.ifBlank { path }).map { access ->
+                    when (access) {
+                        MediaAccess.AUDIO -> Manifest.permission.READ_MEDIA_AUDIO
+                        MediaAccess.VIDEO -> Manifest.permission.READ_MEDIA_VIDEO
+                    }
+                }
+            }
+        }.distinct().filter { permission ->
+            ContextCompat.checkSelfPermission(this, permission) !=
+                PackageManager.PERMISSION_GRANTED
+        }
+        if (needed.isNotEmpty()) mediaPermission.launch(needed.toTypedArray())
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -70,6 +118,7 @@ class FullPlayerActivity : ComponentActivity() {
             if (savedInstanceState == null) {
                 val q = FullPlayer.parse(this, intent)
                 if (q != null) e.setQueue(q.first, q.second)
+                maybeRequestMediaPermission(q)
             }
             FullPlayerService.stop(this)
         }
@@ -86,8 +135,12 @@ class FullPlayerActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        // singleTask: without this, getIntent() keeps the first file, and the
+        // permission-grant reopen would replay it instead of the new one.
+        setIntent(intent)
         val q = FullPlayer.parse(this, intent) ?: return
         engine?.setQueue(q.first, q.second)
+        maybeRequestMediaPermission(q)
     }
 
     fun hideSystemBars() {

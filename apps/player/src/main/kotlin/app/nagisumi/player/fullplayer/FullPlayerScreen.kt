@@ -190,7 +190,10 @@ fun FullPlayerScreen(activity: FullPlayerActivity, engine: VlcEngine) {
                     FrameLayout(c).apply {
                         clipChildren = true
                         val frame = FrameLayout(c).apply { clipChildren = true }
-                        val video = SurfaceView(c)
+                        // Same surface setup as libVLC's own VLCVideoLayout.
+                        val video = SurfaceView(c).apply {
+                            holder.setFormat(android.graphics.PixelFormat.RGBX_8888)
+                        }
                         // Subtitles get their own transparent surface above the video (libVLC can't blend into HW-decoded frames).
                         val subs = SurfaceView(c).apply { setZOrderMediaOverlay(true); holder.setFormat(android.graphics.PixelFormat.TRANSLUCENT) }
                         frame.addView(video, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
@@ -307,6 +310,13 @@ fun FullPlayerScreen(activity: FullPlayerActivity, engine: VlcEngine) {
         )
 
         if (engine.buffering && engine.error == null) CircularProgressIndicator(Modifier.align(Alignment.Center), color = Color.White)
+        if (engine.preparingFonts && engine.error == null) {
+            Text(
+                androidx.compose.ui.res.stringResource(app.nagisumi.player.R.string.player_preparing_fonts),
+                color = Color.White, style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.align(Alignment.Center).padding(top = 96.dp, start = 32.dp, end = 32.dp),
+            )
+        }
 
         indicator?.let { (icon, text) ->
             Row(

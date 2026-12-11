@@ -4,7 +4,6 @@ package app.nagisumi.player.fullplayer
 
 import android.content.Context
 import android.content.pm.ApplicationInfo
-import android.content.res.AssetFileDescriptor
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
@@ -15,16 +14,22 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.nagisumi.player.AppContainer
+import app.nagisumi.player.R
 import app.nagisumi.core.playback.ui.components.HOLD_SPEED
 import app.nagisumi.core.servers.remote.fs.RemotePaths
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.videolan.libvlc.LibVLC
 import org.videolan.libvlc.Media
 import org.videolan.libvlc.MediaPlayer
 import org.videolan.libvlc.interfaces.IMedia
 import org.videolan.libvlc.interfaces.IVLCVout
+import java.io.Closeable
 import java.io.File
 
 /** Reported by libVLC for the current video: buffer size, visible part and sample aspect ratio. */
@@ -43,13 +48,57 @@ class VlcEngine private constructor(private val app: Context, private val contai
 
         /** Loading the native libraries fails on CPUs we don't ship (x86). */
         fun available(): Boolean = runCatching { System.loadLibrary("c++_shared"); System.loadLibrary("vlc"); System.loadLibrary("vlcjni"); true }.getOrDefault(false)
+
+        @Volatile private var fontWarmup: Deferred<Boolean>? = null
+
+        /**
+         * libVLC's freetype renderer has fontconfig scan every system font the first
+         * time a video output is created, blocking playback for tens of seconds on a
+         * fresh install (about 26 s on the A54). The scan leaves a cache under
+         * libVLC's home (`app_vlc/.cache/fontconfig`) and later starts reuse it, so
+         * build it once, in the background at app start, while there is no cache.
+         * libvlc-all 3.7.7 exposes this as [LibVLC.buildFontCache]; subtitles keep
+         * working, unlike disabling the text renderer. A system update that changes
+         * the fonts can still leave a stale cache that libVLC rebuilds at the next
+         * first video, as before.
+         */
+        fun warmFontCache(ctx: Context, scope: CoroutineScope) {
+            if (fontWarmup != null) return
+            val app = ctx.applicationContext
+            val cache = File(app.getDir("vlc", Context.MODE_PRIVATE), ".cache/fontconfig")
+            if (cache.listFiles()?.isNotEmpty() == true) return
+            synchronized(this) {
+                if (fontWarmup != null) return
+                fontWarmup = scope.async(Dispatchers.IO) {
+                    if (!available()) return@async false
+                    val started = android.os.SystemClock.elapsedRealtime()
+                    val ok = runCatching {
+                        val lib = LibVLC(app)
+                        try { lib.buildFontCache() } finally { lib.release() }
+                    }.getOrDefault(false)
+                    val took = android.os.SystemClock.elapsedRealtime() - started
+                    android.util.Log.d("SbPlayer", "font cache warmup ok=$ok took=${took}ms")
+                    ok
+                }
+            }
+        }
+
+        /** The in-flight warmup, if any; playback waits for it rather than scanning twice. */
+        internal fun pendingFontWarmup(): Deferred<Boolean>? = fontWarmup
     }
 
     val prefs = PlayerPrefs(app)
     private val main = Handler(Looper.getMainLooper())
     private var libVlc: LibVLC? = null
     private var player: MediaPlayer? = null
-    private var afd: AssetFileDescriptor? = null
+    /** Keeps the content:// descriptor libVLC is reading from open until the next item. */
+    private var fdHolder: Closeable? = null
+    /** Per item: whether a video output ever appeared, whether libVLC errored, and
+     *  how far the clock got. Together they tell a damaged file (Playing, then
+     *  EndReached at 0 with no Vout) from a normal end. Reset in [playIndex]. */
+    private var sawVout = false
+    private var encounteredError = false
+    private var maxTimeMs = 0L
     private var loopback: LoopbackStream? = null
     private var views: Pair<SurfaceView, SurfaceView>? = null
     private var layoutListener: IVLCVout.OnNewVideoLayoutListener? = null
@@ -58,6 +107,8 @@ class VlcEngine private constructor(private val app: Context, private val contai
     var index by mutableIntStateOf(0); private set
     var playing by mutableStateOf(false); private set
     var buffering by mutableStateOf(false); private set
+    /** True while the first play waits for the font cache build (fresh install). */
+    var preparingFonts by mutableStateOf(false); private set
     var timeMs by mutableLongStateOf(0L); private set
     var lengthMs by mutableLongStateOf(0L); private set
     var ended by mutableStateOf(false); private set
@@ -113,7 +164,8 @@ class VlcEngine private constructor(private val app: Context, private val contai
             android.util.Log.d("SbPlayer", "event 0x${Integer.toHexString(e.type)}")
         when (e.type) {
             MediaPlayer.Event.Playing -> {
-                playing = true; buffering = false; ended = false; error = null; onStateChanged?.invoke()
+                playing = true; buffering = false; ended = false; error = null
+                onStateChanged?.invoke()
                 if (autoSubPending) {
                     autoSubPending = false
                     if (mp.spuTrack == -1) mp.spuTracks?.firstOrNull { it.id != -1 }?.let { mp.spuTrack = it.id; tracksVersion++ }
@@ -124,18 +176,32 @@ class VlcEngine private constructor(private val app: Context, private val contai
             MediaPlayer.Event.Buffering -> buffering = e.buffering < 100f
             MediaPlayer.Event.TimeChanged -> {
                 timeMs = e.timeChanged
+                if (timeMs > maxTimeMs) maxTimeMs = timeMs
                 ab.check(timeMs)?.let { mp.setTime(it) }
             }
             MediaPlayer.Event.LengthChanged -> lengthMs = e.lengthChanged
+            MediaPlayer.Event.Vout -> sawVout = true
             MediaPlayer.Event.ESAdded, MediaPlayer.Event.ESDeleted, MediaPlayer.Event.ESSelected -> { tracksVersion++; readCodec() }
             MediaPlayer.Event.EndReached -> {
-                playing = false
+                playing = false; buffering = false
                 saveResume(0)
-                if (hasNext) playIndex(index + 1) else { ended = true; onStateChanged?.invoke() }
+                when {
+                    // A damaged file can report Playing and still end at 0 with no
+                    // Vout and no clock updates (moov atom not found), without
+                    // EncounteredError; surface the error text instead of silently
+                    // looking finished (or skipping to the next item).
+                    PlayerMath.endedAtZero(maxTimeMs, sawVout, encounteredError) -> {
+                        error = app.getString(R.string.player_error_cant_play)
+                        ended = false; onStateChanged?.invoke()
+                    }
+                    hasNext -> playIndex(index + 1)
+                    else -> { ended = true; onStateChanged?.invoke() }
+                }
             }
             MediaPlayer.Event.EncounteredError -> {
-                playing = false; buffering = false
-                error = "Nagisumi can't play this file. It may be damaged or use an unsupported format."
+                playing = false; buffering = false; ended = false
+                encounteredError = true
+                error = app.getString(R.string.player_error_cant_play)
                 onStateChanged?.invoke()
             }
         }
@@ -164,6 +230,7 @@ class VlcEngine private constructor(private val app: Context, private val contai
 
     fun attachViews(video: SurfaceView, subs: SurfaceView, onLayout: (VideoLayout) -> Unit) {
         layoutListener = IVLCVout.OnNewVideoLayoutListener { _, w, h, vw, vh, sn, sd ->
+            sawVout = true
             val l = VideoLayout(w, h, vw, vh, sn, sd); layout = l; onLayout(l)
             android.util.Log.d("SbPlayer", "layout $l")
         }
@@ -225,7 +292,16 @@ class VlcEngine private constructor(private val app: Context, private val contai
         ab.clear(); abVersion++
         val item = items[i]
         ended = false; error = null; timeMs = 0; lengthMs = 0; layout = null; buffering = true
+        sawVout = false; encounteredError = false; maxTimeMs = 0
         container.appScope.launch {
+            // A video opened while the font cache is still building would make
+            // libVLC scan the fonts a second time on its input thread; wait for
+            // the background build instead (bounded, then play regardless).
+            pendingFontWarmup()?.takeIf { !it.isCompleted }?.let { warmup ->
+                withContext(Dispatchers.Main) { preparingFonts = true }
+                withTimeoutOrNull(60_000) { warmup.await() }
+                withContext(Dispatchers.Main) { preparingFonts = false }
+            }
             val resume = startOverride ?: resumeFor(item)
             val target = resolve(item)
             withContext(Dispatchers.Main) {
@@ -234,6 +310,13 @@ class VlcEngine private constructor(private val app: Context, private val contai
                 if (item.mediaId >= 0) container.appScope.launch { container.library.markWatched(item.mediaId) }
             }
         }
+    }
+
+    /** The user denied the media permission a raw file path needs: say so in the UI. */
+    fun showNoAccess() {
+        buffering = false; playing = false; ended = false
+        error = app.getString(R.string.player_error_no_access)
+        onStateChanged?.invoke()
     }
 
     fun next() { if (hasNext) playIndex(index + 1) }
@@ -264,25 +347,53 @@ class VlcEngine private constructor(private val app: Context, private val contai
         val mp = ensure()
         android.util.Log.d("SbPlayer", "open $uri resume=$resumeMs")
         val lib = libVlc ?: return
-        afd?.let { runCatching { it.close() } }; afd = null
+        fdHolder?.let { runCatching { it.close() } }; fdHolder = null
         val u = Uri.parse(uri)
         val media = try {
             when (u.scheme) {
                 "content" -> {
-                    val fd = app.contentResolver.openAssetFileDescriptor(u, "r") ?: error("no fd")
-                    afd = fd
-                    Media(lib, fd)
+                    // Hand libVLC the plain file descriptor (its fd access module seeks
+                    // and sizes regular files itself), like the VLC app does. The
+                    // AssetFileDescriptor constructor is callback media meant for APK
+                    // assets: content providers report an unknown length for it and
+                    // its dup()ed reads share one file offset, which stalls external
+                    // content:// files after the demuxer probe. Keep the descriptor
+                    // open for as long as libVLC reads from it.
+                    val pfd = app.contentResolver.openFileDescriptor(u, "r")
+                    if (pfd != null) {
+                        fdHolder = pfd
+                        Media(lib, pfd.fileDescriptor)
+                    } else {
+                        val afd = app.contentResolver.openAssetFileDescriptor(u, "r")
+                            ?: error("no fd")
+                        fdHolder = afd
+                        Media(lib, afd)
+                    }
                 }
-                "file" -> Media(lib, u.path ?: uri)
+                // file:// and bare paths (the Files app passes raw paths). Since the
+                // suite split this app no longer inherits Scrollback's storage
+                // access, so an unreadable path is a permission problem, not a
+                // damaged file: say so instead of letting libVLC fail silently.
+                "file", null -> {
+                    val path = u.path ?: uri
+                    val file = File(path)
+                    if (file.exists() && !file.canRead()) {
+                        buffering = false
+                        error = app.getString(R.string.player_error_no_access)
+                        return
+                    }
+                    Media(lib, path)
+                }
                 else -> Media(lib, u)
             }
         } catch (e: Exception) {
             buffering = false
-            error = "Couldn't open this file. It may have been moved or deleted."
+            error = app.getString(R.string.player_error_couldnt_open)
             return
         }
         media.setHWDecoderEnabled(hwDecoding, false)
         pendingResume = if (exact && resumeMs > 0 || PlayerMath.shouldResume(resumeMs, 0)) resumeMs else 0
+        if (pendingResume > maxTimeMs) maxTimeMs = pendingResume
         if (pendingResume > 0) media.addOption(":start-time=${pendingResume / 1000.0}")
         mp.media = media
         media.release()
@@ -300,7 +411,13 @@ class VlcEngine private constructor(private val app: Context, private val contai
 
     // ---- Controls ----
 
-    fun toggle() { val mp = player ?: return; if (ended) { playIndex(index, 0) } else if (mp.isPlaying) mp.pause() else mp.play() }
+    fun toggle() {
+        val mp = player ?: return
+        // Go by the reported state, not mp.isPlaying: while an item is stuck opening
+        // libVLC can consider itself playing before Playing ever fires, so the Play
+        // button the user sees would pause instead of play.
+        if (ended) playIndex(index, 0) else if (playing) mp.pause() else mp.play()
+    }
     fun pause() { player?.takeIf { it.isPlaying }?.pause() }
     fun play() { player?.play() }
     fun seekTo(ms: Long) {
@@ -377,7 +494,7 @@ class VlcEngine private constructor(private val app: Context, private val contai
     fun release() {
         saveResume()
         releasePlayer()
-        afd?.let { runCatching { it.close() } }; afd = null
+        fdHolder?.let { runCatching { it.close() } }; fdHolder = null
         loopback?.let { runCatching { it.stop() } }; loopback = null
         items = emptyList(); playing = false
         onStateChanged?.invoke()

@@ -120,6 +120,16 @@ object PlayerMath {
         return positionMs < durationMs - 10_000 && positionMs < durationMs * 0.97
     }
 
+    /**
+     * The stream produced nothing: it ended with the clock still at 0 and no video
+     * output ever appeared, or libVLC reported an error outright. Playing alone does
+     * not prove playback: a damaged MP4 (moov atom not found) goes Opening, Playing,
+     * EndReached with no Vout and no clock updates. A normal end always advances the
+     * clock (audio-only included, where no Vout is expected), so it never matches.
+     */
+    fun endedAtZero(maxTimeMs: Long, sawVout: Boolean, encounteredError: Boolean): Boolean =
+        encounteredError || (maxTimeMs <= 0L && !sawVout)
+
     /** What to store when leaving a file: 0 when it was (almost) finished, else the position. */
     fun positionToSave(positionMs: Long, durationMs: Long): Long =
         if (positionMs <= 0) 0 else if (durationMs > 0 && !shouldResume(positionMs, durationMs) && positionMs >= 5_000) 0 else positionMs

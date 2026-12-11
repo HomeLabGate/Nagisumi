@@ -17,7 +17,8 @@ import java.util.concurrent.ConcurrentHashMap
  * A tiny HTTP server on 127.0.0.1 that lets libVLC read anything Nagisumi's Media3 data
  * sources can read: Nextcloud/WebDAV and music servers (auth headers), SFTP/SMB (`rfs://`).
  * Each stream gets an unguessable token; only this process knows it. Range requests are
- * supported so seeking works. It runs only while the full player is open.
+ * supported so seeking works. It runs only while the full player is open. Local
+ * content:// and file:// items do not go through here; VlcEngine opens those directly.
  */
 @OptIn(UnstableApi::class)
 class LoopbackStream(private val factory: DataSource.Factory) : NanoHTTPD("127.0.0.1", 0) {
@@ -43,7 +44,28 @@ class LoopbackStream(private val factory: DataSource.Factory) : NanoHTTPD("127.0
                 .setLength(range?.let { r -> r.second?.let { it - r.first + 1 } } ?: C.LENGTH_UNSET.toLong()).build()
             val opened = ds.open(spec)
             val input = DataSourceInput(ds)
-            if (session.method == Method.HEAD) { input.close() }
+            if (session.method == Method.HEAD) {
+                // Headers only: report the length a GET would return, with no body.
+                // Serving the (closed) stream here truncates the response and can
+                // stall libVLC's http access module before playback starts.
+                input.close()
+                val status = if (range == null) Response.Status.OK
+                    else Response.Status.PARTIAL_CONTENT
+                val r = newFixedLengthResponse(
+                    status, mime, java.io.ByteArrayInputStream(ByteArray(0)),
+                    if (opened == C.LENGTH_UNSET.toLong()) 0 else opened,
+                )
+                r.addHeader("Accept-Ranges", "bytes")
+                if (range != null && opened != C.LENGTH_UNSET.toLong()) {
+                    val total = if (range.second == null) (range.first + opened).toString()
+                        else "*"
+                    r.addHeader(
+                        "Content-Range",
+                        "bytes ${range.first}-${range.first + opened - 1}/$total",
+                    )
+                }
+                return r
+            }
             if (range == null) {
                 val r = if (opened == C.LENGTH_UNSET.toLong()) newChunkedResponse(Response.Status.OK, mime, input)
                 else newFixedLengthResponse(Response.Status.OK, mime, input, opened)
@@ -81,7 +103,10 @@ class LoopbackStream(private val factory: DataSource.Factory) : NanoHTTPD("127.0
             if (v.contains(',')) return null
             val (a, b) = v.split('-', limit = 2).let { it[0] to it.getOrElse(1) { "" } }
             val first = a.toLongOrNull() ?: return null
-            return first to b.toLongOrNull()
+            if (first < 0) return null
+            val last = b.toLongOrNull()
+            if (last != null && last < first) return null
+            return first to last
         }
     }
 }

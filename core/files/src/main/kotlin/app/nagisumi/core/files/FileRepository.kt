@@ -21,6 +21,7 @@ import java.net.ConnectException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -164,8 +165,13 @@ class FileRepository(
 
     suspend fun createDir(parent: FileNode, name: String): FileNode? = withContext(Dispatchers.IO) {
         val backend = backend(parent)
-        val existing = backend.list(parent).map { it.name.lowercase() }.toSet()
-        backend.createDir(parent, FileNames.unique(name, true) { it.lowercase() in existing })
+        try {
+            val existing = backend.listAll(parent).map { it.name.lowercase() }.toSet()
+            backend.createDir(parent, FileNames.unique(name, true) { it.lowercase() in existing })
+        } catch (error: Exception) {
+            _errors.tryEmit(describeError(error))
+            null
+        }
     }
 
     suspend fun rename(node: FileNode, newName: String): FileNode? = withContext(Dispatchers.IO) {
@@ -208,39 +214,49 @@ class FileRepository(
                 backend(node).openInput(node)
             }
         }
-        val total = runCatching { copier.totalSize(clip.nodes) }.getOrDefault(0L)
-        try {
-            for (node in clip.nodes) {
-                onProgress(PasteProgress(node.name, 0, total))
-                if (node.kind == dest.kind && node.id == dest.id) {
-                    failed++
-                    continue
-                }
-                val success = runCatching {
-                    if (clip.move) {
-                        val native = if (node.kind == dest.kind) {
-                            backend(node).move(node, clip.fromParent, dest)
-                        } else {
-                            null
-                        }
-                        if (native != null) {
-                            true
-                        } else {
-                            val copied = copier.copy(node, dest, total, onProgress)
-                            copied && backend(node).delete(node)
-                        }
-                    } else {
-                        copier.copy(node, dest, total, onProgress)
-                    }
-                }.onFailure {
-                    if (it is kotlin.coroutines.cancellation.CancellationException) throw it
-                }.getOrDefault(false)
-                if (success) ok++ else failed++
-            }
-        } finally {
-            // A move clipboard is spent only after every item succeeded.
-            if (clip.move && failed == 0) _clipboard.value = null
+        val sizes = clip.nodes.map { node ->
+            ensureActive()
+            copier.totalSize(listOf(node))
         }
+        val total = sizes.sum()
+        var completed = 0L
+        for ((index, node) in clip.nodes.withIndex()) {
+            ensureActive()
+            onProgress(PasteProgress(node.name, completed, total))
+            if (FileCopier.insideSource(node, dest)) {
+                failed++
+                continue
+            }
+            val success = runCatching {
+                val native = if (clip.move && node.kind == dest.kind &&
+                    !backend(dest).exists(dest, node.name)
+                ) {
+                    backend(node).move(node, clip.fromParent, dest)
+                } else {
+                    null
+                }
+                if (native != null) {
+                    true
+                } else {
+                    val copied = copier.copy(node, dest, total) { progress ->
+                        onProgress(progress.copy(doneBytes = completed + progress.doneBytes))
+                    }
+                    ensureActive()
+                    copied && (!clip.move || backend(node).delete(node))
+                }
+            }.onFailure {
+                if (it is kotlin.coroutines.cancellation.CancellationException) throw it
+            }.getOrDefault(false)
+            if (success) {
+                completed += sizes[index]
+                onProgress(PasteProgress(node.name, completed, total))
+                ok++
+            } else {
+                failed++
+            }
+        }
+        // Keep the clipboard on cancellation and never clear a newer selection.
+        if (clip.move && failed == 0) _clipboard.compareAndSet(clip, null)
         OpResult(ok, failed)
     }
 
@@ -257,7 +273,8 @@ class FileRepository(
         var visited = 0
         while (stack.isNotEmpty() && out.size < limit && visited < MAX_SEARCH_VISITS) {
             val dir = stack.removeLast()
-            for (child in backend(dir).list(dir)) {
+            for (child in list(dir)) {
+                if (out.size >= limit || visited >= MAX_SEARCH_VISITS) break
                 visited++
                 if (child.name.lowercase().contains(needle)) out += child
                 if (child.isDir) stack.addLast(child)
@@ -429,7 +446,7 @@ class FileRepository(
         withContext(Dispatchers.IO) {
             try {
                 val backend = backend(dir)
-                val existing = backend.list(dir).map { it.name.lowercase() }.toSet()
+                val existing = backend.listAll(dir).map { it.name.lowercase() }.toSet()
                 val unique = FileNames.unique(name, false) { it.lowercase() in existing }
                 val (node, out) = backend.createFile(dir, unique, Mime.guess(unique))
                     ?: return@withContext null

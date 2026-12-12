@@ -265,4 +265,37 @@ class DictationSessionTest {
         assertEquals(listOf("long"), sink.committed)
         assertEquals(DictationSession.State.Idle, session.state.value)
     }
+
+    @Test
+    fun `cancelled collector cannot finish the next recording`() = runTest {
+        val engine = FakeEngine { frames -> frames.collect { } }
+        val session = DictationSession(this, engine, { micFrames() }, FakeSink())
+        session.start()
+        runCurrent()
+        session.cancel()
+        session.start()
+        runCurrent()
+        assertEquals(DictationSession.State.Listening, session.state.value)
+        session.cancel()
+    }
+
+    @Test
+    fun `early final releases mic and field change clears transcript`() = runTest {
+        var released = false
+        val frames = flow<ShortArray> {
+            try {
+                kotlinx.coroutines.awaitCancellation()
+            } finally {
+                released = true
+            }
+        }
+        val engine = FakeEngine { emit(AsrEvent.Final("hello")) }
+        val session = DictationSession(this, engine, { frames }, FakeSink())
+        session.start()
+        runCurrent()
+        assertEquals(true, released)
+        session.clearLastCommitted()
+        assertEquals("", session.transcript.value)
+        assertEquals("", session.lastCommitted.value)
+    }
 }

@@ -40,15 +40,21 @@ import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material.icons.outlined.Title
 import androidx.compose.material.icons.outlined.Translate
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
@@ -102,11 +108,40 @@ fun NoteEditorScreen(viewModel: NoteEditorViewModel, onBack: () -> Unit) {
         else -> TextDirection.Content
     }
 
+    var closing by remember(viewModel) { mutableStateOf(false) }
+    var saveFailed by remember(viewModel) { mutableStateOf(false) }
     fun close() {
+        if (closing) return
+        closing = true
         scope.launch {
-            viewModel.save()
-            onBack()
+            val success = viewModel.save()
+            if (success && !viewModel.dirty) {
+                onBack()
+            } else {
+                closing = false
+                saveFailed = !success
+            }
         }
+    }
+
+    if (saveFailed) {
+        AlertDialog(
+            onDismissRequest = { saveFailed = false },
+            title = { Text(saveFailureMessage) },
+            confirmButton = {
+                TextButton(onClick = { saveFailed = false }) {
+                    Text(stringResource(R.string.editor_keep_editing))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    viewModel.discardChanges()
+                    onBack()
+                }) {
+                    Text(stringResource(R.string.editor_discard))
+                }
+            },
+        )
     }
 
     BackHandler { close() }
@@ -196,7 +231,7 @@ fun NoteEditorScreen(viewModel: NoteEditorViewModel, onBack: () -> Unit) {
                 contentDescription = stringResource(R.string.editor_save),
                 onClick = {
                     scope.launch {
-                        if (viewModel.save()) {
+                        if (viewModel.save() && !viewModel.dirty) {
                             Toast.makeText(
                                 context,
                                 R.string.editor_saved,

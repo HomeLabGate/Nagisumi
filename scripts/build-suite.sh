@@ -8,7 +8,8 @@
 # Usage: scripts/build-suite.sh [--debug] [version]
 # Version defaults to the launcher's versionName. Release builds need
 # keystore/keystore.properties; without it, use --debug.
-# Afterwards run: python3 scripts/make-catalog.py dist/<version>
+# Debug outputs go to dist/<version>-debug/ so release uploads cannot include them.
+# Afterwards run make-catalog.py on the output directory printed below.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -38,13 +39,11 @@ if [[ "$build_type" == release && ! -f keystore/keystore.properties ]]; then
   exit 1
 fi
 
-# Module list: launcher, then apps/* and packs/* that are Android apps.
-# Each entry is "<gradle-project>:<dir>:<published-name>".
-modules=("launcher:launcher:home")
+# Keep directories intact. Gradle paths themselves contain colons.
+modules=(launcher)
 for dir in apps/* packs/*; do
   [[ -f "$dir/build.gradle.kts" ]] || continue
-  name=$(basename "$dir")
-  modules+=("${dir//\//:}:$dir:$name")
+  modules+=("$dir")
 done
 
 if [[ -z "$version" ]]; then
@@ -58,22 +57,33 @@ if [[ -z "$version" ]]; then
   fi
 fi
 
+if [[ ! "$version" =~ ^[A-Za-z0-9][A-Za-z0-9._+-]*$ ]]; then
+  printf 'Invalid version: %s\n' "$version" >&2
+  exit 2
+fi
+
 task_suffix=assembleRelease
 [[ "$build_type" == debug ]] && task_suffix=assembleDebug
 tasks=()
-for entry in "${modules[@]}"; do
-  tasks+=(":${entry%%:*}:$task_suffix")
+for dir in "${modules[@]}"; do
+  tasks+=(":${dir//\//:}:$task_suffix")
 done
 ./gradlew --console=plain "${tasks[@]}"
 
 out="dist/$version"
+[[ "$build_type" != debug ]] || out+="-debug"
 mkdir -p "$out"
-for entry in "${modules[@]}"; do
-  dir=$(printf '%s' "$entry" | cut -d: -f2)
-  name=$(printf '%s' "$entry" | cut -d: -f3)
+for dir in "${modules[@]}"; do
   base=$(basename "$dir")
-  for abi in arm64-v8a armeabi-v7a universal; do
-    source="$dir/build/outputs/apk/$build_type/$base-$abi-$build_type.apk"
+  name="$base"
+  [[ "$dir" != launcher ]] || name=home
+  abis=(arm64-v8a armeabi-v7a universal)
+  # Resource packs have no native libraries or ABI splits.
+  [[ "$dir" != packs/* ]] || abis=(universal)
+  for abi in "${abis[@]}"; do
+    filename="$base-$abi-$build_type.apk"
+    [[ "$dir" != packs/* ]] || filename="$base-$build_type.apk"
+    source="$dir/build/outputs/apk/$build_type/$filename"
     if [[ ! -f "$source" ]]; then
       printf 'APK missing: %s (unsigned?)\n' "$source" >&2
       exit 1

@@ -218,7 +218,7 @@ class NagisumiVoiceService :
 
     override fun onStartInput(info: EditorInfo?, restarting: Boolean) {
         super.onStartInput(info, restarting)
-        if (SensitiveFieldPolicy.isSensitive(info)) session.cancel()
+        if (!restarting || SensitiveFieldPolicy.isSensitive(info)) clearFieldState()
         panelAction = currentAction(info)
     }
 
@@ -230,16 +230,20 @@ class NagisumiVoiceService :
             customStyles = rewriteStylesStore.styles.first()
             chosenModelId = rewriteStylesStore.modelId.first()
         }
-        if (SensitiveFieldPolicy.isSensitive(info)) session.cancel()
+        if (SensitiveFieldPolicy.isSensitive(info)) clearFieldState()
         panelAction = currentAction(info)
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_START)
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
     }
 
-    override fun onFinishInputView(finishingInput: Boolean) {
+    private fun clearFieldState() {
         cancelRewrite()
         session.cancel()
         session.clearLastCommitted()
+    }
+
+    override fun onFinishInputView(finishingInput: Boolean) {
+        clearFieldState()
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_STOP)
         super.onFinishInputView(finishingInput)
@@ -325,7 +329,10 @@ class NagisumiVoiceService :
                     ) {
                         connection.beginBatchEdit()
                         try {
-                            connection.commitText(replacement, 1)
+                            if (!connection.commitText(replacement, 1)) {
+                                rewriteNote = getString(R.string.voice_panel_rewrite_failed)
+                                return@launch finishRewrite()
+                            }
                         } finally {
                             connection.endBatchEdit()
                         }
@@ -339,8 +346,7 @@ class NagisumiVoiceService :
                 is Outcome.Err ->
                     rewriteNote = getString(R.string.voice_panel_rewrite_failed)
             }
-            runningStyle = null
-            rewriteJob = null
+            finishRewrite()
         }
     }
 
@@ -390,9 +396,11 @@ class NagisumiVoiceService :
             when (val result = engine.rewrite(core, style, instruction)) {
                 is Outcome.Ok -> {
                     val replacement = prefix + result.value.trim()
-                    if (replaceSpan(committed, replacement)) {
+                    if (replacement.isNotBlank() && replaceSpan(committed, replacement)) {
                         undo = UndoRewrite(committed, replacement)
                         session.replaceLastCommitted(replacement)
+                    } else {
+                        rewriteNote = getString(R.string.voice_panel_rewrite_failed)
                     }
                 }
                 is Outcome.Err ->
@@ -426,12 +434,13 @@ class NagisumiVoiceService :
         ) ?: return false
         connection.beginBatchEdit()
         try {
-            connection.setSelection(span.start, span.end)
-            connection.commitText(replacement, 1)
+            // Extracted text can be a window into a longer document.
+            val offset = extracted.startOffset
+            if (!connection.setSelection(offset + span.start, offset + span.end)) return false
+            return connection.commitText(replacement, 1)
         } finally {
             connection.endBatchEdit()
         }
-        return true
     }
 
     private fun llmEngineOrNull(): LlmRewriteEngine? {
@@ -447,6 +456,11 @@ class NagisumiVoiceService :
             llmModelId = model.id
         }
         return llmEngine
+    }
+
+    private fun finishRewrite() {
+        runningStyle = null
+        rewriteJob = null
     }
 
     private fun cancelRewrite() {

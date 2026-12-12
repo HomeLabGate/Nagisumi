@@ -134,8 +134,12 @@ class SftpFs(
         return object : FilterOutputStream(stream) {
             override fun write(b: ByteArray, off: Int, len: Int) = out.write(b, off, len)
             override fun close() {
-                runCatching { super.close() }
-                file.close()
+                // A buffered transfer can report its first write error on close.
+                try {
+                    super.close()
+                } finally {
+                    file.close()
+                }
             }
         }
     }

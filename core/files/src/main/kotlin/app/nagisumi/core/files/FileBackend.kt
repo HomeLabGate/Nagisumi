@@ -17,7 +17,9 @@ import kotlin.coroutines.cancellation.CancellationException
 
 /** Operations one storage kind supports. Cross-backend copy/move is done by [FileCopier]. */
 interface FileBackend {
-    fun list(dir: FileNode): List<FileNode>
+    /** Only the browser hides dotfiles. A move needs every child or must fail. */
+    fun list(dir: FileNode): List<FileNode> = listAll(dir).filterNot { it.name.startsWith(".") }
+    fun listAll(dir: FileNode): List<FileNode>
     fun createDir(parent: FileNode, name: String): FileNode?
     fun createFile(parent: FileNode, name: String, mime: String): Pair<FileNode, OutputStream>?
     fun rename(node: FileNode, newName: String): FileNode?
@@ -31,17 +33,17 @@ interface FileBackend {
     fun move(node: FileNode, fromParent: FileNode, toDir: FileNode): FileNode?
 
     fun exists(parent: FileNode, name: String): Boolean =
-        list(parent).any { it.name.equals(name, ignoreCase = true) }
+        listAll(parent).any { it.name.equals(name, ignoreCase = true) }
 }
 
 class RawFileBackend : FileBackend {
-    override fun list(dir: FileNode): List<FileNode> =
-        File(dir.id).listFiles()?.filter { !it.name.startsWith(".") }
-            ?.map { FileNode.raw(it) }.orEmpty()
+    override fun listAll(dir: FileNode): List<FileNode> =
+        File(dir.id).listFiles()?.map { FileNode.raw(it) }
+            ?: throw IOException("Cannot list folder")
 
     override fun createDir(parent: FileNode, name: String): FileNode? {
         val file = File(parent.id, name)
-        return if (file.mkdirs() || file.isDirectory) FileNode.raw(file) else null
+        return if (file.mkdir()) FileNode.raw(file) else null
     }
 
     override fun createFile(
@@ -50,7 +52,15 @@ class RawFileBackend : FileBackend {
         mime: String,
     ): Pair<FileNode, OutputStream>? {
         val file = File(parent.id, name)
-        return runCatching { FileNode.raw(file) to file.outputStream() }.getOrNull()
+        return runCatching {
+            if (!file.createNewFile()) return null
+            try {
+                FileNode.raw(file) to file.outputStream()
+            } catch (error: IOException) {
+                file.delete()
+                throw error
+            }
+        }.getOrNull()
     }
 
     override fun rename(node: FileNode, newName: String): FileNode? {
@@ -88,36 +98,40 @@ class SafFileBackend(private val resolver: ContentResolver) : FileBackend {
         Document.COLUMN_FLAGS,
     )
 
-    override fun list(dir: FileNode): List<FileNode> {
+    override fun listAll(dir: FileNode): List<FileNode> {
         val tree = Uri.parse(dir.treeUri)
         val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, dir.id)
         val out = mutableListOf<FileNode>()
-        runCatching {
-            resolver.query(children, projection, null, null, null)?.use { cursor ->
-                while (cursor.moveToNext()) {
-                    val name = cursor.getString(1) ?: continue
-                    if (name.startsWith(".")) continue
-                    val mime = cursor.getString(2) ?: ""
-                    val flags = if (cursor.isNull(5)) 0 else cursor.getInt(5)
-                    val writableFlags = Document.FLAG_SUPPORTS_WRITE or
-                        Document.FLAG_DIR_SUPPORTS_CREATE or Document.FLAG_SUPPORTS_DELETE
-                    out += FileNode(
-                        kind = NodeKind.SAF,
-                        id = cursor.getString(0),
-                        name = name,
-                        isDir = mime == Document.MIME_TYPE_DIR,
-                        size = if (cursor.isNull(3)) 0 else cursor.getLong(3),
-                        modified = if (cursor.isNull(4)) 0 else cursor.getLong(4),
-                        mime = if (mime == Document.MIME_TYPE_DIR) {
-                            mime
-                        } else {
-                            mime.ifBlank { Mime.guess(name) }
-                        },
-                        treeUri = dir.treeUri,
-                        path = if (dir.path.isEmpty()) name else "${dir.path}/$name",
-                        canWrite = flags and writableFlags != 0,
-                    )
-                }
+        val result = resolver.query(children, projection, null, null, null)
+            ?: throw IOException("Cannot list folder")
+        result.use { cursor ->
+            if (cursor.extras.getBoolean(DocumentsContract.EXTRA_LOADING) ||
+                cursor.extras.containsKey(DocumentsContract.EXTRA_ERROR)
+            ) {
+                throw IOException("Incomplete folder listing")
+            }
+            while (cursor.moveToNext()) {
+                val name = cursor.getString(1) ?: throw IOException("Missing name")
+                val mime = cursor.getString(2) ?: throw IOException("Missing type")
+                val flags = if (cursor.isNull(5)) 0 else cursor.getInt(5)
+                val writableFlags = Document.FLAG_SUPPORTS_WRITE or
+                    Document.FLAG_DIR_SUPPORTS_CREATE or Document.FLAG_SUPPORTS_DELETE
+                out += FileNode(
+                    kind = NodeKind.SAF,
+                    id = cursor.getString(0),
+                    name = name,
+                    isDir = mime == Document.MIME_TYPE_DIR,
+                    size = if (cursor.isNull(3)) 0 else cursor.getLong(3),
+                    modified = if (cursor.isNull(4)) 0 else cursor.getLong(4),
+                    mime = if (mime == Document.MIME_TYPE_DIR) {
+                        mime
+                    } else {
+                        mime.ifBlank { Mime.guess(name) }
+                    },
+                    treeUri = dir.treeUri,
+                    path = if (dir.path.isEmpty()) name else "${dir.path}/$name",
+                    canWrite = flags and writableFlags != 0,
+                )
             }
         }
         return out
@@ -213,8 +227,8 @@ class RemoteFileBackend(private val storage: RemoteStorage) : FileBackend {
 
     private fun child(parent: FileNode, name: String) = RemotePaths.join(parent.id, name)
 
-    override fun list(dir: FileNode): List<FileNode> = storage.use(account(dir)) { fs ->
-        fs.list(dir.id).filter { !it.name.startsWith(".") }
+    override fun listAll(dir: FileNode): List<FileNode> = storage.use(account(dir)) { fs ->
+        fs.list(dir.id).filterNot { it.name == "." || it.name == ".." }
             .map { FileNode.remote(account(dir), it) }
     }
 

@@ -3,6 +3,13 @@
 How release APKs are signed and published. Publishing is **owner only**:
 agents build and verify, the owner runs the release scripts.
 
+## Local debug check
+
+Run `scripts/build-suite.sh --debug` and then
+`python3 scripts/make-catalog.py dist/<version>-debug`. This keeps test APKs
+out of the release directory. The launcher and eight apps each produce two
+ARM splits and one universal APK. Each resource pack produces one universal APK.
+
 ## Signing setup
 
 Every APK (launcher, suite apps, icon/wallpaper packs) is signed with one

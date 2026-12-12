@@ -16,6 +16,7 @@ import app.nagisumi.notes.notes.MdEdit
 import app.nagisumi.notes.notes.NoteText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -23,6 +24,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 class NoteEditorViewModel(
     private val repository: NotesRepository,
@@ -78,9 +80,12 @@ class NoteEditorViewModel(
     }
 
     fun onValueChange(newValue: TextFieldValue) {
+        val changed = newValue.text != value.text
         value = newValue
+        if (!changed) return
         autosaveJob?.cancel()
-        if (dirty) {
+        // Undo can return to the old saved text while a different write is in flight.
+        if (dirty || saving) {
             autosaveJob = viewModelScope.launch {
                 delay(AUTOSAVE_DELAY_MS)
                 save()
@@ -97,25 +102,30 @@ class NoteEditorViewModel(
     }
 
     /** Serialize saves so an older autosave cannot overwrite a newer manual save. */
-    suspend fun save(): Boolean {
-        if (!dirty) return true
-        val target = file ?: return false
+    suspend fun save(): Boolean = saveMutex.withLock {
+        if (!dirty) return@withLock true
+        val target = file ?: return@withLock false
+        val text = value.text
         saving = true
-        return try {
-            saveMutex.withLock {
-                val text = value.text
-                if (text == saved) return@withLock true
-                val success = repository.writeText(target, text)
-                if (success) {
+        try {
+            // Cancelling the debounce must not lose the result of a write already on disk.
+            withContext(NonCancellable) {
+                if (repository.writeText(target, text)) {
                     saved = text
+                    true
                 } else {
                     _saveFailures.tryEmit(Unit)
+                    false
                 }
-                success
             }
         } finally {
             saving = false
         }
+    }
+
+    fun discardChanges() {
+        autosaveJob?.cancel()
+        value = TextFieldValue(saved)
     }
 
     fun cycleDirection(): String {
@@ -133,10 +143,13 @@ class NoteEditorViewModel(
         val target = file
         val latest = value.text
         val wasLoaded = loaded != null
-        val lastSaved = saved
-        if (target != null && wasLoaded && latest != lastSaved) {
-            // The destination is leaving composition, so its ViewModel scope is already closing.
-            appScope.launch { repository.writeText(target, latest) }
+        if (target != null && wasLoaded && (dirty || saving)) {
+            // Wait for any in-flight autosave before writing the final snapshot.
+            appScope.launch {
+                saveMutex.withLock {
+                    if (latest != saved) repository.writeText(target, latest)
+                }
+            }
         }
         super.onCleared()
     }

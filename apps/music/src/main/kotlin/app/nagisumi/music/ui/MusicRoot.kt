@@ -67,6 +67,8 @@ internal fun MusicRoot(
     container: AppContainer,
     externalAudio: Uri?,
     onCloseExternal: () -> Unit,
+    openPlayer: Boolean,
+    onPlayerOpened: () -> Unit,
 ) {
     val context = LocalContext.current
     val nav = rememberNavController()
@@ -141,6 +143,12 @@ internal fun MusicRoot(
             composable("player") { PlayerScreen(back) }
             composable("servers") { MusicServersScreen(container, back) }
             composable("about") { MusicAbout(context, back) }
+        }
+        LaunchedEffect(openPlayer) {
+            if (openPlayer) {
+                player()
+                onPlayerOpened()
+            }
         }
         LocalNetworkPrompt(
             container.localNetwork,

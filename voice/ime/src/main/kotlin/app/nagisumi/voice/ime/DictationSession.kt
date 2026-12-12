@@ -140,20 +140,23 @@ class DictationSession(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _error.value = e.message ?: "Microphone error"
+                if (input === channel) _error.value = e.message ?: "Microphone error"
             } finally {
                 channel.close()
             }
         }
         job = scope.launch {
             try {
-                engine.transcribe(channel.consumeAsFlow()).collect { onEvent(it) }
+                engine.transcribe(channel.consumeAsFlow()).collect {
+                    if (input === channel) onEvent(it)
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                fail(e.message ?: "Dictation failed")
+                if (input === channel) fail(e.message ?: "Dictation failed")
             } finally {
-                if (_state.value != State.Idle) finishToIdle()
+                // A cancelled collector can unwind after the next recording starts.
+                if (input === channel) finishToIdle()
             }
         }
     }
@@ -290,9 +293,18 @@ class DictationSession(
     /** Drop the rewrite target (input view finished, field changed). */
     fun clearLastCommitted() {
         _lastCommitted.value = ""
+        _transcript.value = ""
+        _error.value = null
+        inserted.clear()
+        committedRaw.clear()
+        partial = ""
     }
 
     private fun finishToIdle() {
+        // Engines can finish before the user releases the mic.
+        frameJob?.cancel()
+        frameJob = null
+        input?.close()
         cancelTimers()
         commandSelection = null
         _editingSelection.value = false

@@ -62,6 +62,8 @@ dependencies {
     implementation(project(":core:playback"))
     implementation(project(":core:servers"))
     implementation(libs.androidx.activity.compose)
+    // Activity Result permission callbacks require Fragment 1.3 or newer.
+    implementation(libs.androidx.fragment)
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.foundation)

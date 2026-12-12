@@ -68,11 +68,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nagisumi.core.media.data.prefs.Settings
 import app.nagisumi.core.media.data.source.SourceType
 import app.nagisumi.core.files.Clipboard
+import app.nagisumi.files.R
 import app.nagisumi.files.ui.Fmt
 import app.nagisumi.core.files.FileNames
 import app.nagisumi.core.files.FileNode
@@ -134,6 +136,7 @@ fun FileBrowserScreen(root: FileNode, onBack: () -> Unit) {
     val container = LocalContainer.current
     val files = container.files
     val ctx = LocalContext.current
+    val pasteCancelled = stringResource(R.string.files_paste_cancelled)
     val haptics = rememberHaptics()
     val scope = rememberCoroutineScope()
     val settings by container.settings.settings.collectAsStateWithLifecycle(Settings())
@@ -289,7 +292,7 @@ fun FileBrowserScreen(root: FileNode, onBack: () -> Unit) {
                                         }
                                         done(if (r.failed == 0) "Done: ${r.ok} item(s)" else "${r.ok} done, ${r.failed} failed")
                                     } catch (e: kotlinx.coroutines.CancellationException) {
-                                        done("Cancelled. Nothing was deleted from the source.")
+                                        done(pasteCancelled)
                                         throw e
                                     } finally { busy = null; pasteJob = null }
                                 }

@@ -87,6 +87,9 @@ Result:
   albums, artists and tracks agree with each other.
 - [ ] Play a track; pause, seek, skip; the now-playing screen and the
   media notification stay in sync.
+- [ ] Open the Now Playing link from a suite-signed caller with Music
+  closed, then again with the library visible. Both open the player.
+  Go back and rotate. The link should not reopen the player.
 - [ ] Background playback: press Home and turn the screen off; music keeps
   playing and the notification controls still work. A phone call or
   another app's audio pauses or ducks it, then it resumes sensibly.
@@ -176,6 +179,12 @@ Result:
   a sensible app (suite app when installed, chooser otherwise).
 - [ ] Move a file to Trash, restore it, then delete it for good; the
   Trash screen and the folder agree at each step.
+- [ ] Move a disposable test folder containing a hidden file between
+  storage providers. Check the hidden file at the destination using a
+  browser that shows hidden files. If the provider rejects it, the
+  original folder must remain intact.
+- [ ] Cancel a multi-file move midway. Completed items remain at the
+  destination and the interrupted source file is still readable.
 - [ ] Archives: extract a ZIP (and one TAR.GZ or 7z) into a new folder;
   compress selected files into a ZIP and open the result.
 - [ ] Network storage: add an SFTP or SMB server and a Nextcloud
@@ -197,6 +206,12 @@ Result:
   `text/markdown` and `text/plain` open it in the editor.
 - [ ] Edit that external file, save, and confirm the change is on disk
   when reopened from Files.
+- [ ] Grant Notes a single document through the system picker. Verify
+  it opens without granting the entire folder. With read-only access,
+  edit and press Back. Keep editing preserves the draft. Discard changes
+  exits without modifying the file.
+- [ ] Type while autosave runs, undo, then immediately close and reopen
+  the note. The last visible text should match the saved text.
 - [ ] Search finds notes by title and body text; an empty search shows a
   clear state.
 - [ ] Rotate mid-edit with the keyboard up: text, cursor and scroll
@@ -242,3 +257,12 @@ Result:
 - [ ] Rotate during discovery and during a transfer; state survives.
 
 Result:
+
+## Voice keyboard
+
+- [ ] Stop dictation and immediately start another recording. The second
+  recording stays active until stopped or silence ends the session.
+- [ ] Switch fields while rewriting. The old transcript and Undo disappear,
+  and no rewrite lands in the new field. Repeat with a password field.
+- [ ] In a long document, dictate near the end and use Rewrite and Undo.
+  Verify that only the dictated passage changes.

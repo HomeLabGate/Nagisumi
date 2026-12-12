@@ -3,6 +3,7 @@
 package app.nagisumi.core.files
 
 import java.io.File
+import java.io.FilterOutputStream
 import java.io.IOException
 import java.io.OutputStream
 import kotlinx.coroutines.CancellationException
@@ -97,12 +98,73 @@ class FileCopierTest {
         val file = File(src, "f.bin").apply { writeBytes(ByteArray(1000)) }
         // A server reporting a different size than was written must fail verification.
         val lying = object : FileBackend by raw {
-            override fun list(dir: FileNode): List<FileNode> = raw.list(dir).map {
+            override fun listAll(dir: FileNode): List<FileNode> = raw.listAll(dir).map {
                 if (dir.id == dst.absolutePath) it.copy(size = it.size - 1) else it
             }
         }
         assertFalse(FileCopier({ lying }).copy(node(file), node(dst), 1000) {})
         assertEquals(0, dst.list()?.size)
         assertTrue(file.exists())
+    }
+
+    @Test
+    fun hiddenChildrenSurviveCopyButStayHiddenInBrowser() = runBlocking {
+        val (src, dst) = dirs()
+        File(src, ".private").mkdir()
+        File(src, ".private/.note").writeText("keep")
+        assertTrue(raw.list(node(src)).isEmpty())
+        assertTrue(FileCopier({ raw }).copy(node(src), node(dst), 4) {})
+        assertEquals("keep", File(dst, "src/.private/.note").readText())
+    }
+
+    @Test
+    fun truncatedInputDoesNotCountAsSuccessfulCopy() = runBlocking {
+        val (src, dst) = dirs()
+        val file = File(src, "note").apply { writeText("complete") }
+        val copier = FileCopier({ raw }) { "part".byteInputStream() }
+        assertFalse(copier.copy(node(file), node(dst), file.length()) {})
+        assertTrue(dst.listFiles().orEmpty().isEmpty())
+    }
+
+    @Test
+    fun cannotPasteIntoDescendant() = runBlocking {
+        val (src, _) = dirs()
+        val dest = File(src, "child").apply { mkdir() }
+        assertFalse(FileCopier({ raw }).copy(node(src), node(dest), 0) {})
+        assertTrue(dest.listFiles().orEmpty().isEmpty())
+    }
+
+    @Test
+    fun failedListingDoesNotBecomeEmptyCopy() = runBlocking {
+        val (src, dst) = dirs()
+        val missing = node(src)
+        src.delete()
+        val result = runCatching { FileCopier({ raw }).copy(missing, node(dst), 0) {} }
+        assertTrue(result.exceptionOrNull() is IOException)
+        assertTrue(dst.listFiles().orEmpty().isEmpty())
+    }
+
+    @Test
+    fun failedFlushCannotAuthorizeDeletingTheSource() = runBlocking {
+        val (src, dst) = dirs()
+        val file = File(src, "note").apply { writeText("keep") }
+        val failing = object : FileBackend by raw {
+            override fun createFile(
+                parent: FileNode,
+                name: String,
+                mime: String,
+            ): Pair<FileNode, OutputStream> {
+                val (node, output) = checkNotNull(raw.createFile(parent, name, mime))
+                return node to object : FilterOutputStream(output) {
+                    override fun close() {
+                        super.close()
+                        throw IOException("late write failure")
+                    }
+                }
+            }
+        }
+        assertFalse(FileCopier({ failing }).copy(node(file), node(dst), file.length()) {})
+        assertTrue(dst.listFiles().orEmpty().isEmpty())
+        assertEquals("keep", file.readText())
     }
 }

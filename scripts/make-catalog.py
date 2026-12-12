@@ -25,12 +25,12 @@ import tempfile
 
 # Published name -> (display name, summary). Keep in step with SuiteApp.
 APP_INFO = {
-    "feed": ("Feed", "RSS and news reader"),
+    "feed": ("Feed", "Full-screen video feed from local folders and servers"),
     "gallery": ("Gallery", "Photos and videos on this device and your servers"),
     "music": ("Music", "On-device and server music"),
     "player": ("Player", "Video player with Jellyfin movies and shows"),
     "files": ("Files", "File manager with archives and network storage"),
-    "notes": ("Notes", "Notes with folders and sync"),
+    "notes": ("Notes", "Plain text and Markdown notes in local folders"),
     "office": ("Office", "Documents, spreadsheets and PDFs"),
     "nearby": ("Nearby", "LocalSend-compatible file sharing"),
     "icons": ("Icons", "Nagisumi icon pack"),
@@ -38,7 +38,7 @@ APP_INFO = {
 }
 
 APK_RE = re.compile(
-    r"^nagisumi-(?P<name>.+)-(?P<version>[^-]+)-"
+    r"^nagisumi-(?P<name>[^-]+)-(?P<version>.+)-"
     r"(?P<abi>arm64-v8a|armeabi-v7a|universal)-(?P<type>debug|release)\.apk$"
 )
 ABI_ORDER = {"arm64-v8a": 0, "armeabi-v7a": 1, "universal": 2}
@@ -58,8 +58,14 @@ def parse_gradle_module(path):
             raise CatalogError(f"could not read {what} from {path}")
         return match.group(1)
 
+    def suffix(key):
+        match = re.search(rf'{key}\s*=\s*"([^"]+)"', text)
+        return match.group(1) if match else ""
+
     return {
         "applicationId": grab(r'applicationId\s*=\s*"([^"]+)"', "applicationId"),
+        "debugIdSuffix": suffix("applicationIdSuffix"),
+        "debugVersionSuffix": suffix("versionNameSuffix"),
         "versionCode": int(grab(r"versionCode\s*=\s*(\d+)", "versionCode")),
         "versionName": grab(r'versionName\s*=\s*"([^"]+)"', "versionName"),
     }
@@ -169,18 +175,21 @@ def build_catalog(root, dist_dir, cert_fn=cert_sha256):
         module = parse_gradle_module(os.path.join(directory, "build.gradle.kts"))
         by_type = grouped[name]
         # A release catalog must not point at debug APKs when both are present.
-        assets = by_type.get("release") or by_type.get("debug") or []
+        debug = "release" not in by_type
+        assets = by_type["debug" if debug else "release"]
         assets = sorted(assets, key=lambda a: ABI_ORDER[a["abi"]])
         certs = {cert_fn(os.path.join(dist_dir, a["file"])) for a in assets}
         if len(certs) != 1:
             raise CatalogError(f"{name}: assets are signed with different certificates")
         display, summary = APP_INFO.get(name, (name.title(), ""))
         apps.append({
-            "id": module["applicationId"],
+            "id": module["applicationId"] + (module["debugIdSuffix"] if debug else ""),
             "name": display,
             "summary": summary,
             "versionCode": module["versionCode"],
-            "versionName": module["versionName"],
+            "versionName": module["versionName"] + (
+                module["debugVersionSuffix"] if debug else ""
+            ),
             "minLauncherVersion": launcher["versionCode"],
             "assets": assets,
             "certSha256": certs.pop(),
@@ -220,7 +229,9 @@ def self_test():
                 "android {\n    defaultConfig {\n"
                 f'        applicationId = "{app_id}"\n'
                 f"        versionCode = {code}\n"
-                '        versionName = "0.0.1"\n    }\n}\n'
+                '        versionName = "0.0.1"\n    }\n'
+                '    buildTypes { debug { applicationIdSuffix = ".debug"\n'
+                '        versionNameSuffix = "-debug" } }\n}\n'
             )
 
         write(os.path.join(root, "launcher", "build.gradle.kts"),
@@ -244,7 +255,7 @@ def self_test():
         catalog = write_outputs(root, dist, cert_fn=lambda path: fake_cert)
         assert catalog["schemaVersion"] == 1
         apps = {app["id"]: app for app in catalog["apps"]}
-        assert set(apps) == {"app.nagisumi.music", "app.nagisumi.files"}, apps
+        assert set(apps) == {"app.nagisumi.music", "app.nagisumi.files.debug"}, apps
         music = apps["app.nagisumi.music"]
         assert music["name"] == "Music" and music["versionCode"] == 12
         assert music["minLauncherVersion"] == 7
@@ -254,7 +265,9 @@ def self_test():
         arm = music["assets"][0]
         assert arm["sizeBytes"] == len(b"music-arm")
         assert arm["sha256"] == hashlib.sha256(b"music-arm").hexdigest()
-        files = apps["app.nagisumi.files"]
+        files = apps["app.nagisumi.files.debug"]
+        assert files["versionName"] == "0.0.1-debug"
+        assert music["versionName"] == "0.0.1"
         assert [a["abi"] for a in files["assets"]] == ["armeabi-v7a"]
 
         on_disk = json.load(open(os.path.join(dist, "catalog.json")))

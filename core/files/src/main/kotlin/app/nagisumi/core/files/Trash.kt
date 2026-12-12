@@ -110,16 +110,16 @@ class Trash(private val context: Context, db: MediaDatabase) : LocalMediaTrash {
     }
 
     suspend fun deleteForever(entry: TrashEntity) = withContext(Dispatchers.IO) {
-        runCatching {
+        val deleted = runCatching {
             if (entry.kind == NodeKind.RAW.name) {
                 File(entry.slotId).deleteRecursively()
             } else {
                 entry.treeUri?.let {
                     DocumentsContract.deleteDocument(resolver, doc(it, entry.slotId))
-                }
+                } ?: false
             }
-        }
-        dao.delete(entry.id)
+        }.getOrDefault(false)
+        if (deleted) dao.delete(entry.id)
     }
 
     suspend fun purgeExpired(now: Long = System.currentTimeMillis()) {

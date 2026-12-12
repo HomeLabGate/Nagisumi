@@ -25,7 +25,7 @@ class FileCopier(
     /** Sum file sizes below [nodes] for progress reporting. */
     fun totalSize(nodes: List<FileNode>): Long = nodes.sumOf { node ->
         if (node.isDir) {
-            runCatching { totalSize(backendFor(node).list(node)) }.getOrDefault(0L)
+            runCatching { totalSize(backendFor(node).listAll(node)) }.getOrDefault(0L)
         } else {
             node.size
         }
@@ -38,6 +38,7 @@ class FileCopier(
         totalBytes: Long,
         onProgress: (PasteProgress) -> Unit,
     ): Boolean {
+        if (insideSource(src, destDir)) return false
         done = 0L
         total = totalBytes
         report = onProgress
@@ -46,13 +47,14 @@ class FileCopier(
 
     private suspend fun copyNode(src: FileNode, destDir: FileNode): Boolean {
         currentCoroutineContext().ensureActive()
+        if (!FileNames.isValid(src.name)) return false
         val destinationBackend = backendFor(destDir)
-        val existing = destinationBackend.list(destDir).map { it.name.lowercase() }.toSet()
+        val existing = destinationBackend.listAll(destDir).map { it.name.lowercase() }.toSet()
         val name = FileNames.unique(src.name, src.isDir) { it.lowercase() in existing }
         if (src.isDir) {
             val newDir = destinationBackend.createDir(destDir, name) ?: return false
             val copied = try {
-                backendFor(src).list(src).all { copyNode(it, newDir) }
+                backendFor(src).listAll(src).all { copyNode(it, newDir) }
             } catch (error: Throwable) {
                 destinationBackend.delete(newDir)
                 throw error
@@ -89,7 +91,9 @@ class FileCopier(
                     }
                 }
             }
-            verified(destinationBackend, destDir, name, written)
+            currentCoroutineContext().ensureActive()
+            (src.size <= 0 || src.size == written) &&
+                verified(destinationBackend, destDir, node, written)
         } catch (error: Throwable) {
             runCatching { destinationBackend.delete(node) }
             if (error is kotlin.coroutines.cancellation.CancellationException) throw error
@@ -103,13 +107,20 @@ class FileCopier(
     private fun verified(
         backend: FileBackend,
         dir: FileNode,
-        name: String,
+        node: FileNode,
         written: Long,
     ): Boolean = runCatching {
-        backend.list(dir).firstOrNull { it.name == name }?.size == written
+        backend.listAll(dir).firstOrNull { it.key == node.key }?.size == written
     }.getOrDefault(false)
 
-    private companion object {
-        const val BLOCK_SIZE = 256 * 1024
+    internal companion object {
+        fun insideSource(src: FileNode, dest: FileNode): Boolean {
+            if (!src.isDir || src.kind != dest.kind || src.treeUri != dest.treeUri) return false
+            if (src.id == dest.id) return true
+            val parent = src.path.trimEnd('/')
+            return parent.isNotEmpty() && dest.path.startsWith("$parent/")
+        }
+
+        private const val BLOCK_SIZE = 256 * 1024
     }
 }

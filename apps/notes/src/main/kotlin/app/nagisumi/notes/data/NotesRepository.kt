@@ -10,6 +10,7 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
 import android.provider.OpenableColumns
+import android.util.AtomicFile
 import app.nagisumi.core.files.FileBackend
 import app.nagisumi.core.files.FileNames
 import app.nagisumi.core.files.FileNode
@@ -101,6 +102,7 @@ class NotesRepository(private val context: Context) {
             val children = runCatching { backend(directory).list(directory) }
                 .getOrDefault(emptyList())
             for (child in children) {
+                if (out.size >= limit) break
                 if (child.isDir) {
                     if (currentDepth < depth && !child.name.startsWith('.')) {
                         val path = if (relative.isEmpty()) child.name else "$relative/${child.name}"
@@ -157,10 +159,25 @@ class NotesRepository(private val context: Context) {
     suspend fun writeText(node: FileNode, text: String): Boolean =
         withContext(Dispatchers.IO) {
             try {
-                val output = backend(node).openOutput(node) ?: return@withContext false
-                output.use { it.write(text.toByteArray(Charsets.UTF_8)) }
+                val bytes = text.toByteArray(Charsets.UTF_8)
+                if (bytes.size > MAX_TEXT_BYTES) return@withContext false
                 if (node.kind == NodeKind.RAW) {
-                    MediaScannerConnection.scanFile(context, arrayOf(node.id), null, null)
+                    // Keep the previous note intact if writing the replacement fails.
+                    val file = AtomicFile(File(node.id))
+                    val output = file.startWrite()
+                    try {
+                        output.write(bytes)
+                        file.finishWrite(output)
+                    } catch (error: Exception) {
+                        file.failWrite(output)
+                        throw error
+                    }
+                    runCatching {
+                        MediaScannerConnection.scanFile(context, arrayOf(node.id), null, null)
+                    }
+                } else {
+                    val output = backend(node).openOutput(node) ?: return@withContext false
+                    output.use { it.write(bytes) }
                 }
                 true
             } catch (error: Exception) {
@@ -198,28 +215,18 @@ class NotesRepository(private val context: Context) {
                 }
             }
         }
-        val documentId = if (DocumentsContract.isDocumentUri(context, uri)) {
-            runCatching { DocumentsContract.getDocumentId(uri) }.getOrNull()
-        } else {
-            null
-        }
-        val authority = uri.authority ?: return null
-        val treeUri = documentId?.let { id ->
-            val treeId = runCatching { DocumentsContract.getTreeDocumentId(uri) }
-                .getOrDefault(id)
-            DocumentsContract.buildTreeDocumentUri(authority, treeId).toString()
-        }
-        val fallback = documentId?.substringAfterLast('/')?.let(Uri::decode)
+        if (uri.authority.isNullOrBlank()) return null
+        val fallback = uri.lastPathSegment?.substringAfterLast('/')
             ?: context.getString(R.string.notes_external_file)
         val name = displayName.ifBlank { fallback }
         return FileNode(
-            kind = if (documentId == null) NodeKind.MEDIA else NodeKind.SAF,
-            id = documentId ?: uri.toString(),
+            // A single-document grant does not cover a reconstructed tree URI.
+            kind = NodeKind.MEDIA,
+            id = uri.toString(),
             name = name,
             isDir = false,
             size = size,
-            mime = resolver.getType(uri) ?: Mime.guess(name),
-            treeUri = treeUri,
+            mime = runCatching { resolver.getType(uri) }.getOrNull() ?: Mime.guess(name),
             path = name,
         )
     }

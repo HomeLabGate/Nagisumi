@@ -4,6 +4,7 @@ kotlin = "2.4.21"
 ksp = "2.3.14"
 coreKtx = "1.19.1"
 activityCompose = "1.13.0"
+fragment = "1.5.4"
 composeBom = "2026.09.00"
 iconsExtended = "1.7.8"
 lifecycle = "2.11.0"
@@ -34,6 +35,7 @@ profileInstaller = "1.4.1"
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
+androidx-fragment = { module = "androidx.fragment:fragment", version.ref = "fragment" }
 compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
 compose-ui = { group = "androidx.compose.ui", name = "ui" }
 compose-ui-graphics = { group = "androidx.compose.ui", name = "ui-graphics" }

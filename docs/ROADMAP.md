@@ -30,3 +30,10 @@ Phases 1, 3, 5 and 6.
 Each task file has: goal, files to read first, exact steps, acceptance criteria, verify commands,
 owner checks for the phone, and a "do not touch" list. One task = one session = one commit
 (`task NNN: summary`). Tasks are sized for a model working without parallel streams.
+
+## Phase 10: Everyday suite quality and new optional apps
+
+Make today's suite dependable before adding optional APKs.
+The [task queue](../tasks/PROGRESS.md#phase-10-everyday-suite-quality-and-new-optional-apps) separates Office opening and basic editing,
+Files/Vert, Notes vaults, Music and Gallery from the GeckoView/Downloads experiments.
+Keep the ROM roadmap independent. New apps do not become device defaults automatically.

@@ -1,4 +1,5 @@
 # Design: the Scrollback style, carried over
+Start with [Pourya’s Design Signature](design/POURYA_DESIGN_SIGNATURE.md) for new and repaired flows.
 
 Nagisumi v2 drops v1's "Ink & Paper" e-reader look (serif type, page turns, 1 px rules, no
 motion). It adopts **Scrollback's design system** as-is and extends it with launcher patterns.

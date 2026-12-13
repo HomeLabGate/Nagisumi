@@ -13,6 +13,11 @@ text, no gradients other than soft glass sheen, clean geometric line work, gener
 
 ## 2. App icons (suite apps + launcher)
 
+For the Ink suite, keep the owner's approved warm-ivory brush silhouettes and restore Home from the
+original vector. The older line-art examples below still apply to utility and fallback icons. See
+the [Ink overview](../design/icon-packs/ink/README.md) and the
+[design signature](design/POURYA_DESIGN_SIGNATURE.md).
+
 | Item | Spec |
 | --- | --- |
 | Generate at | 1024 × 1024 px PNG, glyph centred, background pure `#000000` |

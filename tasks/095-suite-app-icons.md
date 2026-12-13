@@ -15,6 +15,14 @@ Wire real icons for every APK.
 - `docs/ASSETS.md (section 2)`
 - `assets/raw/ (owner's Gemini output, git-ignored)`
 
+## Ink import checkpoint
+
+The owner's originals now live in git-ignored `assets/raw/Nagisumi Icons/` on the laptop.
+The review branch carries the normalized native layers and pack tiles; see the
+[Ink overview](../design/icon-packs/ink/README.md). The Home vector is restored from Nagisumi v1;
+the pack artwork does not change the device default launcher. Continue with the adaptive layer,
+full-suite build, and device mask checks below rather than asking for another full set.
+
 ## Steps
 
 1. If `assets/raw/app-icons/` has files named `<module>.png|svg` run the import script for each; otherwise this task is owner-gated: mark it `[~]` (waiting for owner icons) as AGENTS.md section 1a says.

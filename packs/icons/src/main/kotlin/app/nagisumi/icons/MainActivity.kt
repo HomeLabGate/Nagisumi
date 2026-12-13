@@ -11,6 +11,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -33,15 +36,21 @@ data class PackIcon(val label: String, val drawableRes: Int)
 
 /** Every icon the pack ships; keep in sync with res/xml/drawable.xml. */
 val packIcons: List<PackIcon> = listOf(
-    PackIcon("Nagisumi", R.drawable.icon_launcher),
-    PackIcon("Feed", R.drawable.icon_feed),
-    PackIcon("Files", R.drawable.icon_files),
-    PackIcon("Gallery", R.drawable.icon_gallery),
-    PackIcon("Music", R.drawable.icon_music),
-    PackIcon("Nearby", R.drawable.icon_nearby),
-    PackIcon("Notes", R.drawable.icon_notes),
-    PackIcon("Office", R.drawable.icon_office),
-    PackIcon("Player", R.drawable.icon_player),
+    PackIcon("Nagisumi", R.drawable.ink_launcher),
+    PackIcon("Feed", R.drawable.ink_feed),
+    PackIcon("Files", R.drawable.ink_files),
+    PackIcon("Gallery", R.drawable.ink_gallery),
+    PackIcon("Music", R.drawable.ink_music),
+    PackIcon("Nearby", R.drawable.ink_nearby),
+    PackIcon("Notes", R.drawable.ink_notes),
+    PackIcon("Office", R.drawable.ink_office),
+    PackIcon("Player", R.drawable.ink_player),
+    PackIcon("Nagikura", R.drawable.ink_nagikura),
+    PackIcon("Kakehashi", R.drawable.ink_kakehashi),
+    PackIcon("Scrollback", R.drawable.ink_scrollback),
+    PackIcon("Voice", R.drawable.ink_voice),
+    PackIcon("Icon Packs", R.drawable.ink_packs),
+    PackIcon("Wallpapers", R.drawable.ink_wallpapers),
     PackIcon("Phone", R.drawable.icon_phone),
     PackIcon("Messages", R.drawable.icon_messages),
     PackIcon("Camera", R.drawable.icon_camera),
@@ -50,7 +59,7 @@ val packIcons: List<PackIcon> = listOf(
     PackIcon("Calendar", R.drawable.icon_calendar),
     PackIcon("Maps", R.drawable.icon_maps),
     PackIcon("Browser", R.drawable.icon_browser),
-    PackIcon("Settings", R.drawable.icon_settings),
+    PackIcon("Settings", R.drawable.ink_settings),
     PackIcon("Contacts", R.drawable.icon_contacts),
     PackIcon("Mail", R.drawable.icon_mail),
     PackIcon("Photos", R.drawable.icon_photos),
@@ -79,7 +88,8 @@ private fun IconPreview() {
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black)
-            .padding(top = 48.dp),
+            .windowInsetsPadding(WindowInsets.safeDrawing)
+            .padding(top = 16.dp),
     ) {
         Text(
             text = stringResource(R.string.preview_title),

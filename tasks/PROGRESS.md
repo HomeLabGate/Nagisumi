@@ -137,7 +137,7 @@ Built on Dewtype's tinyasr engine (see `docs/VOICE.md`); Dewtype is GPL-3.0-or-l
 - [x] 092 [Apply icon packs and themed icons](092-icon-pack-apply.md) 2026-12-09 build only
 - [x] 093 [Asset import script](093-import-assets-script.md) 2026-12-09 unit tests
 - [x] 094 [Nagisumi icon pack app](094-pack-icons-module.md) 2026-12-09 build only
-- [~] 095 [Final app icons for launcher and suite](095-suite-app-icons.md) (waiting for owner: final app icons in assets/raw/app-icons/)
+- [ ] 095 [Final app icons for launcher and suite](095-suite-app-icons.md) (Ink assets imported; full-suite build and device icon checks remain)
 - [x] 096 [Wallpaper picker in the launcher](096-wallpaper-picker.md) 2026-12-09 build only
 - [x] 097 [Nagisumi wallpaper pack app](097-pack-wallpapers-module.md) 2026-12-09 build only
 
@@ -154,3 +154,21 @@ Built on Dewtype's tinyasr engine (see `docs/VOICE.md`); Dewtype is GPL-3.0-or-l
 - [x] 103 [ROM research document](103-rom-research.md) 2026-12-09 build only
 - [ ] 104 [`rom/vendor/nagisumi` product skeleton](104-rom-vendor-skeleton.md)
 - [ ] 105 [System-only features plan](105-rom-system-features.md)
+
+## Phase 10: Everyday suite quality and new optional apps
+
+Owner-directed app queue; independent of the unfinished ROM tasks in Phase 9.
+Priority: **106 Office → 108 Files**, then the core suite flows, then the new apps.
+A54 verification uses synthetic fixtures and does not change the default launcher.
+
+- [ ] 106 [Make Office reliably find and open documents](106-office-reliable-open.md)
+- [ ] 107 [Add basic Office editing without breaking originals](107-office-basic-editing.md)
+- [ ] 108 [Make Files conversions stay in the app](108-files-vert.md)
+- [ ] 109 [Give Notes Obsidian-style Markdown vault basics](109-notes-vault-basics.md)
+- [ ] 110 [Give Music the everyday Samsung Music workflow](110-music-library-flow.md)
+- [ ] 111 [Give Gallery the everyday Samsung Gallery workflow](111-gallery-library-flow.md)
+- [ ] 112 [Prototype a small GeckoView search browser](112-geckoview-browser-spike.md)
+- [ ] 113 [Build a standalone downloads manager](113-downloads-manager.md)
+- [ ] 114 [Connect Browser and Downloads with explicit handoff](114-browser-download-handoff.md)
+- [ ] 115 [Apply the design signature through the real suite flows](115-suite-design-qa.md)
+- [ ] 116 [Fill remaining Ink pack assets without redrawing approved marks](116-ink-additional-assets.md)

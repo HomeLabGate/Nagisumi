@@ -37,3 +37,6 @@ Make today's suite dependable before adding optional APKs.
 The [task queue](../tasks/PROGRESS.md#phase-10-everyday-suite-quality-and-new-optional-apps) separates Office opening and basic editing,
 Files/Vert, Notes vaults, Music and Gallery from the GeckoView/Downloads experiments.
 Keep the ROM roadmap independent. New apps do not become device defaults automatically.
+
+Optional Files follow-up: [read-only Shizuku access to shared Android/data](../tasks/118-files-shizuku-shared-data.md).
+It is separate from normal storage, VERT conversion, and private app data.

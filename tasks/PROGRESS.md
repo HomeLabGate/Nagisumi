@@ -172,3 +172,4 @@ A54 verification uses synthetic fixtures and does not change the default launche
 - [ ] 114 [Connect Browser and Downloads with explicit handoff](114-browser-download-handoff.md)
 - [ ] 115 [Apply the design signature through the real suite flows](115-suite-design-qa.md)
 - [ ] 116 [Fill remaining Ink pack assets without redrawing approved marks](116-ink-additional-assets.md)
+- [ ] 117 [Give standalone Nagisumi apps consistent display names](117-brand-display-labels.md) (proposal ready; no labels changed)

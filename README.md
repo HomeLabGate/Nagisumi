@@ -142,7 +142,7 @@ and an FAQ.
 ## Download
 
 Nagisumi needs **Android 13 or newer**. The first release, **v0.1.0**, will be published on the
-[releases page](https://github.com/PouryaFA81/Nagisumi-v2/releases) with one signed APK per app
+[releases page](https://github.com/HomeLabGate/Nagisumi/releases) with one signed APK per app
 (the launcher is `nagisumi-home-<version>-…-release.apk`), a `catalog.json` and a `SHA256SUMS`
 file. Until then there is nothing to download yet — build from source below, or watch
 [tasks/PROGRESS.md](tasks/PROGRESS.md).

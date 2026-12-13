@@ -19,7 +19,7 @@
    ```bash
    git clone https://github.com/PouryaFA81/Scrollback ~/Projects/Scrollback
    git clone https://github.com/PouryaFA81/Dewtype ~/Projects/Dewtype
-   git clone https://github.com/PouryaFA81/Nagisumi-v2 ~/Projects/Nagisumi-v2
+   git clone https://github.com/HomeLabGate/Nagisumi ~/Projects/Nagisumi-v2
    ```
    Do not clone Nagisumi-v2 into a random folder and then forget the siblings;
    `fcc-claude` should be started from `~/Projects/Nagisumi-v2`.

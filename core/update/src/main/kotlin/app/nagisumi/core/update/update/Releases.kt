@@ -63,7 +63,7 @@ data class ReleaseInfo(
 }
 
 object GitHubReleases {
-    const val REPO = "PouryaFA81/Nagisumi-v2"
+    const val REPO = "HomeLabGate/Nagisumi"
     const val LATEST_URL = "https://api.github.com/repos/$REPO/releases/latest"
     const val PAGE_URL = "https://github.com/$REPO/releases"
 

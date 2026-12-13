@@ -266,7 +266,7 @@ fun AppNav(
     }
 }
 
-private const val REPO_URL = "https://github.com/PouryaFA81/Nagisumi-v2"
+private const val REPO_URL = "https://github.com/HomeLabGate/Nagisumi"
 
 private fun readAsset(context: Context, path: String): String =
     runCatching { context.assets.open(path).bufferedReader().use { it.readText() } }

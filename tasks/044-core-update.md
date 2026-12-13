@@ -22,7 +22,7 @@ Generalise Scrollback's updater for many packages and the suite catalog.
 2. Port these Scrollback files into package `app.nagisumi.core.update` (keep sub-packages): `update/Releases.kt`, `update/Updater.kt`.
 3. Rename `Sb*` tokens to `Ng*`, replace `app.scrollback` imports, keep behaviour. Add only the dependencies these files need (from the version catalog).
 4. Port the matching unit tests from `../Scrollback/app/src/test/` (search by class name with `rg -l`).
-5. Generalise: `ReleaseClient(repo = "PouryaFA81/Nagisumi-v2", token: String?)` fetches the latest release and its `catalog.json` asset → `SuiteCatalog` (from `:core:contracts`).
+5. Generalise: `ReleaseClient(repo = "HomeLabGate/Nagisumi", token: String?)` fetches the latest release and its `catalog.json` asset → `SuiteCatalog` (from `:core:contracts`).
 6. `ApkVerifier.verify(file, expectedPackage, expectedSha256, expectedCertSha256): Outcome<Unit>` using `MessageDigest` and `PackageManager.getPackageArchiveInfo(GET_SIGNING_CERTIFICATES)`; the pure SHA part is unit-tested.
 7. `SuiteInstaller.install(file): Flow<InstallState>` with a `PackageInstaller` session and a `PendingIntent` status receiver; sets `setRequireUserAction(USER_ACTION_NOT_REQUIRED)` on API 31+.
 8. `AbiPicker.pick(assets, Build.SUPPORTED_ABIS)` (pure, tested).

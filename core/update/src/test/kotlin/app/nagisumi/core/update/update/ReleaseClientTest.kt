@@ -33,7 +33,7 @@ class ReleaseClientTest {
             assertEquals("arm64-v8a", result.catalog.apps.single().assets.single().abi)
             val releaseRequest = server.takeRequest()
             assertEquals(
-                "/repos/PouryaFA81/Nagisumi-v2/releases/latest",
+                "/repos/HomeLabGate/Nagisumi/releases/latest",
                 releaseRequest.path,
             )
             assertNull(releaseRequest.getHeader("Authorization"))

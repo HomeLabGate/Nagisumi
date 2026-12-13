@@ -98,9 +98,8 @@ internal fun OfficeHomeScreen(
                     SettingsRow(
                         title = stringResource(R.string.office_open_file),
                         icon = Icons.Outlined.FolderOpen,
-                        onClick = {
-                            pick.launch(OfficeFormat.MIME_TYPES + "application/octet-stream")
-                        },
+                        subtitle = stringResource(R.string.office_view_formats),
+                        onClick = { pick.launch(OfficeFormat.PICKER_TYPES) },
                     )
                     val filename = stringResource(R.string.office_csv_filename)
                     SettingsRow(
@@ -110,8 +109,11 @@ internal fun OfficeHomeScreen(
                     )
                 }
             }
-            if (recent.isNotEmpty()) item {
+            item {
                 SectionCard(title = stringResource(R.string.office_recent)) {
+                    if (recent.isEmpty()) {
+                        SettingsRow(title = stringResource(R.string.office_no_recent))
+                    }
                     recent.forEach { document ->
                         SettingsRow(
                             title = document.name,

@@ -49,8 +49,10 @@ enum class OfficeFormat(val label: String) {
             else -> null
         }
 
-        /** MIME types offered in the picker and registered for "Open with". */
-        val MIME_TYPES = arrayOf(
+        // Accept generic containers only in the picker. The filename selects the viewer.
+        val PICKER_TYPES = arrayOf(
+            "application/octet-stream",
+            "application/zip",
             "application/pdf",
             "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

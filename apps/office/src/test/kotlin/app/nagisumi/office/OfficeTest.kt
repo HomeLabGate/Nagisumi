@@ -41,6 +41,20 @@ class OfficeTest {
     }
 
     @Test
+    fun pickerAcceptsOfficeFilesEvenWhenOnlyTheContainerTypeIsKnown() {
+        val types = OfficeFormat.PICKER_TYPES
+        for (mime in listOf("application/zip", "application/octet-stream")) {
+            assertTrue(mime in types)
+            assertNull(OfficeFormat.fromMime(mime))
+        }
+        for (format in listOf(OfficeFormat.PPTX, OfficeFormat.DOCX, OfficeFormat.XLSX)) {
+            assertTrue(types.any { OfficeFormat.fromMime(it) == format })
+            assertEquals(format, OfficeFormat.detect("Selected file.${format.name}"))
+        }
+        assertNull(OfficeFormat.detect("archive.zip"))
+    }
+
+    @Test
     fun resolvePaths() {
         assertEquals(
             "ppt/media/image1.png",

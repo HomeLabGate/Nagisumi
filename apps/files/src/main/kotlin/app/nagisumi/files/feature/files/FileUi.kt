@@ -143,10 +143,22 @@ fun FileTile(node: FileNode, selected: Boolean, onClick: () -> Unit, onLongClick
     }
 }
 
+// Some document providers report the ZIP container instead of its Office format.
+internal fun FileNode.viewMime(): String {
+    val reported = mime.ifBlank { "*/*" }
+    return when (reported) {
+        "*/*", "application/octet-stream", "application/zip" -> when (extension) {
+            "docx", "xlsx", "pptx" -> Mime.guess(name)
+            else -> reported
+        }
+        else -> reported
+    }
+}
+
 fun openWith(ctx: Context, node: FileNode) {
     val uri = runCatching { node.shareableUri(ctx) }.getOrNull() ?: return
     val view = Intent(Intent.ACTION_VIEW).apply {
-        setDataAndType(uri, node.mime.ifBlank { "*/*" })
+        setDataAndType(uri, node.viewMime())
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
     runCatching { ctx.startActivity(Intent.createChooser(view, "Open with").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) }

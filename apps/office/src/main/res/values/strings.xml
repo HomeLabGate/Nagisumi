@@ -5,6 +5,8 @@
     <string name="office_subtitle">Documents, spreadsheets and presentations</string>
 
     <string name="office_open_file">Open file…</string>
+    <string name="office_view_formats">View PPTX, DOCX, XLSX and PDF files</string>
+    <string name="office_no_recent">No recent documents. Choose Open file to get started.</string>
     <string name="office_new_csv">New CSV spreadsheet</string>
     <string name="office_csv_filename">Table.csv</string>
     <string name="office_recent">Recent documents</string>

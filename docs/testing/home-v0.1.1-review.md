@@ -3,8 +3,9 @@
 ## Scope
 
 Reviewed the Home changes between v0.1.0 and the H6 close on main. This
-cut adds only release versioning and documentation to that branch. Private
-preview-only layouts, widgets and other features are not part of this cut.
+cut adds release versioning, documentation, and the voice-import toast
+resource lookup fix to that branch. Private preview-only layouts, widgets
+and other features are not part of this cut.
 No companion-app source or binary is updated.
 
 ## Review checks
@@ -26,8 +27,9 @@ No companion-app source or binary is updated.
 
 ## Release gates
 
-Run the launcher, launcher-core and updater unit tests and sign a minified
-Home build with the existing certificate. Validate the package ID, version
+Run the launcher, launcher-core and updater unit tests and
+`./gradlew :launcher:lintDebug` before signing a minified Home build with
+the existing certificate. Release lintVital does not replace debug lint. Validate the package ID, version
 code, native libraries, permissions, baseline profile and APK digests.
 Carry the earlier catalogue, already published companion APKs, and LGPL
 notice forward by verified digest. Upload to a draft and compare its

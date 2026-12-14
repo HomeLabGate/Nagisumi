@@ -185,11 +185,20 @@ A54 verification uses synthetic fixtures and does not change the default launche
 
 ## Owner-requested post-release review
 
-This review was requested separately from the phase queue. See the handoff for the next
-launcher investigation (H7), the measured A54 runs and 17 companion work orders.
+This review was requested separately from the phase queue. The latest order for Home is
+**H1 (system Home returns to the desktop), then H2 (widgets scroll)**. See the
+[handoff](../docs/handoffs/family-review-2026-12-14.md#home-and-voice--nagisumi)
+for acceptance details and the companion work orders.
+
+H7 release-like A54 checks passed on the current H7 code. The signed ARM64 preview was
+built and verified, not installed or published. The experimental accessibility patch
+was not selected. Broader tasks 119 and 121 remain open.
 
 - [x] 124 [Home interactions and family review](../docs/handoffs/family-review-2026-12-14.md) — 2026-12-14 — unit tests
 - [x] 125 [Profile H7 drawer gestures on A54](../docs/testing/h7-drawer-a54.md) (measurement complete, motion fix open) — 2026-12-14 — unit tests
 - [x] 126 [Add guidance for small, complete changes](../AGENTS.md#4a-make-the-smallest-complete-change) — 2026-12-14 — not tested
 - [x] 127 [Add H7 A54 regression check and compare keyboard dismissal](../docs/testing/h7-drawer-a54.md) (motion fix open) — 2026-12-14 — unit tests
 - [x] 128 [Handle first-swipe release and avoid drawer grid reconstruction](../docs/testing/h7-drawer-a54.md#first-swipe-and-grid-reconstruction-fix--14-december) — 2026-12-14 — unit tests
+
+- [x] 129 [Validate H7 in an optimized A54 QA build](../docs/testing/h7-drawer-a54.md#release-like-comparison--14-december) — 2026-12-14 — build only (A54 QA evidence in note; signed update not installed)
+- [ ] 130 [H1: Return to the desktop on a fresh system Home request](../docs/handoffs/family-review-2026-12-14.md#home-and-voice--nagisumi)

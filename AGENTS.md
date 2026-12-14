@@ -112,6 +112,12 @@ icon and wallpaper packs, and later a custom ROM. Details: `README.md`, `docs/AR
   Never hard-code colours or sizes in feature code.
 - Lines 100 characters or fewer. No wildcard imports. Comment the *why*.
 
+### Android references
+
+Use [Android Developers](https://developer.android.com/) first for platform behavior,
+Compose, build tooling, and performance. Use AOSP or AndroidX source for missing detail.
+For motion sign-off, compare non-debuggable, preferably optimized builds.
+
 ## 4a. Make the smallest complete change
 
 These guidelines supplement every task requirement and verification step above and below.

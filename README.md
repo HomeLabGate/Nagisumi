@@ -7,6 +7,7 @@
   <a href="https://homelabgate.github.io/Nagisumi/"><strong>Website</strong></a> ·
   <a href="https://github.com/HomeLabGate/Nagisumi/releases/tag/v0.1.0"><strong>Get v0.1.0</strong></a> ·
   <a href="docs/guide/README.md">User guide</a> ·
+  <a href="docs/APP_REPOSITORIES.md">App repositories</a> ·
   <a href="tasks/PROGRESS.md">Roadmap</a> ·
   <a href="LICENSE">GPL-3.0-or-later</a>
 </p>

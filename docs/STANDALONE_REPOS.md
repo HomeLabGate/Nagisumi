@@ -14,8 +14,8 @@ not require users to uninstall, sign in again, or leave their current release ch
 | Notes, Nearby, Gallery, Feed, Files, Office, Music, Player | All depend on common suite contracts; several also depend on Files, Media, Servers and Playback | Module versions, public contracts, data locations, signing identity |
 | Home and Voice | Home owns discovery, the compatibility catalog and Voice's native engine | Keep them in this repo for now |
 
-This is an extraction plan, not a status claim that any of the v0.1.0 companion code has
-moved. Nagikura, Scrollback and Kakehashi already have their own repositories and do not
+The [repository directory](APP_REPOSITORIES.md) lists the independent source snapshots.
+The original modules remain in the release hub so the current signed updater keeps working. Nagikura, Scrollback and Kakehashi already have their own repositories and do not
 need to be extracted from the suite.
 
 ## Shared code

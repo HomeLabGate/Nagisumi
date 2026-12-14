@@ -43,6 +43,7 @@ data class LauncherSettings(
     val simpleHome: Boolean = false,
     val simpleHomeLabels: Boolean = true,
     val simpleHomeDensity: SimpleHomeDensity = SimpleHomeDensity.BALANCED,
+    val simpleHomeFolders: List<SimpleHomeFolder> = emptyList(),
     val schemaVersion: Int = SCHEMA_VERSION,
 ) {
     /** The label to show: the user's rename when set, else the system label. */

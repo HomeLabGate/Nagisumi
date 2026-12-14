@@ -93,3 +93,59 @@ Keep H7 open for a repeatable improvement. Tasks 119 and 121 remain open.
   Cold target launch passed. Warm duplicate-label launch remains inconclusive.
 - Left both isolated QA packages installed at the pinned sources without trace markers
   or the dock experiment. Returned to the original daily Home and verified the role.
+
+## Follow-up · search dismissal on 14 December
+
+Both QA packages used 12c4c4e in this follow-up. The control used the original code.
+Test one change at a time on the same A54 with AC power and cross-window blur off.
+Discard the first cycle after installation. Check QA focus before each gesture and
+keyboard visibility before and after swipe dismissal. Use a synthetic no-match query
+and then a blank field. Sample each gesture separately with gfxinfo. Reverse the
+order of the middle pair. These short debug comparisons are exploratory.
+
+Each cell gives missed deadlines over frames and the median of per-run p99 in ms.
+
+| Experiment | Open | Back | Filled swipe | Blank swipe |
+| --- | --- | --- | --- | --- |
+| Control, six cycles | 85/729 · 24 | 17/572 · 23 | 111/861 · 129 | 98/890 · 83 |
+| Ignore IME insets once closed | 76/738 · 24 | 21/565 · 26 | 87/951 · 175 | 92/978 · 85 |
+| Control, three cycles | 34/375 · 22 | 6/284 · 20 | 39/455 · 117 | 53/453 · 69 |
+| Keep unplaced grid during search | 45/363 · 25 | 7/284 · 22 | 47/430 · 101 | 50/428 · 105 |
+
+Perfetto measured the 1.2 seconds after clearing focus. The first experiment cut
+blank-field grid measurement from 86.1 ms over six passes to 2.2 ms in one pass.
+With a query it concentrated 152.8 ms over four passes into one 137.5 ms pass.
+The longest UI frame in the next 600 ms rose from 168 to 254 ms. Reject this change
+despite the lower overall missed count. Temperature ranged from 35.7 to 36.0 °C.
+
+Keeping the grid composed but skipping measurement and placement while filtering
+still cost 99.4 ms after populated search versus 106.0 ms in its control trace.
+The control had more warmup. Temperature ranged from 36.2 to 36.5 °C. Reopening
+cleared the query, filtered search exposed five clickable nodes versus 36 initially,
+and rapid reopen passed. The duplicate Voice Bench target again surfaced the other
+QA MainActivity. Exact warm launch remains unresolved. Reject this change too.
+
+Both original QA APKs were restored and verified by SHA-256. No motion change shipped.
+For the next pass, trace the first swipe after install separately from warmed gestures.
+Check whether input reaches the draggable before the first complete grid layout.
+
+### Repeat the functional check
+
+Use an unlocked SM-A546E at 1080 × 2340 in portrait with the release launcher holding
+Home. Start an isolated QA build on its standard desktop with setup complete, keyboard
+auto-open off and no overlays. Leave the phone untouched during the check. For example,
+with ANDROID_SERIAL set to the device selected in ADB, run the following from the hub.
+
+```bash
+python3 scripts/check-drawer-a54.py "$ANDROID_SERIAL" qapatch
+```
+
+The check uses only the two QA names, requires foreground focus, checks the search
+field before typing and never submits the synthetic query. It reads the accessibility
+tree in memory. An exit other than zero invalidates the run including printed rows.
+Tree inspection adds idle time between gestures, so compare only like runs.
+
+On restored 12c4c4e the check rejected a first swipe that rendered 75 frames but
+left the drawer closed. The warm retry passed open, Back, filled and blank keyboard
+dismissal and clean reopen. It refused input on daily Home. The original 2129cc5
+build is expected to fail keyboard dismissal. No TalkBack or native voice sign-off.

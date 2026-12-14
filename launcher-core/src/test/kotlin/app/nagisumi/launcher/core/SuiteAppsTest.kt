@@ -48,6 +48,27 @@ class SuiteAppsTest {
         )
     }
 
+    @Test
+    fun kakehashiJoinsDrawerWithoutBecomingARoleApp() {
+        val files = app("Files", "app.nagisumi.files")
+        val workKakehashi = app("Kakehashi (work)", "app.nagisumi.kakehashi", userId = 10)
+        val kakehashi = app("Kakehashi", "app.nagisumi.kakehashi")
+        val apps = listOf(workKakehashi, kakehashi, files)
+
+        assertEquals(listOf(files, kakehashi), SuiteApps.installedForDrawer(apps))
+        assertEquals(listOf(files), SuiteApps.installed(apps))
+    }
+
+    @Test
+    fun drawerIgnoresWorkOnlyKakehashiAndOtherPackageIds() {
+        val apps = listOf(
+            app("Kakehashi (work)", "app.nagisumi.kakehashi", userId = 10),
+            app("Legacy gateway", "cloud.codex.gateway"),
+            app("Kakehashi (debug)", "app.nagisumi.kakehashi.debug"),
+        )
+        assertTrue(SuiteApps.installedForDrawer(apps).isEmpty())
+    }
+
     private fun app(label: String, packageName: String, userId: Long = 0): AppEntry =
         AppEntry(
             key = AppKey(packageName, "$packageName.MainActivity", userId),

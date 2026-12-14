@@ -218,7 +218,7 @@ fun DrawerSheet(
     val results = remember(query, apps, roleDefaults) {
         SearchRanker.rank(query, apps, roleDefaults)
     }
-    val suiteApps = remember(apps) { SuiteApps.installed(apps) }
+    val suiteApps = remember(apps) { SuiteApps.installedForDrawer(apps) }
     val haptics = rememberHaptics()
     val scope = rememberCoroutineScope()
     val gridState = rememberLazyGridState()

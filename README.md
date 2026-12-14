@@ -232,5 +232,6 @@ on-device engine simply reports itself unavailable. Re-vendor tinyasr at a new c
 
 ## License
 
-GPL-3.0-or-later. Copyright (C) 2026 Pourya FA. The Nagisumi name and logo are not covered by the
-code license. See [NOTICE](NOTICE).
+GPL-3.0-or-later. Copyright (C) 2026 Pourya FA. The software is licensed under the GPL; the Nagisumi name, logo,
+icons, and application IDs are reserved as described in [NOTICE](NOTICE).
+Wallpaper art was supplied by the owner from Gemini-generated exports.

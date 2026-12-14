@@ -1,9 +1,22 @@
 # Changelog
 
-All notable changes to Nagisumi are listed here, newest first. Versions
-match the `versionName` shipped in every APK (launcher, suite apps and
-packs share one version). Release notes for each version also live in
-[`docs/releases/`](docs/releases/).
+All notable changes to Nagisumi are listed here, newest first. A Home-only
+release can carry forward unchanged companion APKs at their original
+versions. See [the release notes](docs/releases/) for tested flows.
+
+## v0.1.1
+
+A Home maintenance release. See [release notes](docs/releases/v0.1.1.md).
+The companion apps and packs remain at v0.1.0.
+
+- The Home button returns to the desktop, and widget scrolling no longer
+  pulls open the drawer or notification shade.
+- App icons refresh after updates. A missing dock app can be replaced;
+  moving or replacing an existing pin shows a preview first.
+- The drawer adapts when the keyboard is open, including narrow and
+  right-to-left layouts, large text, and a more usable letter index.
+- Optional setup is clearer. Settings and Apps share install progress,
+  and licence files load off the UI thread.
 
 ## v0.1.0
 

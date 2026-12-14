@@ -8,10 +8,10 @@ to swiping. Keep quick controls inside Nagisumi; the gesture must not fight Andr
 
 These are launcher-owned features, not promises of One UI parity.
 
-- **Layout:** Simple Home can hide visual app labels without losing spoken names. Add a small
-  grid density chooser with a preview next;
+- **Layout:** Simple Home offers three density choices with an Apply step and schematic preview.
+  It can hide visual app labels without losing spoken names.
   never discard layout positions, widgets, folders or dock assignments when switching modes.
-- **Folders:** Build on existing folder support. Add a compact/expanded popup choice and readable
+- **Folders:** Build folder creation and persistence first, then add compact/expanded layouts and readable
   labels, then test long names, keyboard focus, and large text before adding display variants.
 - **Widgets:** Search the existing Android host picker by app or widget name. Test add, system
   bind denial, provider setup cancel, relaunch and removal before adding resize. Start resize with

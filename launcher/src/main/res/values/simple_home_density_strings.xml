@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="simple_home_density">App grid spacing</string>
+    <string name="simple_home_density_roomy">Roomy</string>
+    <string name="simple_home_density_balanced">Balanced</string>
+    <string name="simple_home_density_compact">Compact</string>
+    <string name="simple_home_density_preview">Layout preview. The number of apps per row adapts to your screen width.</string>
+    <string name="simple_home_density_apply">Apply</string>
+</resources>

@@ -9,6 +9,13 @@ enum class IconStyle {
     PACK,
 }
 
+/** The adaptive grid keeps these as minimum cell widths, not fixed column counts. */
+enum class SimpleHomeDensity(val minCellDp: Int, val sampleColumns: Int) {
+    ROOMY(92, 3),
+    BALANCED(72, 4),
+    COMPACT(62, 5),
+}
+
 /** Everything the launcher persists about the user's layout and drawer choices. */
 data class LauncherSettings(
     val dock: List<AppKey?> = List(DEFAULT_DOCK_SIZE) { null },
@@ -35,6 +42,7 @@ data class LauncherSettings(
     /** Show all visible apps on Home instead of the clock and drawer layout. */
     val simpleHome: Boolean = false,
     val simpleHomeLabels: Boolean = true,
+    val simpleHomeDensity: SimpleHomeDensity = SimpleHomeDensity.BALANCED,
     val schemaVersion: Int = SCHEMA_VERSION,
 ) {
     /** The label to show: the user's rename when set, else the system label. */

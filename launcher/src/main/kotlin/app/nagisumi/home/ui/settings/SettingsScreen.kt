@@ -7,6 +7,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import app.nagisumi.core.design.components.GlassPill
 import app.nagisumi.core.design.components.GlassScreen
@@ -47,11 +50,23 @@ fun SettingsScreen(
 ) {
     val listState = rememberLazyListState()
     val collapsed by listState.collapsedState()
+    var choosingDensity by rememberSaveable { mutableStateOf(false) }
     val title = stringResource(R.string.settings_title)
     val columnBase = LauncherSettings.COLUMN_OPTIONS.first
     val dockBase = LauncherSettings.DOCK_SIZES.first
     val columnOptions = LauncherSettings.COLUMN_OPTIONS.map { it.toString() }
     val dockOptions = LauncherSettings.DOCK_SIZES.map { it.toString() }
+
+    if (choosingDensity && settings.simpleHome) {
+        SimpleHomeDensityDialog(
+            current = settings.simpleHomeDensity,
+            onApply = { density ->
+                onEdit { it.copy(simpleHomeDensity = density) }
+                choosingDensity = false
+            },
+            onDismiss = { choosingDensity = false },
+        )
+    }
 
     GlassScreen(title = title, collapsed = collapsed, onBack = onBack) { contentModifier ->
         LazyColumn(
@@ -84,6 +99,12 @@ fun SettingsScreen(
                                     },
                                 )
                             },
+                        )
+                        RowDivider()
+                        SettingsRow(
+                            title = stringResource(R.string.simple_home_density),
+                            subtitle = stringResource(settings.simpleHomeDensity.labelResource()),
+                            onClick = { choosingDensity = true },
                         )
                     }
                     RowDivider()

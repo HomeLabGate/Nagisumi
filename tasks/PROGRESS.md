@@ -176,3 +176,9 @@ A54 verification uses synthetic fixtures and does not change the default launche
 - [ ] 118 [Optional Shizuku browser for shared Android/data](118-files-shizuku-shared-data.md) (read-only first; A54 access not verified)
 - [ ] 119 [Make daily launcher motion smooth and consistent](119-daily-launcher-motion.md)
 - [ ] 120 [Evaluate the spare Galaxy A01 as a ROM test target](120-a01-rom-readiness.md) (research only; exact model and compatibility required)
+
+## Phase 11: Daily launcher controls and preview
+
+- [ ] 121 [Verify the app-first layout, widget panel and dictation search](121-simple-home-daily.md)
+- [ ] 122 [Add Home Up-inspired layout and folder controls](122-home-customization.md)
+- [ ] 123 [Verify the signed suite and prepare public distribution](123-signed-suite-preview.md)

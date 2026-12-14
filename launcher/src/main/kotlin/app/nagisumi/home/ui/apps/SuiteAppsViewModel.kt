@@ -28,9 +28,12 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -76,10 +79,25 @@ data class SuiteAppsUiState(
     val error: SuiteCatalogError? = null,
     val hasToken: Boolean = false,
     val installs: Map<String, SuiteInstallProgress> = emptyMap(),
+    val installRows: Map<String, SuiteAppRow> = emptyMap(),
 ) {
     /** Installed apps (launcher first) with a newer catalog/release version. */
     val updates: List<SuiteAppRow>
         get() = updateRows(rows, launcherRow)
+
+    // Settings lists new installs and jobs missing from a refreshed catalog,
+    // without duplicating the updates already shown below its check button.
+    val settingsInstalls: List<Pair<SuiteAppRow, SuiteInstallProgress>>
+        get() {
+            val updateIds = updates.mapTo(mutableSetOf()) { it.app.id }
+            return installRows.values.mapNotNull { row ->
+                val progress = installs[row.app.id]
+                if (row.app.id in updateIds || progress == null ||
+                    progress == SuiteInstallProgress.Installed
+                ) null else row to progress
+            }
+        }
+
 }
 
 /** A newer catalog versionCode than the installed one means an update is waiting. */
@@ -114,6 +132,14 @@ fun canStartInstall(row: SuiteAppRow, progress: SuiteInstallProgress?): Boolean 
         row.state != SuiteInstallState.INSTALLED &&
         (progress == null || progress is SuiteInstallProgress.Failed)
 
+/** An installer that ends without a final result is not a successful installation. */
+internal suspend fun awaitInstallResult(
+    states: Flow<InstallState>,
+    onPending: () -> Unit,
+): InstallState? = states.onEach {
+    if (it != InstallState.Success && it !is InstallState.Failure) onPending()
+}.firstOrNull { it == InstallState.Success || it is InstallState.Failure }
+
 /** Rows that can update: installed, with a newer version waiting. */
 fun updateRows(rows: List<SuiteAppRow>, launcherRow: SuiteAppRow?): List<SuiteAppRow> =
     listOfNotNull(launcherRow?.takeIf { it.state == SuiteInstallState.UPDATE_AVAILABLE }) +
@@ -140,8 +166,8 @@ fun pickLauncherAsset(
 /**
  * Settings → Apps: the suite catalog from the latest GitHub release, plus
  * download → verify → install for each app. Nothing touches the network
- * until a screen asks: Settings → Apps and onboarding refresh on entry,
- * Settings → Updates only when the user taps Check. Installs queue and
+ * until a screen asks: the first catalog visit in Apps or setup loads it;
+ * Settings → Updates can explicitly check again. Installs queue and
  * run one at a time.
  */
 class SuiteAppsViewModel(application: Application) : AndroidViewModel(application) {
@@ -155,8 +181,13 @@ class SuiteAppsViewModel(application: Application) : AndroidViewModel(applicatio
     private val installQueue = ArrayDeque<SuiteAppRow>()
     private var installWorker: Job? = null
 
+    /** Arrival in another screen doesn't start a second request or reset the last one. */
+    fun ensureCatalog() {
+        if (!_state.value.checked) refresh()
+    }
+
     fun refresh() {
-        if (_state.value.loading && _state.value.rows.isNotEmpty()) return
+        if (_state.value.loading) return
         _state.update { it.copy(loading = true, error = null) }
         viewModelScope.launch {
             val token = container.credentials.get(TOKEN_KEY)
@@ -166,7 +197,10 @@ class SuiteAppsViewModel(application: Application) : AndroidViewModel(applicatio
                 // The launcher is not in the catalog; its hash is in
                 // SHA256SUMS. A missing sums file only hides self-update.
                 val sums = runCatching { client.sums(suiteRelease.release) }
-                    .getOrDefault(emptyMap())
+                    .getOrElse {
+                        if (it is CancellationException) throw it
+                        emptyMap()
+                    }
                 suiteRelease to sums
             }
                 .onSuccess { (suiteRelease, sums) ->
@@ -179,10 +213,17 @@ class SuiteAppsViewModel(application: Application) : AndroidViewModel(applicatio
                                 row(app, suiteRelease.release.assets)
                             },
                             launcherRow = launcherRow(suiteRelease.release, sums),
+                            installs = it.installs.filterValues {
+                                it != SuiteInstallProgress.Installed
+                            },
+                            installRows = it.installRows.filterKeys { id ->
+                                it.installs[id] != SuiteInstallProgress.Installed
+                            },
                         )
                     }
                 }
                 .onFailure { error ->
+                    if (error is CancellationException) throw error
                     _state.update {
                         it.copy(
                             loading = false,
@@ -210,7 +251,12 @@ class SuiteAppsViewModel(application: Application) : AndroidViewModel(applicatio
     fun install(row: SuiteAppRow) {
         if (!canStartInstall(row, _state.value.installs[row.app.id])) return
         installQueue.addLast(row)
-        setProgress(row.app.id, SuiteInstallProgress.Queued)
+        _state.update {
+            it.copy(
+                installs = it.installs + (row.app.id to SuiteInstallProgress.Queued),
+                installRows = it.installRows + (row.app.id to row),
+            )
+        }
         if (installWorker?.isActive == true) return
         installWorker = viewModelScope.launch {
             while (installQueue.isNotEmpty()) {
@@ -240,22 +286,21 @@ class SuiteAppsViewModel(application: Application) : AndroidViewModel(applicatio
                 setProgress(row.app.id, SuiteInstallProgress.Failed(reason))
                 return
             }
-            var failure: String? = null
-            SuiteInstaller(app).install(apk).collect { installState ->
-                when (installState) {
-                    InstallState.Preparing, InstallState.Committing,
-                    is InstallState.Writing, InstallState.AwaitingUserAction,
-                    -> setProgress(row.app.id, SuiteInstallProgress.WaitingForUser)
-                    InstallState.Success ->
-                        setProgress(row.app.id, SuiteInstallProgress.Installed)
-                    is InstallState.Failure -> failure = installState.message
-                }
+            val result = awaitInstallResult(SuiteInstaller(app).install(apk)) {
+                setProgress(row.app.id, SuiteInstallProgress.WaitingForUser)
             }
-            val reason = failure
-            if (reason != null) {
-                setProgress(row.app.id, SuiteInstallProgress.Failed(reason))
-            } else {
-                refreshInstalled(row.app.id)
+            when (result) {
+                InstallState.Success -> {
+                    refreshInstalled(row.app.id)
+                    setProgress(row.app.id, SuiteInstallProgress.Installed)
+                }
+                else -> setProgress(
+                    row.app.id,
+                    SuiteInstallProgress.Failed(
+                        (result as? InstallState.Failure)?.message
+                            ?: app.getString(R.string.suite_apps_install_failed),
+                    ),
+                )
             }
         } catch (cancelled: CancellationException) {
             throw cancelled

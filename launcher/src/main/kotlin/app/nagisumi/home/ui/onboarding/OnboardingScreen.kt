@@ -11,7 +11,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -58,19 +59,20 @@ import app.nagisumi.voice.models.PackStatus
 import app.nagisumi.voice.models.PackStore
 
 /**
- * First-run onboarding, shown once: welcome, set as home, choose suite
- * apps, done. Nothing is pre-checked, and every step can be skipped.
+ * First-run onboarding: optional Home role, app installs, and voice pack.
+ * Moving through setup does not request a role or download anything by itself.
  * Picked apps go through the same install queue as Settings → Apps.
  */
 @Composable
 fun OnboardingScreen(viewModel: SuiteAppsViewModel, onFinish: () -> Unit) {
-    // First run fetches the catalog for the choose-your-apps step.
-    LaunchedEffect(Unit) { viewModel.refresh() }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var stepName by rememberSaveable { mutableStateOf(OnboardingStep.WELCOME.name) }
     val step = OnboardingStep.entries.firstOrNull { it.name == stepName }
         ?: OnboardingStep.WELCOME
+    LaunchedEffect(step) {
+        if (step == OnboardingStep.CHOOSE_APPS) viewModel.ensureCatalog()
+    }
     val listState = key(step) { rememberLazyListState() }
     val collapsed by listState.collapsedState()
     var selected by rememberSaveable(
@@ -80,14 +82,15 @@ fun OnboardingScreen(viewModel: SuiteAppsViewModel, onFinish: () -> Unit) {
     val roleRequest = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
     ) { isDefaultHome = HomeRole.isHeld(context) }
-    var permissionNeeded by remember { mutableStateOf(false) }
+    var permissionNeeded by rememberSaveable { mutableStateOf(false) }
+    val selectedRows = selectedSuiteRows(state.rows, selected.toSet())
+        .filter { canStartInstall(it, state.installs[it.app.id]) }
 
     fun installSelected() {
-        val rows = selectedSuiteRows(state.rows, selected.toSet())
-        if (rows.isEmpty()) {
-            stepName = OnboardingStep.VOICE.name
-        } else if (context.packageManager.canRequestPackageInstalls()) {
-            rows.forEach(viewModel::install)
+        if (selectedRows.isEmpty()) return
+        if (context.packageManager.canRequestPackageInstalls()) {
+            selectedRows.forEach(viewModel::install)
+            selected = emptyList()
             stepName = OnboardingStep.VOICE.name
         } else {
             permissionNeeded = true
@@ -170,8 +173,6 @@ fun OnboardingScreen(viewModel: SuiteAppsViewModel, onFinish: () -> Unit) {
                         NavRow(
                             primary = stringResource(R.string.onboarding_continue),
                             onPrimary = { stepName = step.next().name },
-                            secondary = stringResource(R.string.onboarding_skip),
-                            onSecondary = { stepName = step.next().name },
                         )
                     }
                 }
@@ -184,7 +185,8 @@ fun OnboardingScreen(viewModel: SuiteAppsViewModel, onFinish: () -> Unit) {
                     }
                     val error = state.error
                     when {
-                        state.loading && state.rows.isEmpty() -> item {
+                        (state.loading || !state.checked) &&
+                            state.rows.isEmpty() -> item {
                             SectionCard {
                                 SettingsRow(
                                     title = stringResource(R.string.onboarding_apps_loading),
@@ -197,7 +199,7 @@ fun OnboardingScreen(viewModel: SuiteAppsViewModel, onFinish: () -> Unit) {
                             }
                         }
                         error != null && state.rows.isEmpty() -> item {
-                            // Offline first run: say so, and let Skip carry on.
+                            // Offline setup never blocks Continue.
                             EmptyState(
                                 icon = Icons.Outlined.CloudOff,
                                 title = stringResource(
@@ -275,10 +277,7 @@ fun OnboardingScreen(viewModel: SuiteAppsViewModel, onFinish: () -> Unit) {
                     }
                     if (state.rows.isNotEmpty()) {
                         item {
-                            val total = selectedSuiteTotalBytes(
-                                state.rows,
-                                selected.toSet(),
-                            )
+                            val total = selectedRows.sumOf { it.asset?.sizeBytes ?: 0L }
                             SectionCard {
                                 SettingsRow(
                                     title = stringResource(
@@ -287,19 +286,27 @@ fun OnboardingScreen(viewModel: SuiteAppsViewModel, onFinish: () -> Unit) {
                                     ),
                                     subtitle = stringResource(
                                         R.string.onboarding_selected_count,
-                                        selected.size,
+                                        selectedRows.size,
                                     ),
                                 )
                             }
                         }
                     }
                     item {
-                        NavRow(
-                            primary = stringResource(R.string.onboarding_install_selected),
-                            onPrimary = ::installSelected,
-                            secondary = stringResource(R.string.onboarding_skip),
-                            onSecondary = { stepName = OnboardingStep.VOICE.name },
-                        )
+                        val continueSetup = { stepName = OnboardingStep.VOICE.name }
+                        if (selectedRows.isEmpty()) {
+                            NavRow(
+                                primary = stringResource(R.string.onboarding_continue),
+                                onPrimary = continueSetup,
+                            )
+                        } else {
+                            NavRow(
+                                primary = stringResource(R.string.onboarding_install_selected),
+                                onPrimary = ::installSelected,
+                                secondary = stringResource(R.string.onboarding_without_apps),
+                                onSecondary = continueSetup,
+                            )
+                        }
                     }
                 }
                 OnboardingStep.VOICE -> {
@@ -366,8 +373,6 @@ fun OnboardingScreen(viewModel: SuiteAppsViewModel, onFinish: () -> Unit) {
                         NavRow(
                             primary = stringResource(R.string.onboarding_continue),
                             onPrimary = { stepName = step.next().name },
-                            secondary = stringResource(R.string.onboarding_skip),
-                            onSecondary = { stepName = step.next().name },
                         )
                     }
                 }
@@ -418,7 +423,8 @@ fun OnboardingScreen(viewModel: SuiteAppsViewModel, onFinish: () -> Unit) {
     }
 }
 
-/** Primary pill, plus an optional quieter secondary pill beside it. */
+/** Wrap the optional secondary action on narrow displays. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun NavRow(
     primary: String,
@@ -426,11 +432,12 @@ private fun NavRow(
     secondary: String? = null,
     onSecondary: (() -> Unit)? = null,
 ) {
-    Row(
+    FlowRow(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = NgSpace.screenH, vertical = NgSpace.m),
         horizontalArrangement = Arrangement.spacedBy(NgSpace.m),
+        verticalArrangement = Arrangement.spacedBy(NgSpace.s),
     ) {
         GlassPill(text = primary, selected = true, onClick = onPrimary)
         if (secondary != null && onSecondary != null) {

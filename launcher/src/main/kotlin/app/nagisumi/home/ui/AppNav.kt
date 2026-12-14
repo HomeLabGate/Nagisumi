@@ -22,6 +22,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.nagisumi.core.design.components.NagisumiNavHost
 import androidx.navigation.compose.composable
@@ -76,12 +77,12 @@ internal fun AppNav(
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val settingsLoaded by viewModel.settingsLoaded.collectAsStateWithLifecycle()
-    // First run only, and only once stored settings are known, so existing
-    // installs never see a flash of onboarding. The suite view model is
-    // activity-scoped, so queued installs keep running after finishing.
+    // Capture the Activity owner before NavHost provides destination-specific owners.
+    // Obtain the same queue lazily from all three entry points.
     if (!settingsLoaded) return
+    val suiteOwner = checkNotNull(LocalViewModelStoreOwner.current)
     if (!settings.onboardingDone) {
-        val suiteAppsViewModel: SuiteAppsViewModel = viewModel()
+        val suiteAppsViewModel: SuiteAppsViewModel = viewModel(viewModelStoreOwner = suiteOwner)
         OnboardingScreen(
             viewModel = suiteAppsViewModel,
             onFinish = { viewModel.edit { it.withOnboardingDone() } },
@@ -165,9 +166,7 @@ internal fun AppNav(
                 ActivityResultContracts.StartActivityForResult(),
             ) { isDefault = HomeRole.isHeld(context) }
             val backupFileName = stringResource(R.string.settings_backup_file)
-            // Activity-scoped, shared with Settings → Apps; creating it does
-            // not fetch anything, Updates checks only on tap.
-            val suiteAppsViewModel: SuiteAppsViewModel = viewModel()
+            val suiteAppsViewModel: SuiteAppsViewModel = viewModel(viewModelStoreOwner = suiteOwner)
             // Installed icon packs for Settings → Look, discovered off-thread.
             val iconPacks by produceState<List<IconPackInfo>>(emptyList()) {
                 value = withContext(Dispatchers.IO) {
@@ -203,7 +202,7 @@ internal fun AppNav(
             )
         }
         composable(Routes.SUITE_APPS) {
-            val suiteAppsViewModel: SuiteAppsViewModel = viewModel()
+            val suiteAppsViewModel: SuiteAppsViewModel = viewModel(viewModelStoreOwner = suiteOwner)
             SuiteAppsScreen(
                 viewModel = suiteAppsViewModel,
                 onBack = { nav.popBackStack() },
@@ -227,24 +226,29 @@ internal fun AppNav(
             )
         }
         composable(Routes.LICENCES) {
-            val context = LocalContext.current
-            val gplText = remember(context) { readAsset(context, "licenses/GPL-3.0.txt") }
-            val noticesText = remember(context) { readAsset(context, "licenses/third-party.md") }
-            val texts = listOf(
-                LicenseText(
-                    title = stringResource(R.string.licences_gpl_title),
-                    summary = stringResource(R.string.licences_gpl_summary),
-                    text = gplText,
-                ),
-                LicenseText(
-                    title = stringResource(R.string.licences_third_party_title),
-                    summary = stringResource(R.string.licences_third_party_summary),
-                    text = noticesText,
-                ),
-            )
+            val context = LocalContext.current.applicationContext
+            val assets by produceState<Pair<String, String>?>(null, context) {
+                value = loadLicenceAssets { path -> readAsset(context, path) }
+            }
+            val texts = assets?.let { (gpl, notices) ->
+                listOf(
+                    LicenseText(
+                        title = stringResource(R.string.licences_gpl_title),
+                        summary = stringResource(R.string.licences_gpl_summary),
+                        text = gpl,
+                    ),
+                    LicenseText(
+                        title = stringResource(R.string.licences_third_party_title),
+                        summary = stringResource(R.string.licences_third_party_summary),
+                        text = notices,
+                    ),
+                )
+            }.orEmpty()
             OpenSourceLicensesScreen(
                 title = stringResource(R.string.licences_title),
-                intro = stringResource(R.string.licences_intro),
+                intro = stringResource(
+                    if (assets == null) R.string.licences_loading else R.string.licences_intro,
+                ),
                 texts = texts,
                 onBack = { nav.popBackStack() },
             )

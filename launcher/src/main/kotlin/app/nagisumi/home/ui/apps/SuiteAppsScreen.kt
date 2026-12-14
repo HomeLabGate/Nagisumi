@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Apps
@@ -29,7 +30,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -53,7 +57,7 @@ import app.nagisumi.home.R
 @Composable
 fun SuiteAppsScreen(viewModel: SuiteAppsViewModel, onBack: () -> Unit) {
     // Opening this screen is the tap that fetches the catalog.
-    LaunchedEffect(Unit) { viewModel.refresh() }
+    LaunchedEffect(viewModel) { viewModel.ensureCatalog() }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
     val collapsed by listState.collapsedState()
@@ -187,33 +191,17 @@ private fun SuiteAppRowContent(
         icon = Icons.Outlined.Apps,
         trailing = {
             GlassPill(
-                text = when (progress) {
-                    SuiteInstallProgress.Queued ->
-                        stringResource(R.string.suite_apps_queued)
-                    is SuiteInstallProgress.Downloading -> progress.percent?.let {
-                        stringResource(R.string.suite_apps_downloading, it)
-                    } ?: stringResource(R.string.suite_apps_downloading_unknown)
-                    SuiteInstallProgress.Verifying ->
-                        stringResource(R.string.suite_apps_verifying)
-                    SuiteInstallProgress.WaitingForUser ->
-                        stringResource(R.string.suite_apps_waiting)
-                    SuiteInstallProgress.Installed ->
-                        stringResource(
-                            R.string.suite_apps_installed,
-                            row.app.versionName,
-                        )
-                    is SuiteInstallProgress.Failed ->
-                        stringResource(R.string.suite_apps_retry)
-                    null -> when (row.state) {
-                        SuiteInstallState.NOT_INSTALLED ->
-                            stringResource(R.string.suite_apps_install)
-                        SuiteInstallState.INSTALLED -> stringResource(
-                            R.string.suite_apps_installed,
-                            row.installed?.versionName ?: row.app.versionName,
-                        )
-                        SuiteInstallState.UPDATE_AVAILABLE ->
-                            stringResource(R.string.suite_apps_update)
-                    }
+                text = if (progress != null) {
+                    installProgressLabel(progress, row.app.versionName)
+                } else when (row.state) {
+                    SuiteInstallState.NOT_INSTALLED ->
+                        stringResource(R.string.suite_apps_install)
+                    SuiteInstallState.INSTALLED -> stringResource(
+                        R.string.suite_apps_installed,
+                        row.installed?.versionName ?: row.app.versionName,
+                    )
+                    SuiteInstallState.UPDATE_AVAILABLE ->
+                        stringResource(R.string.suite_apps_update)
                 },
                 selected = canStartInstall(row, progress),
                 onClick = onInstall,
@@ -222,11 +210,38 @@ private fun SuiteAppRowContent(
     )
 }
 
+/** Read-only jobs use the same status wording in Apps and Settings. */
+@Composable
+internal fun installProgressLabel(progress: SuiteInstallProgress, version: String): String =
+    when (progress) {
+        SuiteInstallProgress.Queued -> stringResource(R.string.suite_apps_queued)
+        is SuiteInstallProgress.Downloading -> progress.percent?.let {
+            stringResource(R.string.suite_apps_downloading, it)
+        } ?: stringResource(R.string.suite_apps_downloading_unknown)
+        SuiteInstallProgress.Verifying -> stringResource(R.string.suite_apps_verifying)
+        SuiteInstallProgress.WaitingForUser -> stringResource(R.string.suite_apps_waiting)
+        SuiteInstallProgress.Installed -> stringResource(R.string.suite_apps_installed, version)
+        is SuiteInstallProgress.Failed -> stringResource(R.string.suite_apps_retry)
+    }
+
 /** Optional GitHub token for the private-repo phase, hidden until asked for. */
 @Composable
 private fun AdvancedTokenSection(hasToken: Boolean, onSaveToken: (String) -> Unit) {
     var expanded by rememberSaveable { mutableStateOf(false) }
-    var token by rememberSaveable { mutableStateOf("") }
+    // An unsaved credential should not be written into a saved-instance bundle.
+    var token by remember { mutableStateOf("") }
+    val focus = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    fun dismissEditor() {
+        token = ""
+        focus.clearFocus(force = true)
+        keyboard?.hide()
+    }
+    fun save() {
+        if (token.isBlank()) return
+        onSaveToken(token)
+        dismissEditor()
+    }
     SectionCard(title = stringResource(R.string.suite_apps_advanced)) {
         SettingsRow(
             title = stringResource(R.string.suite_apps_token),
@@ -237,7 +252,10 @@ private fun AdvancedTokenSection(hasToken: Boolean, onSaveToken: (String) -> Uni
                     R.string.suite_apps_token_summary
                 },
             ),
-            onClick = { expanded = !expanded },
+            onClick = {
+                if (expanded) dismissEditor()
+                expanded = !expanded
+            },
         )
         if (expanded) {
             OutlinedTextField(
@@ -246,7 +264,10 @@ private fun AdvancedTokenSection(hasToken: Boolean, onSaveToken: (String) -> Uni
                 label = { Text(stringResource(R.string.suite_apps_token_label)) },
                 singleLine = true,
                 visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Password, imeAction = ImeAction.Done,
+                ),
+                keyboardActions = KeyboardActions(onDone = { save() }),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = NgSpace.l, vertical = NgSpace.s),
@@ -256,11 +277,8 @@ private fun AdvancedTokenSection(hasToken: Boolean, onSaveToken: (String) -> Uni
                 trailing = {
                     GlassPill(
                         text = stringResource(R.string.suite_apps_token_save_action),
-                        selected = true,
-                        onClick = {
-                            onSaveToken(token)
-                            token = ""
-                        },
+                        selected = token.isNotBlank(),
+                        onClick = ::save,
                     )
                 },
             )
@@ -268,7 +286,10 @@ private fun AdvancedTokenSection(hasToken: Boolean, onSaveToken: (String) -> Uni
                 RowDivider()
                 SettingsRow(
                     title = stringResource(R.string.suite_apps_token_clear),
-                    onClick = { onSaveToken("") },
+                    onClick = {
+                        onSaveToken("")
+                        dismissEditor()
+                    },
                 )
             }
         }

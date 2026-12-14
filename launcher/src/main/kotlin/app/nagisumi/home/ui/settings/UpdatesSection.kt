@@ -30,6 +30,7 @@ import app.nagisumi.home.ui.apps.SuiteAppsViewModel
 import app.nagisumi.home.ui.apps.SuiteCatalogError
 import app.nagisumi.home.ui.apps.SuiteInstallProgress
 import app.nagisumi.home.ui.apps.canStartInstall
+import app.nagisumi.home.ui.apps.installProgressLabel
 
 /**
  * Settings → Updates. Nothing here touches the network until the user taps
@@ -47,6 +48,21 @@ fun UpdatesSection(viewModel: SuiteAppsViewModel) {
             action()
         } else {
             permissionNeeded = true
+        }
+    }
+
+    val installs = state.settingsInstalls
+    if (installs.isNotEmpty()) {
+        SectionCard(title = stringResource(R.string.suite_apps_install_activity)) {
+            installs.forEachIndexed { index, (row, progress) ->
+                if (index > 0) RowDivider()
+                SettingsRow(
+                    title = row.app.name,
+                    subtitle = if (progress is SuiteInstallProgress.Failed) {
+                        progress.reason
+                    } else installProgressLabel(progress, row.app.versionName),
+                )
+            }
         }
     }
 
@@ -149,22 +165,8 @@ private fun UpdateRow(
         subtitle = listOfNotNull(versions, failure).joinToString(" · "),
         trailing = {
             GlassPill(
-                text = when (progress) {
-                    SuiteInstallProgress.Queued ->
-                        stringResource(R.string.suite_apps_queued)
-                    is SuiteInstallProgress.Downloading -> progress.percent?.let {
-                        stringResource(R.string.suite_apps_downloading, it)
-                    } ?: stringResource(R.string.suite_apps_downloading_unknown)
-                    SuiteInstallProgress.Verifying ->
-                        stringResource(R.string.suite_apps_verifying)
-                    SuiteInstallProgress.WaitingForUser ->
-                        stringResource(R.string.suite_apps_waiting)
-                    SuiteInstallProgress.Installed ->
-                        stringResource(R.string.suite_apps_installed, row.app.versionName)
-                    is SuiteInstallProgress.Failed ->
-                        stringResource(R.string.suite_apps_retry)
-                    null -> stringResource(R.string.suite_apps_update)
-                },
+                text = if (progress == null) stringResource(R.string.suite_apps_update)
+                    else installProgressLabel(progress, row.app.versionName),
                 selected = canStartInstall(row, progress),
                 onClick = onUpdate,
             )

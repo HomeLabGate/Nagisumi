@@ -4,7 +4,10 @@ package app.nagisumi.home.ui.apps
 
 import app.nagisumi.core.contracts.SuiteCatalogApp
 import app.nagisumi.core.contracts.SuiteCatalogAsset
+import app.nagisumi.core.update.update.InstallState
 import app.nagisumi.core.update.update.ReleaseAsset
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.runBlocking
 import app.nagisumi.core.update.update.Sha256Sums
 import java.io.IOException
 import org.junit.Assert.assertEquals
@@ -89,6 +92,50 @@ class SuiteAppsLogicTest {
             asset = asset,
             installed = installed?.let { InstalledSuiteApp(it, "0.1.0") },
             downloadUrl = "https://api.github.com/x",
+        )
+    }
+
+    @Test
+    fun `Settings keeps an active new install when a refreshed catalog no longer lists it`() {
+        val newApp = row("app.nagisumi.notes", 2, null)
+        val update = row("app.nagisumi.music", 3, 2)
+        val finished = row("app.nagisumi.files", 3, 3)
+        val progress = SuiteInstallProgress.Downloading(37)
+        val state = SuiteAppsUiState(
+            rows = listOf(update, finished),
+            installRows = listOf(newApp, update, finished).associateBy { it.app.id },
+            installs = mapOf(
+                newApp.app.id to progress,
+                update.app.id to SuiteInstallProgress.Queued,
+                finished.app.id to SuiteInstallProgress.Installed,
+            ),
+        )
+        assertEquals(listOf(newApp to progress), state.settingsInstalls)
+        assertEquals(listOf(update), state.updates)
+        assertFalse(canStartInstall(newApp, state.installs[newApp.app.id]))
+        val reason = SuiteInstallProgress.Failed("Installation canceled")
+        val failed = state.copy(installs = state.installs + (newApp.app.id to reason))
+        assertEquals(listOf(newApp to reason), failed.settingsInstalls)
+        assertTrue(canStartInstall(newApp, failed.installs[newApp.app.id]))
+    }
+
+    @Test
+    fun `interrupted installer returns failure instead of success`() = runBlocking {
+        val failed = InstallState.Failure("Installation canceled")
+        var pending = 0
+        val result = awaitInstallResult(
+            flowOf(InstallState.Writing(10, 10), InstallState.AwaitingUserAction, failed),
+        ) { pending += 1 }
+        assertEquals(2, pending)
+        assertEquals(failed, result)
+    }
+
+    @Test
+    fun `installer without terminal callback is not installed`() = runBlocking {
+        assertNull(awaitInstallResult(flowOf(InstallState.AwaitingUserAction)) {})
+        assertEquals(
+            InstallState.Success,
+            awaitInstallResult(flowOf(InstallState.Committing, InstallState.Success)) {},
         )
     }
 

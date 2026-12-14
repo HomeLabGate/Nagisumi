@@ -20,6 +20,7 @@ suite; moving source does not move the APK update endpoint.
 | Wallpapers | [Nagisumi-Wallpapers](https://github.com/HomeLabGate/Nagisumi-Wallpapers) |
 | Downloads (preview) | [Nagisumi-Downloads](https://github.com/HomeLabGate/Nagisumi-Downloads) |
 | Web (preview) | [Nagisumi-Web](https://github.com/HomeLabGate/Nagisumi-Web) |
+| Kakehashi (independently distributed) | [Kakehashi](https://github.com/HomeLabGate/kakehashi) |
 | Messages (prototype) | [Nagisumi-Messages](https://github.com/HomeLabGate/Nagisumi-Messages) |
 | Phone (prototype) | [Nagisumi-Phone](https://github.com/HomeLabGate/Nagisumi-Phone) |
 

@@ -81,6 +81,7 @@ The native voice build uses Rust and the pinned Android NDK/CMake; see the
 
 [Scrollback](https://github.com/HomeLabGate/Scrollback) is the source of several suite apps and
 their design. [Nagikura](https://github.com/HomeLabGate/Nagikura) is a separate local-first ledger.
+[Kakehashi](https://github.com/HomeLabGate/kakehashi) is a standalone Android AI workspace app.
 Voice builds on [Dewtype](https://github.com/PouryaFA81/Dewtype) and
 [tinyasr](https://github.com/dkaraush/tinyasr). See [third-party notices](THIRD_PARTY_NOTICES.md)
 and [NOTICE](NOTICE), including the reserved branding and app identifiers.

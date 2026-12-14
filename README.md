@@ -5,7 +5,7 @@
 <p align="center"><strong>A quieter Android home, with the apps to match.</strong></p>
 <p align="center">
   <a href="https://homelabgate.github.io/Nagisumi/"><strong>Website</strong></a> ·
-  <a href="https://github.com/HomeLabGate/Nagisumi/releases/tag/v0.1.0"><strong>Get v0.1.0</strong></a> ·
+  <a href="https://github.com/HomeLabGate/Nagisumi/releases/tag/v0.1.1"><strong>Get v0.1.0</strong></a> ·
   <a href="docs/guide/README.md">User guide</a> ·
   <a href="docs/APP_REPOSITORIES.md">App repositories</a> ·
   <a href="tasks/PROGRESS.md">Roadmap</a> ·
@@ -20,8 +20,8 @@ without the companion apps.
 ## Get started
 
 **Requires Android 13 or later.** On most recent ARM phones, begin with the
-[Home APK for arm64](https://github.com/HomeLabGate/Nagisumi/releases/download/v0.1.0/nagisumi-home-0.1.0-arm64-v8a-release.apk).
-See [all release files](https://github.com/HomeLabGate/Nagisumi/releases/tag/v0.1.0) if you need
+[Home APK for arm64](https://github.com/HomeLabGate/Nagisumi/releases/download/v0.1.1/nagisumi-home-0.1.1-arm64-v8a-release.apk).
+See [all release files](https://github.com/HomeLabGate/Nagisumi/releases/tag/v0.1.1) if you need
 a different ARM build or want to check the SHA-256 sums. On-device dictation in this release
 requires the ARM64 build or an ARM64 device running the universal build.
 

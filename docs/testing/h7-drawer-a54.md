@@ -149,3 +149,84 @@ On restored 12c4c4e the check rejected a first swipe that rendered 75 frames but
 left the drawer closed. The warm retry passed open, Back, filled and blank keyboard
 dismissal and clean reopen. It refused input on daily Home. The original 2129cc5
 build is expected to fail keyboard dismissal. No TalkBack or native voice sign-off.
+
+## First swipe and grid reconstruction fix · 14 December
+
+The Galaxy A54 received the full 1,200 px gesture. On the instrumented control, the
+drawer moved 1,159 px on the first attempt and 1,059 px on the second. Both stopped
+short of the 1,170 px threshold and settled closed. The first press arrived after
+startup with the grid already laid out. A low frame count alone did not explain it.
+
+The fix observes release before Compose settles the drag. Only a single pointer that
+started on closed Home, moved the sheet and travelled at least halfway can contribute
+the final upward delta while the sheet is still short of halfway. It consumes no
+events and leaves the existing fling and distance settings intact. In the first
+patched trace, the offset changed from 1,188 to 1,161 on release, crossing halfway.
+Four instrumented QA updates with this fix each opened on the first and second swipes.
+The final upward deltas on the first attempts were 27, 106, 198 and 757 px.
+
+The drawer now reserves keyboard space at the end of the scrollable grid. Search
+keeps the grid composed but skips its layout while results are shown. The grid and
+letter index use the keyboard animation target. The desktop ignores keyboard resizing
+on the clock page and keeps safe drawing insets on the widgets page.
+
+### Grid measurement in Perfetto
+
+Same A54, same QA slot, debug arm64 with native ASR skipped, existing onboarding
+state and unchanged Home role. These were in-place updates. Start the QA activity,
+wait eight seconds and send the original swipe with no warmup. After two swipe/Back
+cycles, capture populated and empty query dismissals as separate gestures. Measure
+the grid in the 1.2 seconds following the focus-clear marker. Each cell gives
+measurement count, total ms and longest pass in ms. One trace per variant.
+
+| Build | Filled | Blank |
+| --- | --- | --- |
+| Original 3e48d8b | 3 / 196.35 / 94.90 | 5 / 94.09 / 43.62 |
+| Retained grid with live keyboard content padding and release fix | 14 / 32.62 / 2.61 | 15 / 31.11 / 2.76 |
+| Use final keyboard bounds for the grid | 2 / 5.19 / 2.60 | 2 / 4.75 / 2.38 |
+| Also use final bounds for the index | 2 / 5.56 / 2.83 | 2 / 7.15 / 4.17 |
+| Also keep the desktop still | 2 / 6.35 / 3.43 | 2 / 6.20 / 3.12 |
+
+In the 750 ms after populated search closed, the last change reduced Compose
+measure-and-layout calls from 24 to 3 and their total from 184.4 to 48.4 ms.
+Grid sections are nested within that work. These figures do not measure launch
+latency or total gesture duration. Cold frames could still be very slow.
+
+### Uninstrumented debug check
+
+Used the same qapatch package slot, original APK first and then the final QA APK.
+Discard the first cycle and report the next three. Each cycle measured open, Back,
+filled swipe and blank swipe in that order. Each cell gives gfxinfo missed deadlines
+over frames and median per-gesture p50/p90/p95/p99 in ms.
+
+| Gesture | Original | Final |
+| --- | --- | --- |
+| Up | 59/341 · 11/21/25/29 | 62/348 · 12/21/24/27 |
+| Back | 22/273 · 10/17/18/28 | 16/276 · 10/16/18/28 |
+| Filled search swipe | 67/394 · 10/21/34/150 | 43/489 · 10/16/19/73 |
+| Blank search swipe | 56/421 · 12/20/30/105 | 51/482 · 11/17/22/27 |
+
+The original first swipe left zero Back frames. On the final build, the first swipe
+rendered 40 frames with 26 misses and Back rendered 65. It opened but still stuttered.
+Battery temperature rose from 36.5 to 36.9 °C. The ordinary open miss share rose
+slightly in this small sequential sample. Do not claim a general motion improvement
+or release readiness from the keyboard results.
+
+The updated A54 check passed with the final APK. Short slow drag stayed closed,
+long slow drag opened, rapid Back and reopen worked, and search dismissed without
+a stale query. The index bottom moved from 2301 to 1349 px with the keyboard and
+returned after dismissal. The index was absent while filtering. Selecting the
+synthetic Voice Bench result opened the matching QA activity and hid the keyboard.
+These checks cover the accessibility tree, not spoken TalkBack order. The earlier
+duplicate-label warm task ambiguity was not independently resolved.
+
+Both hub verification commands passed with native ASR skipped. 189 JVM tests passed,
+including release-position regression cases. Gallery and Music still had no app-level
+test sources. The normal incremental build passed again after a clean launcher rebuild.
+
+Reversed the APK order for an open/Back-only comparison. Discarded three cycles
+after each update and measured five at 37.0 °C. The final APK missed 92/587 on open
+and 26/464 on Back, versus the original's 97/573 and 34/456. Median p99 was 28/26 ms
+versus 30/30 ms. Ordinary open results were mixed across the two comparisons.
+The broader H7 smoothness gate remains open. Restored the original QA APK, checked
+its SHA-256 and verified daily Home was foreground and still held the Home role.

@@ -12,15 +12,26 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.AnchoredDraggableState
 import androidx.compose.foundation.gestures.DraggableAnchors
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.anchoredDraggable
 import androidx.compose.foundation.gestures.animateTo
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.exclude
+import androidx.compose.foundation.layout.imeAnimationTarget
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.plus
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridState
@@ -62,7 +73,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
@@ -124,6 +139,18 @@ class DrawerState(initial: DrawerValue, private val reducedMotion: Boolean = fal
     val isOpen: Boolean get() = draggable.settledValue == DrawerValue.Open
     val isClosed: Boolean get() = draggable.settledValue == DrawerValue.Closed
     val visible: Boolean get() = fraction > 0f || draggable.targetValue == DrawerValue.Open
+
+    // A batched UP can carry the last part of a swipe after the last drag delta.
+    internal fun finishOpeningDrag(travel: Float, lastDelta: Float) {
+        val height = draggable.anchors.positionOf(DrawerValue.Closed)
+        val halfway = height * DRAWER_POSITIONAL_THRESHOLD_FRACTION
+        if (isClosed && travel >= halfway && lastDelta < 0f &&
+            draggable.offset > halfway && draggable.offset < height
+        ) {
+            draggable.dispatchRawDelta(lastDelta)
+        }
+    }
+
     suspend fun open() =
         draggable.animateTo(DrawerValue.Open, NgMotion.springOrFade(reducedMotion))
 
@@ -151,6 +178,26 @@ fun rememberDrawerState(initiallyOpen: Boolean): DrawerState {
 fun Modifier.drawerDraggable(state: DrawerState): Modifier {
     val connection = remember(state) { DrawerNestedScroll(state) }
     return this
+        .pointerInput(state) {
+            awaitEachGesture {
+                val down = awaitFirstDown(
+                    requireUnconsumed = false, pass = PointerEventPass.Initial,
+                )
+                if (!state.isClosed || state.visible) return@awaitEachGesture
+                while (true) {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    val change = event.changes.singleOrNull() ?: break
+                    if (change.id != down.id) break
+                    if (change.changedToUpIgnoreConsumed()) {
+                        state.finishOpeningDrag(
+                            down.position.y - change.position.y,
+                            change.position.y - change.previousPosition.y,
+                        )
+                        break
+                    }
+                }
+            }
+        }
         .anchoredDraggable(state.draggable, Orientation.Vertical)
         .nestedScroll(connection)
 }
@@ -201,7 +248,7 @@ private class DrawerNestedScroll(private val state: DrawerState) : NestedScrollC
 }
 
 /** Full-height glass drawer with the app grid. */
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 fun DrawerSheet(
     state: DrawerState,
@@ -248,6 +295,7 @@ fun DrawerSheet(
         if (onLaunch(key, bounds)) scope.launch { state.close() }
     }
 
+    val chrome = WindowInsets.systemBars.union(WindowInsets.displayCutout)
     Column(
         modifier
             .fillMaxSize()
@@ -272,7 +320,7 @@ fun DrawerSheet(
                 ),
                 NgRadius.Sheet,
             )
-            .windowInsetsPadding(WindowInsets.safeDrawing),
+            .windowInsetsPadding(chrome),
     ) {
         Row(
             Modifier.padding(horizontal = NgSpace.screenH, vertical = NgSpace.m),
@@ -321,7 +369,14 @@ fun DrawerSheet(
                 modifier = Modifier.padding(start = NgSpace.screenH, bottom = NgSpace.m),
             )
         }
-        if (query.isBlank()) {
+        val showGrid = query.isBlank()
+        // Keep the cells composed but unplaced and untouchable beneath search results.
+        val gridModifier = if (showGrid) Modifier.weight(1f) else Modifier.layout { _, _ ->
+            layout(0, 0) {}
+        }
+        Column(gridModifier) {
+            // The grid and its index only need the final keyboard bounds.
+            val ime = WindowInsets.imeAnimationTarget
             val letters = remember(apps) { LetterIndex.build(apps) }
             if (showSuiteApps && suiteApps.isNotEmpty()) {
                 SuiteRow(
@@ -337,6 +392,7 @@ fun DrawerSheet(
                     columns = columns,
                     iconLoader = iconLoader,
                     gridState = gridState,
+                    keyboard = ime.exclude(chrome).asPaddingValues(),
                     onLaunch = launch,
                     onLongPress = onLongPress,
                     modifier = Modifier.weight(1f),
@@ -344,10 +400,11 @@ fun DrawerSheet(
                 LetterScrubber(
                     letters = letters,
                     onJump = { index -> scope.launch { gridState.scrollToItem(index) } },
-                    modifier = Modifier.padding(end = NgSpace.xs),
+                    modifier = Modifier.windowInsetsPadding(ime).padding(end = NgSpace.xs),
                 )
             }
-        } else {
+        }
+        if (!showGrid) {
             SearchResults(
                 query = query,
                 results = results,
@@ -355,7 +412,7 @@ fun DrawerSheet(
                 onLaunch = launch,
                 onLongPress = onLongPress,
                 onWebSearch = if (picking) null else ({ onWebSearch(query.trim()) }),
-                modifier = Modifier.fillMaxWidth().weight(1f),
+                modifier = Modifier.fillMaxWidth().weight(1f).imePadding(),
             )
         }
     }
@@ -403,6 +460,7 @@ private fun AppGrid(
     columns: Int,
     iconLoader: IconLoader,
     gridState: LazyGridState,
+    keyboard: PaddingValues,
     onLaunch: (AppKey, Rect?) -> Unit,
     onLongPress: (AppEntry, Rect) -> Unit,
     modifier: Modifier = Modifier,
@@ -412,7 +470,8 @@ private fun AppGrid(
         state = gridState,
         modifier = modifier.padding(horizontal = NgSpace.m),
         verticalArrangement = Arrangement.spacedBy(NgSpace.l),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = NgSpace.xl),
+        // Scroll the last row above the IME without evicting rows as its height changes.
+        contentPadding = PaddingValues(vertical = NgSpace.xl) + keyboard,
     ) {
         items(apps, key = { it.key.serialize() }) { app ->
             AppCell(app, iconLoader, onLaunch, onLongPress)

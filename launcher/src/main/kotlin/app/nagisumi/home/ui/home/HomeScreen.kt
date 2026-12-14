@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
@@ -89,7 +92,14 @@ fun HomeScreen(
                 ),
             )
             // Inside the insets, so a pull from the status bar edge is not our gesture.
-            .windowInsetsPadding(WindowInsets.safeDrawing)
+            // Search owns the keyboard. Keep the desktop still and let widgets handle the IME.
+            .windowInsetsPadding(
+                if (pagerState.currentPage == 0) {
+                    WindowInsets.systemBars.union(WindowInsets.displayCutout)
+                } else {
+                    WindowInsets.safeDrawing
+                },
+            )
             .homeGestures(onSwipeDown, onPinchIn)
             .pointerInput(onLongPressEmpty) {
                 // Children (clock, dock) handle their own presses; this fires on bare space.

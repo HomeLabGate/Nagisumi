@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Pourya FA
-"""Run one warmed H7 pass on a foreground QA desktop. See docs/testing/h7-drawer-a54.md."""
+"""Run one H7 pass on a foreground QA desktop. See docs/testing/h7-drawer-a54.md."""
 
 import argparse
 import re
@@ -48,6 +48,8 @@ def check_screen(opened, keyboard=False, query=""):
     nodes = [n for n in tree.iter("node") if n.get("package") == package]
     fields = [n for n in nodes if n.get("class") == "android.widget.EditText"]
     require(nodes and len(fields) == int(opened), "Unexpected drawer state.")
+    index = [n for n in nodes if n.get("content-desc") == "Jump to letter"]
+    require(len(index) == int(opened and not query), "Unexpected app index visibility.")
     if opened:
         require(fields[0].get("text") == query, "Unexpected search text.")
     ime = adb("shell", "dumpsys input_method | grep mInputShown")

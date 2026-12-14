@@ -263,4 +263,11 @@
     <string name="voice_style_save">Save style</string>
     <string name="voice_style_add_hint">Give the style a name and an instruction</string>
     <string name="voice_section_rewrite_model">Rewrite model</string>
+    <string name="settings_simple_home">Simple Home</string>
+    <string name="settings_simple_home_summary">Show apps on Home. Swipe up from the bottom panel to see widgets and settings.</string>
+    <string name="simple_home_apps">Apps</string>
+    <string name="simple_home_empty">No visible apps</string>
+    <string name="simple_home_quick_panel">Quick panel</string>
+    <string name="simple_home_use_standard">Use standard Home</string>
+    <string name="simple_home_remove_widget_prompt">Remove this widget from Nagisumi?</string>
 </resources>

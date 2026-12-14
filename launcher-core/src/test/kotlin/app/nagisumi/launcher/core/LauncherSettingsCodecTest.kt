@@ -21,6 +21,7 @@ class LauncherSettingsCodecTest {
             openKeyboardOnDrawer = true,
             showSuiteAppsInDrawer = false,
             dockSize = 5,
+            simpleHome = true,
             dockInitialized = true,
             homePromptDismissed = true,
             onboardingDone = true,
@@ -29,6 +30,12 @@ class LauncherSettingsCodecTest {
             iconPackPackage = "com.example.icons",
         )
         assertEquals(settings, LauncherSettingsCodec.decode(LauncherSettingsCodec.encode(settings)))
+    }
+
+    @Test
+    fun simpleHomeIsOffByDefaultAndWhenKeyMissing() {
+        assertFalse(LauncherSettings().simpleHome)
+        assertFalse(LauncherSettingsCodec.decode("""{"drawerColumns":5}""").simpleHome)
     }
 
     @Test

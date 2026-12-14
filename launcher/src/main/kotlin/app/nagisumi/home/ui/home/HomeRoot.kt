@@ -71,6 +71,7 @@ fun HomeRoot(
     val glance by viewModel.glance.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val roleDefaults by viewModel.roleDefaults.collectAsStateWithLifecycle()
+    var quickPanelOpen by rememberSaveable { mutableStateOf(false) }
     var openSaved by rememberSaveable { mutableStateOf(false) }
     val drawer = rememberDrawerState(initiallyOpen = openSaved)
     val scope = rememberCoroutineScope()
@@ -129,111 +130,150 @@ fun HomeRoot(
         if (drawer.isClosed) pickSlot = null
     }
     val drawerVisible by remember(drawer) { derivedStateOf { drawer.visible } }
-    BackHandler(enabled = drawerVisible) { scope.launch { drawer.close() } }
+    BackHandler(enabled = drawerVisible && !settings.simpleHome) { scope.launch { drawer.close() } }
 
     val reducedMotion = NgMotion.rememberReduced()
     val blurEnabled = rememberCrossWindowBlurEnabled() && !reducedMotion
     // One window transaction per settled state, not for every frame of the drag.
-    WindowBlurEffect(enabled = blurEnabled && drawer.isOpen)
+    WindowBlurEffect(enabled = blurEnabled && drawer.isOpen && !settings.simpleHome)
+    LaunchedEffect(settings.simpleHome) {
+        if (settings.simpleHome && drawer.visible) drawer.close()
+        if (!settings.simpleHome) quickPanelOpen = false
+    }
+    val banner: (@Composable () -> Unit)? = if (isHome || settings.homePromptDismissed) {
+        null
+    } else {
+        {
+            DefaultHomeCard(
+                onSetDefault = { roleRequest.launch(HomeRole.requestIntent(context)) },
+                onDismiss = { viewModel.edit { it.copy(homePromptDismissed = true) } },
+            )
+        }
+    }
 
-    Box(Modifier.fillMaxSize().drawerDraggable(drawer)) {
-        // Without blur the scrim does the dimming alone, so it gets stronger.
-        val scrimAlpha = if (blurEnabled) SCRIM_ALPHA_BLURRED else SCRIM_ALPHA_SOLID
-        Box(
-            Modifier.fillMaxSize().drawBehind {
-                drawRect(Color.Black, alpha = scrimAlpha * drawer.fraction)
-            },
-        )
-        HomeScreen(
-            modifier = Modifier.graphicsLayer {
-                // Home recedes as the drawer rises: shrinks to 94% and fades out.
-                // Reduced motion keeps only the fade (task 099).
-                val fraction = drawer.fraction
-                val shrink = if (reducedMotion) 0f else HOME_SHRINK
-                scaleX = 1f - shrink * fraction
-                scaleY = 1f - shrink * fraction
-                alpha = 1f - fraction
-            },
-            clock = clock,
-            onClockClick = onClockClick,
-            dock = settings.dock,
-            dockLabels = apps.associate { it.key to it.label },
-            dockIcon = { key -> AppIcon(key, viewModel.iconLoader) },
-            onDockClick = { key, bounds -> viewModel.launch(key, bounds) },
-            onDockLongClick = { key, bounds ->
-                val label = apps.firstOrNull { it.key == key }?.label ?: key.packageName
-                menu = MenuTarget(key, label, bounds, inDock = true)
-            },
-            onSwipeDown = { StatusBar.expandNotifications(context) },
-            onPinchIn = onOpenSettings,
-            onLongPressEmpty = { point -> homeMenuAt = point },
-            glance = glance,
-            onAlarmClick = onAlarmClick,
-            onBatteryClick = {
-                val intent = Intent(Intent.ACTION_POWER_USAGE_SUMMARY)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                runCatching { context.startActivity(intent) }
-            },
-            pagerState = pagerState,
-            widgetsPage = {
-                WidgetsPage(
-                    ids = settings.widgets,
+    Box(
+        Modifier.fillMaxSize().then(
+            if (settings.simpleHome) Modifier else Modifier.drawerDraggable(drawer),
+        ),
+    ) {
+        if (settings.simpleHome) {
+            SimpleHomeScreen(
+                apps = apps,
+                iconLoader = viewModel.iconLoader,
+                onLaunch = { key, bounds -> viewModel.launch(key, bounds) },
+                onLongPress = { app, bounds ->
+                    menu = MenuTarget(app.key, app.label, bounds, inDock = app.key in settings.dock)
+                },
+                onOpenPanel = { quickPanelOpen = true },
+                banner = banner,
+            )
+            if (quickPanelOpen && !pickingWidget) {
+                SimpleHomePanel(
+                    widgets = settings.widgets,
                     controller = viewModel.widgetController,
-                    onAdd = { pickingWidget = true },
-                    onLongPress = { id, anchor -> widgetMenu = id to anchor },
+                    onOpenSettings = {
+                        quickPanelOpen = false
+                        onOpenSettings()
+                    },
+                    onUseStandardHome = {
+                        quickPanelOpen = false
+                        viewModel.edit { it.copy(simpleHome = false) }
+                    },
+                    onAddWidget = { pickingWidget = true },
+                    onRemoveWidget = viewModel::removeWidget,
+                    onDismiss = { quickPanelOpen = false },
                 )
-            },
-            banner = if (isHome || settings.homePromptDismissed) {
-                null
-            } else {
-                {
-                    DefaultHomeCard(
-                        onSetDefault = { roleRequest.launch(HomeRole.requestIntent(context)) },
-                        onDismiss = { viewModel.edit { it.copy(homePromptDismissed = true) } },
+            }
+        } else {
+            // Without blur the scrim does the dimming alone, so it gets stronger.
+            val scrimAlpha = if (blurEnabled) SCRIM_ALPHA_BLURRED else SCRIM_ALPHA_SOLID
+            Box(
+                Modifier.fillMaxSize().drawBehind {
+                    drawRect(Color.Black, alpha = scrimAlpha * drawer.fraction)
+                },
+            )
+            HomeScreen(
+                modifier = Modifier.graphicsLayer {
+                    // Home recedes as the drawer rises: shrinks to 94% and fades out.
+                    // Reduced motion keeps only the fade (task 099).
+                    val fraction = drawer.fraction
+                    val shrink = if (reducedMotion) 0f else HOME_SHRINK
+                    scaleX = 1f - shrink * fraction
+                    scaleY = 1f - shrink * fraction
+                    alpha = 1f - fraction
+                },
+                clock = clock,
+                onClockClick = onClockClick,
+                dock = settings.dock,
+                dockLabels = apps.associate { it.key to it.label },
+                dockIcon = { key -> AppIcon(key, viewModel.iconLoader) },
+                onDockClick = { key, bounds -> viewModel.launch(key, bounds) },
+                onDockLongClick = { key, bounds ->
+                    val label = apps.firstOrNull { it.key == key }?.label ?: key.packageName
+                    menu = MenuTarget(key, label, bounds, inDock = true)
+                },
+                onSwipeDown = { StatusBar.expandNotifications(context) },
+                onPinchIn = onOpenSettings,
+                onLongPressEmpty = { point -> homeMenuAt = point },
+                glance = glance,
+                onAlarmClick = onAlarmClick,
+                onBatteryClick = {
+                    val intent = Intent(Intent.ACTION_POWER_USAGE_SUMMARY)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    runCatching { context.startActivity(intent) }
+                },
+                pagerState = pagerState,
+                widgetsPage = {
+                    WidgetsPage(
+                        ids = settings.widgets,
+                        controller = viewModel.widgetController,
+                        onAdd = { pickingWidget = true },
+                        onLongPress = { id, anchor -> widgetMenu = id to anchor },
                     )
-                }
-            },
-            onEmptySlotClick = { slot ->
-                pickSlot = slot
-                scope.launch { drawer.open() }
-            },
-        )
-        DrawerSheet(
-            state = drawer,
-            apps = apps,
-            columns = settings.drawerColumns,
-            iconLoader = viewModel.iconLoader,
-            openKeyboardOnDrawer = settings.openKeyboardOnDrawer,
-            showSuiteApps = settings.showSuiteAppsInDrawer,
-            roleDefaults = roleDefaults,
-            translucent = blurEnabled,
-            onLaunch = { key, bounds ->
-                val slot = pickSlot
-                if (slot != null) {
-                    // "Pick for dock" mode: the tapped app fills the slot instead of launching.
-                    viewModel.edit { it.withDockSlot(slot, key) }
-                    pickSlot = null
-                    true
-                } else {
-                    viewModel.launch(key, bounds)
-                }
-            },
-            onLongPress = { app, bounds ->
-                menu = MenuTarget(app.key, app.label, bounds, inDock = app.key in settings.dock)
-            },
-            onOpenSettings = onOpenSettings,
-            onOpenVoiceSettings = onOpenVoiceSettings,
-            onWebSearch = { query ->
-                // Only the intent: with no browser the search is simply ignored.
-                runCatching {
-                    context.startActivity(
-                        Intent(Intent.ACTION_WEB_SEARCH)
-                            .putExtra(SearchManager.QUERY, query)
-                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                    )
-                }
-            },
-        )
+                },
+                banner = banner,
+                onEmptySlotClick = { slot ->
+                    pickSlot = slot
+                    scope.launch { drawer.open() }
+                },
+            )
+            DrawerSheet(
+                state = drawer,
+                apps = apps,
+                columns = settings.drawerColumns,
+                iconLoader = viewModel.iconLoader,
+                openKeyboardOnDrawer = settings.openKeyboardOnDrawer,
+                showSuiteApps = settings.showSuiteAppsInDrawer,
+                roleDefaults = roleDefaults,
+                translucent = blurEnabled,
+                onLaunch = { key, bounds ->
+                    val slot = pickSlot
+                    if (slot != null) {
+                        // "Pick for dock" mode: the tapped app fills the slot instead of launching.
+                        viewModel.edit { it.withDockSlot(slot, key) }
+                        pickSlot = null
+                        true
+                    } else {
+                        viewModel.launch(key, bounds)
+                    }
+                },
+                onLongPress = { app, bounds ->
+                    menu = MenuTarget(app.key, app.label, bounds, inDock = app.key in settings.dock)
+                },
+                onOpenSettings = onOpenSettings,
+                onOpenVoiceSettings = onOpenVoiceSettings,
+                onWebSearch = { query ->
+                    // Only the intent: with no browser the search is simply ignored.
+                    runCatching {
+                        context.startActivity(
+                            Intent(Intent.ACTION_WEB_SEARCH)
+                                .putExtra(SearchManager.QUERY, query)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                    }
+                },
+            )
+        }
         if (pickingWidget) {
             WidgetPicker(
                 providers = viewModel.widgetController::installedProviders,

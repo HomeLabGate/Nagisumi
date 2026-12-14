@@ -32,6 +32,8 @@ data class LauncherSettings(
     /** Icon style chosen in Settings → Look; [iconPackPackage] set only for PACK. */
     val iconStyle: IconStyle = IconStyle.SYSTEM,
     val iconPackPackage: String? = null,
+    /** Show all visible apps on Home instead of the clock and drawer layout. */
+    val simpleHome: Boolean = false,
     val schemaVersion: Int = SCHEMA_VERSION,
 ) {
     /** The label to show: the user's rename when set, else the system label. */

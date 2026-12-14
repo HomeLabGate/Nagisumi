@@ -81,5 +81,6 @@ The native voice build uses Rust and the pinned Android NDK/CMake; see the
 their design. [Nagikura](https://github.com/HomeLabGate/Nagikura) is a separate local-first ledger.
 Voice builds on [Dewtype](https://github.com/PouryaFA81/Dewtype) and
 [tinyasr](https://github.com/dkaraush/tinyasr). See [third-party notices](THIRD_PARTY_NOTICES.md)
-and [NOTICE](NOTICE), including the reserved branding and app identifiers. Wallpaper art was
+and [NOTICE](NOTICE), including the reserved branding and app identifiers.
+All Nagisumi apps use [GPL-3.0-or-later for their own code](docs/APP_LICENSES.md). Wallpaper art was
 supplied by the owner from Gemini-generated exports.

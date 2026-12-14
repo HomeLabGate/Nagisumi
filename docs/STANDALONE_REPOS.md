@@ -43,3 +43,5 @@ In particular, even Notes reaches Media and Servers through Files. Extracting an
 - Keep standalone builds, lint and unit tests independent, then verify signature and hash,
   update over the preceding public APK on a test device, and verify the legacy Home catalog
   before retiring any old module build.
+
+- Before publishing each split, carry over the [app license and required notices](APP_LICENSES.md).

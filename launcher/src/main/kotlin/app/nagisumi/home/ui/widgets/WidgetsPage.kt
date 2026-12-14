@@ -4,6 +4,7 @@ package app.nagisumi.home.ui.widgets
 
 import android.appwidget.AppWidgetHostView
 import android.appwidget.AppWidgetProviderInfo
+import android.os.Bundle
 import android.util.SizeF
 import android.view.View
 import androidx.compose.foundation.layout.Arrangement
@@ -150,7 +151,7 @@ private fun AppWidgetHostView.reportSizeChanges() {
         val size = SizeF(view.width / density, view.height / density)
         if (size.width > 0f && size.height > 0f && size != lastSize) {
             lastSize = size
-            updateAppWidgetSize(null, listOf(size))
+            updateAppWidgetSize(Bundle(), listOf(size))
         }
     }
 }

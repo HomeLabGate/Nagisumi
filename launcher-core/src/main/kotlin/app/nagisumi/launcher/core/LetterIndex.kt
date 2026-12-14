@@ -22,6 +22,14 @@ object LetterIndex {
             .replace(marks, "")
             .firstOrNull()
             ?.uppercaseChar()
-        return if (first != null && first in 'A'..'Z') first else OTHER
+        return when {
+            first == null -> OTHER
+            first in 'A'..'Z' -> first
+            first == 'ي' || first == 'ى' -> 'ی'
+            first == 'ك' -> 'ک'
+            first.isLetter() && Character.UnicodeScript.of(first.code) ==
+                Character.UnicodeScript.ARABIC -> first
+            else -> OTHER
+        }
     }
 }

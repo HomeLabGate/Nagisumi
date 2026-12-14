@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.nagisumi.core.design.theme.NgColors
 import app.nagisumi.core.design.theme.NgRadius
@@ -58,13 +59,15 @@ fun SearchPill(
             .heightIn(min = 48.dp)
             .clip(NgRadius.Pill)
             .background(NgColors.GlassFill)
-            .padding(horizontal = NgSpace.l),
+            .padding(start = NgSpace.m, end = NgSpace.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.weight(1f)) {
             if (query.isEmpty()) {
                 BasicText(
                     text = stringResource(R.string.search_hint),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     style = NgType.body.copy(color = NgColors.TextTertiary),
                 )
             }
@@ -82,7 +85,7 @@ fun SearchPill(
         }
         mic()
         if (query.isNotEmpty()) {
-            Spacer(Modifier.width(NgSpace.s))
+            Spacer(Modifier.width(NgSpace.xs))
             val clearLabel = stringResource(R.string.search_clear)
             Box(
                 Modifier

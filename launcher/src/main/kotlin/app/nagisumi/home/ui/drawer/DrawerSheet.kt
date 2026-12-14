@@ -19,18 +19,16 @@ import androidx.compose.foundation.gestures.animateTo
 import androidx.compose.foundation.gestures.snapTo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.displayCutout
-import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.imeAnimationTarget
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -83,6 +81,7 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.hideFromAccessibility
@@ -324,12 +323,15 @@ fun DrawerSheet(
                 ),
                 NgRadius.Sheet,
             )
-            .windowInsetsPadding(chrome),
+            .windowInsetsPadding(chrome)
+            // Reserve the settled IME viewport once for both the grid and search results.
+            // The outer onSizeChanged still measures the full sheet for its drag anchors.
+            .windowInsetsPadding(WindowInsets.imeAnimationTarget),
     ) {
         Row(
-            Modifier.padding(horizontal = NgSpace.screenH, vertical = NgSpace.m),
+            Modifier.padding(horizontal = NgSpace.m, vertical = NgSpace.xs),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(NgSpace.m),
+            horizontalArrangement = Arrangement.spacedBy(NgSpace.xs),
         ) {
             SearchPill(
                 query = query,
@@ -378,34 +380,43 @@ fun DrawerSheet(
         val gridModifier = if (showGrid) Modifier.weight(1f) else Modifier.layout { _, _ ->
             layout(0, 0) {}
         }
-        Column(gridModifier) {
-            // The grid and its index only need the final keyboard bounds.
-            val ime = WindowInsets.imeAnimationTarget
+        BoxWithConstraints(gridModifier.fillMaxWidth()) {
             val letters = remember(apps) { LetterIndex.build(apps) }
-            if (showSuiteApps && suiteApps.isNotEmpty()) {
-                SuiteRow(
-                    apps = suiteApps,
-                    iconLoader = iconLoader,
-                    onLaunch = launch,
-                    onLongPress = onLongPress,
-                )
+            val fontExtra = with(LocalDensity.current) {
+                (NgType.label.lineHeight.toDp() - 16.dp).coerceAtLeast(0.dp)
             }
-            Row(Modifier.fillMaxWidth().weight(1f)) {
-                AppGrid(
-                    apps = apps,
-                    columns = columns,
-                    iconLoader = iconLoader,
-                    gridState = gridState,
-                    keyboard = ime.exclude(chrome).asPaddingValues(),
-                    onLaunch = launch,
-                    onLongPress = onLongPress,
-                    modifier = Modifier.weight(1f),
-                )
-                LetterScrubber(
-                    letters = letters,
-                    onJump = { index -> scope.launch { gridState.scrollToItem(index) } },
-                    modifier = Modifier.windowInsetsPadding(ime).padding(end = NgSpace.xs),
-                )
+            val compactRows = maxHeight < 144.dp + fontExtra
+            val railWidth = if (letters.isNotEmpty()) DrawerRailWidth else 0.dp
+            val gridWidth = maxWidth - railWidth - NgSpace.m * 2
+            val fitColumns = (gridWidth / 60.dp).toInt().coerceAtLeast(1)
+            val showSuite = showSuiteApps && suiteApps.isNotEmpty() &&
+                maxHeight >= 340.dp + fontExtra * 3
+            Column {
+                // Keep two usable rows before spending height on duplicate suite shortcuts.
+                if (showSuite) {
+                    SuiteRow(
+                        apps = suiteApps,
+                        iconLoader = iconLoader,
+                        onLaunch = launch,
+                        onLongPress = onLongPress,
+                    )
+                }
+                Row(Modifier.fillMaxWidth().weight(1f)) {
+                    AppGrid(
+                        apps = apps,
+                        columns = if (compactRows) 1 else columns.coerceAtMost(fitColumns),
+                        compactRows = compactRows,
+                        iconLoader = iconLoader,
+                        gridState = gridState,
+                        onLaunch = launch,
+                        onLongPress = onLongPress,
+                        modifier = Modifier.weight(1f),
+                    )
+                    LetterScrubber(
+                        letters = letters,
+                        onJump = { index -> scope.launch { gridState.scrollToItem(index) } },
+                    )
+                }
             }
         }
         if (!showGrid) {
@@ -416,7 +427,7 @@ fun DrawerSheet(
                 onLaunch = launch,
                 onLongPress = onLongPress,
                 onWebSearch = if (picking) null else ({ onWebSearch(query.trim()) }),
-                modifier = Modifier.fillMaxWidth().weight(1f).imePadding(),
+                modifier = Modifier.fillMaxWidth().weight(1f),
             )
         }
     }
@@ -464,7 +475,7 @@ private fun AppGrid(
     columns: Int,
     iconLoader: IconLoader,
     gridState: LazyGridState,
-    keyboard: PaddingValues,
+    compactRows: Boolean,
     onLaunch: (AppKey, Rect?) -> Unit,
     onLongPress: (AppEntry, Rect) -> Unit,
     modifier: Modifier = Modifier,
@@ -473,12 +484,12 @@ private fun AppGrid(
         columns = GridCells.Fixed(columns),
         state = gridState,
         modifier = modifier.padding(horizontal = NgSpace.m),
-        verticalArrangement = Arrangement.spacedBy(NgSpace.l),
-        // Scroll the last row above the IME without evicting rows as its height changes.
-        contentPadding = PaddingValues(vertical = NgSpace.xl) + keyboard,
+        verticalArrangement = Arrangement.spacedBy(if (compactRows) NgSpace.xs else NgSpace.l),
+        contentPadding = PaddingValues(vertical = if (compactRows) NgSpace.xs else NgSpace.m),
     ) {
         items(apps, key = { it.key.serialize() }) { app ->
-            AppCell(app, iconLoader, onLaunch, onLongPress)
+            if (compactRows) AppListRow(app, iconLoader, onLaunch, onLongPress)
+            else AppCell(app, iconLoader, onLaunch, onLongPress)
         }
     }
 }
@@ -563,28 +574,46 @@ private fun SearchResults(
             }
         }
         itemsIndexed(results, key = { _, app -> app.key.serialize() }) { index, app ->
-            val bounds = remember { AppBounds() }
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(NgRadius.Small)
-                    .background(if (index == 0) NgColors.ChromeHighlight else Color.Transparent)
-                    .onPlaced { bounds.coordinates = it }
-                    .semantics(mergeDescendants = true) {
-                        contentDescription = app.label
-                        role = Role.Button
-                    }
-                    .combinedClickable(
-                        onLongClick = { onLongPress(app, bounds.read()) },
-                        onClick = { onLaunch(app.key, bounds.read()) },
-                    )
-                    .padding(NgSpace.m),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(NgSpace.l),
-            ) {
-                AppIcon(app.key, iconLoader, size = 40.dp)
-                BasicText(app.label, style = NgType.body.copy(color = NgColors.TextPrimary))
-            }
+            AppListRow(app, iconLoader, onLaunch, onLongPress, highlight = index == 0)
         }
+    }
+}
+
+@Composable
+private fun AppListRow(
+    app: AppEntry,
+    iconLoader: IconLoader,
+    onLaunch: (AppKey, Rect?) -> Unit,
+    onLongPress: (AppEntry, Rect) -> Unit,
+    highlight: Boolean = false,
+) {
+    val bounds = remember { AppBounds() }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clip(NgRadius.Small)
+            .background(if (highlight) NgColors.ChromeHighlight else Color.Transparent)
+            .onPlaced { bounds.coordinates = it }
+            .semantics(mergeDescendants = true) {
+                contentDescription = app.label
+                role = Role.Button
+            }
+            .combinedClickable(
+                onLongClick = { onLongPress(app, bounds.read()) },
+                onClick = { onLaunch(app.key, bounds.read()) },
+            )
+            .padding(horizontal = NgSpace.m, vertical = NgSpace.xs),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(NgSpace.m),
+    ) {
+        AppIcon(app.key, iconLoader, size = 36.dp)
+        BasicText(
+            app.label,
+            style = NgType.body.copy(color = NgColors.TextPrimary),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
     }
 }

@@ -186,7 +186,8 @@ A54 verification uses synthetic fixtures and does not change the default launche
 ## Owner-requested post-release review
 
 This review was requested separately from the phase queue. **H1 (return Home),
-H2 (widget-page scrolling), and H3 (stale app targets) passed QA. H4 is next.**
+H2 (widget scrolling), H3 (stale app targets), and H4 (drawer with keyboard)
+passed QA. H5 is next.**
 See the
 [handoff](../docs/handoffs/family-review-2026-12-14.md#home-and-voice--nagisumi)
 for acceptance details and the companion work orders.
@@ -205,4 +206,5 @@ was not selected. Broader tasks 119 and 121 remain open.
 - [x] 130 [H1: Return to the desktop on a fresh system Home request](../docs/testing/h1-home-intent.md) — 2026-12-15 — unit tests (A54 QA details in note)
 - [x] 131 [H2: Keep widget-page scrolling separate from drawer and shade gestures](../docs/testing/h2-widget-scroll.md) — 2026-12-15 — unit tests (A54 QA details in note)
 - [x] 132 [H3: Remove stale app icons and dock targets](../docs/testing/h3-package-refresh.md) — 2026-12-15 — unit tests (A54 QA details in note)
-- [ ] 133 [H4: Keep the app grid usable with the keyboard open](../docs/handoffs/family-review-2026-12-14.md#home-and-voice--nagisumi)
+- [x] 133 [H4: Keep the app grid usable with the keyboard open](../docs/testing/h4-drawer-ime.md) — 2026-12-15 — unit tests (A54 QA details in note)
+- [ ] 134 [H5: Explain moves between dock slots](../docs/handoffs/family-review-2026-12-14.md#home-and-voice--nagisumi)

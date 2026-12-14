@@ -29,8 +29,18 @@ class LetterIndexTest {
     }
 
     @Test
-    fun nonLatinAndEmptyGoUnderHash() {
-        assertEquals('#', LetterIndex.letterOf("سلام"))
+    fun mixedPersianAndLatinKeepDisplayOrderAndGroupVariantLetters() {
+        val apps = listOf(app("1Tools"), app("آبان"), app("كتاب"), app("کتاب‌ها"),
+            app("یادداشت"), app("يادداشت"), app("Alpha"), app("Zebra"))
+        assertEquals(
+            listOf('#' to 0, 'ا' to 1, 'ک' to 2, 'ی' to 4, 'A' to 6, 'Z' to 7),
+            LetterIndex.build(apps),
+        )
+    }
+
+    @Test
+    fun unsupportedScriptsAndEmptyGoUnderHash() {
+        assertEquals('#', LetterIndex.letterOf("東京"))
         assertEquals('#', LetterIndex.letterOf(""))
     }
 }

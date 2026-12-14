@@ -34,6 +34,7 @@ data class LauncherSettings(
     val iconPackPackage: String? = null,
     /** Show all visible apps on Home instead of the clock and drawer layout. */
     val simpleHome: Boolean = false,
+    val simpleHomeLabels: Boolean = true,
     val schemaVersion: Int = SCHEMA_VERSION,
 ) {
     /** The label to show: the user's rename when set, else the system label. */

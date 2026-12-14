@@ -59,6 +59,7 @@ private val SimpleHomeCellMinWidth = 72.dp
 @Composable
 internal fun SimpleHomeScreen(
     apps: List<AppEntry>,
+    showLabels: Boolean,
     iconLoader: IconLoader,
     onLaunch: (AppKey, Rect?) -> Unit,
     onLongPress: (AppEntry, Rect) -> Unit,
@@ -96,7 +97,7 @@ internal fun SimpleHomeScreen(
                 }
             }
             items(apps, key = { it.key.serialize() }) { app ->
-                AppCell(app, iconLoader, onLaunch, onLongPress)
+                AppCell(app, iconLoader, onLaunch, onLongPress, showLabel = showLabels)
             }
         }
         Column(

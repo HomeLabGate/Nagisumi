@@ -270,4 +270,5 @@
     <string name="simple_home_quick_panel">Quick panel</string>
     <string name="simple_home_use_standard">Use standard Home</string>
     <string name="simple_home_remove_widget_prompt">Remove this widget from Nagisumi?</string>
+    <string name="settings_simple_home_labels">Show app names</string>
 </resources>

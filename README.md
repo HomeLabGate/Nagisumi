@@ -222,7 +222,8 @@ on-device engine simply reports itself unavailable. Re-vendor tinyasr at a new c
 
 ## Related repositories (read only from this project)
 
-- [Scrollback](https://github.com/PouryaFA81/Scrollback): source of the design system and the apps.
+- [Scrollback](https://github.com/HomeLabGate/Scrollback): source of the design system and the apps.
+- [Nagikura](https://github.com/HomeLabGate/Nagikura): a separate, local-first personal ledger.
 - [Dewtype](https://github.com/PouryaFA81/Dewtype): source of the dictation pipeline
   (GPL-3.0-or-later). The on-device engine is [tinyasr](https://github.com/dkaraush/tinyasr)
   (GPL-3.0-or-later).

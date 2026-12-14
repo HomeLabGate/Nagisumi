@@ -8,15 +8,15 @@ to swiping. Keep quick controls inside Nagisumi; the gesture must not fight Andr
 
 These are launcher-owned features, not promises of One UI parity.
 
-- **Layout:** Simple Home can hide visual app labels without losing spoken names. Add a small
-  grid density chooser with a preview next;
+- **Layout:** Simple Home offers three density choices with an Apply step and schematic preview.
+  It can hide visual app labels without losing spoken names.
   never discard layout positions, widgets, folders or dock assignments when switching modes.
-- **Folders:** Build on existing folder support. Add a compact/expanded popup choice and readable
+- **Folders:** Build folder creation and persistence first, then add compact/expanded layouts and readable
   labels, then test long names, keyboard focus, and large text before adding display variants.
-- **Widgets:** Search the existing Android host picker by app or widget name. Test add, system
-  bind denial, provider setup cancel, relaunch and removal before adding resize. Start resize with
-  provider bounds and collision checks. Offer a quick panel slot only after the Home slot is
-  reliable. Keep personal provider content out of screenshots and fixtures.
+- **Widgets:** Search the Android host picker by app or widget name. Supported providers can resize
+  vertically in the Widgets page or Simple Home quick panel; width is fixed. The chosen height
+  stays on this device, with the same widget ID and provider. Keep personal provider content out
+  of screenshots and fixtures. Reorder and horizontal-grid placement remain later work.
 - **Motion:** Keep the current responsive transition as default. Try at most one quieter
   alternative first. Match first-open and repeated drawer timing on the same phone, and
   verify the Android reduced-motion setting. Don't require blur for legibility.
@@ -32,7 +32,9 @@ system permission and individual provider-configuration flows.
 1. On a standard Home, open Widgets from the edit menu; type part of an app name, then a widget
    name. Try an unmatched query and clear it. Test the picker with the keyboard visible.
 2. Pick a non-personal clock widget and finish the Android consent/configuration if offered.
-   Return to Home and relaunch; verify that it remains visible and removable.
+   Try a provider with vertical resizing: open Widget height, make it shorter/taller, apply,
+   and check the widget content after it updates. Relaunch, try Original height, and verify that
+   a non-resizable widget has no height control. Confirm the same widget can still be removed.
 3. Cancel a separate add at the system screen; verify that there is no blank widget left behind.
 4. Check that Simple Home, when available, is reversible without losing the standard Home layout;
    try the quick panel handle, a swipe, Back, and Android's reduced-motion preference.

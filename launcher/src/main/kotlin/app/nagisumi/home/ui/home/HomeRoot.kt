@@ -159,6 +159,7 @@ fun HomeRoot(
         if (settings.simpleHome) {
             SimpleHomeScreen(
                 showLabels = settings.simpleHomeLabels,
+                density = settings.simpleHomeDensity,
                 apps = apps,
                 iconLoader = viewModel.iconLoader,
                 onLaunch = { key, bounds -> viewModel.launch(key, bounds) },

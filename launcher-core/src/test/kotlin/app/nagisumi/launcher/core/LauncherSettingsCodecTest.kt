@@ -23,6 +23,7 @@ class LauncherSettingsCodecTest {
             dockSize = 5,
             simpleHome = true,
             simpleHomeLabels = false,
+            simpleHomeDensity = SimpleHomeDensity.COMPACT,
             dockInitialized = true,
             homePromptDismissed = true,
             onboardingDone = true,
@@ -38,6 +39,20 @@ class LauncherSettingsCodecTest {
         assertFalse(LauncherSettings().simpleHome)
         assertTrue(LauncherSettings().simpleHomeLabels)
         assertFalse(LauncherSettingsCodec.decode("""{"drawerColumns":5}""").simpleHome)
+    }
+
+    @Test
+    fun invalidOrMissingSimpleHomeDensityKeepsDefaultSpacing() {
+        assertEquals(
+            SimpleHomeDensity.BALANCED,
+            LauncherSettingsCodec.decode("""{"simpleHome":true}""").simpleHomeDensity,
+        )
+        assertEquals(
+            SimpleHomeDensity.BALANCED,
+            LauncherSettingsCodec.decode("""{"simpleHomeDensity":"BOGUS"}""").simpleHomeDensity,
+        )
+        assertTrue(SimpleHomeDensity.ROOMY.minCellDp > SimpleHomeDensity.BALANCED.minCellDp)
+        assertTrue(SimpleHomeDensity.BALANCED.minCellDp > SimpleHomeDensity.COMPACT.minCellDp)
     }
 
     @Test

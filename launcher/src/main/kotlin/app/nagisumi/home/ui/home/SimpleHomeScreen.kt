@@ -51,15 +51,16 @@ import app.nagisumi.home.ui.widgets.WidgetsPage
 import app.nagisumi.home.widgets.WidgetController
 import app.nagisumi.launcher.core.AppEntry
 import app.nagisumi.launcher.core.AppKey
+import app.nagisumi.launcher.core.SimpleHomeDensity
 
 private val PanelTriggerMinHeight = 48.dp
-private val SimpleHomeCellMinWidth = 72.dp
 
 /** Optional app-first layout using the same app data and launch path as the normal drawer. */
 @Composable
 internal fun SimpleHomeScreen(
     apps: List<AppEntry>,
     showLabels: Boolean,
+    density: SimpleHomeDensity,
     iconLoader: IconLoader,
     onLaunch: (AppKey, Rect?) -> Unit,
     onLongPress: (AppEntry, Rect) -> Unit,
@@ -77,7 +78,7 @@ internal fun SimpleHomeScreen(
     ) {
         banner?.invoke()
         LazyVerticalGrid(
-            columns = GridCells.Adaptive(SimpleHomeCellMinWidth),
+            columns = GridCells.Adaptive(density.minCellDp.dp),
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(NgSpace.l),
             contentPadding = PaddingValues(vertical = NgSpace.l),

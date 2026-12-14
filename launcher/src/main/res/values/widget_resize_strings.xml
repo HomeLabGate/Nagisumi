@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widgets_resize">Widget height</string>
+    <string name="widgets_resize_smaller">Shorter</string>
+    <string name="widgets_resize_taller">Taller</string>
+    <string name="widgets_resize_original">Original height</string>
+    <string name="widgets_resize_apply">Apply</string>
+    <string name="widgets_resize_percent">%1$d%% of original height</string>
+    <string name="widgets_resize_failed">Couldn’t save the height. Try again.</string>
+</resources>

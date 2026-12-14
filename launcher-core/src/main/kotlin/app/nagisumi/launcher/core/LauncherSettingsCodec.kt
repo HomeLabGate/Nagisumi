@@ -30,6 +30,7 @@ object LauncherSettingsCodec {
         val iconPackPackage: String? = null,
         val simpleHome: Boolean = false,
         val simpleHomeLabels: Boolean = true,
+        val simpleHomeDensity: String = SimpleHomeDensity.BALANCED.name,
         val schemaVersion: Int = LauncherSettings.SCHEMA_VERSION,
     )
 
@@ -52,6 +53,7 @@ object LauncherSettingsCodec {
             iconPackPackage = settings.iconPackPackage,
             simpleHome = settings.simpleHome,
             simpleHomeLabels = settings.simpleHomeLabels,
+            simpleHomeDensity = settings.simpleHomeDensity.name,
             schemaVersion = settings.schemaVersion,
         ),
     )
@@ -76,6 +78,9 @@ object LauncherSettingsCodec {
             showSuiteAppsInDrawer = stored.showSuiteAppsInDrawer,
             simpleHome = stored.simpleHome,
             simpleHomeLabels = stored.simpleHomeLabels,
+            simpleHomeDensity = SimpleHomeDensity.entries.firstOrNull {
+                it.name == stored.simpleHomeDensity
+            } ?: SimpleHomeDensity.BALANCED,
             dockSize = size,
             dockInitialized = stored.dockInitialized,
             homePromptDismissed = stored.homePromptDismissed,

@@ -48,7 +48,7 @@ class AppContainer(context: Context) {
     )
 
     val settingsRepository = SettingsRepository(context, scope)
-    val widgets = WidgetController(context) { id ->
+    val widgets = WidgetController(context, scope) { id ->
         scope.launch { settingsRepository.update { it.withWidgetAdded(id) } }
     }
     val appRepository = AppRepository(context)

@@ -9,12 +9,55 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.content.Context
 import android.content.Intent
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import java.io.IOException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+private val Context.widgetHeightStore by preferencesDataStore(name = "widget_heights")
 
 /** Owns the AppWidgetHost and the add-widget handshake (bind, configure, commit). */
-class WidgetController(context: Context, private val onCommitted: (Int) -> Unit) {
+class WidgetController(
+    context: Context,
+    private val scope: CoroutineScope,
+    private val onCommitted: (Int) -> Unit,
+) {
     private val appContext = context.applicationContext
     val manager: AppWidgetManager = AppWidgetManager.getInstance(appContext)
     private val host = AppWidgetHost(appContext, HOST_ID)
+    private val heightStore = appContext.widgetHeightStore
+
+    // Android widget IDs are device-local; dimensions are not part of the portable backup.
+    val heights: StateFlow<Map<Int, Int>?> = heightStore.data
+        .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
+        .map { prefs ->
+            prefs.asMap().mapNotNull { (key, value) ->
+                val id = key.name.toIntOrNull()
+                if (id != null && value is Int) id to value else null
+            }.toMap()
+        }
+        .stateIn(scope, SharingStarted.Eagerly, null)
+
+    suspend fun setHeight(id: Int, heightDp: Int?): Boolean {
+        if (info(id) == null) return false
+        return try {
+            heightStore.edit {
+                val key = intPreferencesKey(id.toString())
+                if (heightDp == null) it.remove(key) else it[key] = heightDp
+            }
+            true
+        } catch (_: IOException) {
+            false
+        }
+    }
 
     /** Id waiting for the user to approve binding or finish configuring. */
     private var pendingId: Int = AppWidgetManager.INVALID_APPWIDGET_ID
@@ -32,7 +75,16 @@ class WidgetController(context: Context, private val onCommitted: (Int) -> Unit)
         return host.createView(context, id, info)
     }
 
-    fun delete(id: Int) = host.deleteAppWidgetId(id)
+    fun delete(id: Int) {
+        host.deleteAppWidgetId(id)
+        scope.launch {
+            try {
+                heightStore.edit { it.remove(intPreferencesKey(id.toString())) }
+            } catch (_: IOException) {
+                // Deletion of the framework-owned widget has already succeeded.
+            }
+        }
+    }
 
     /**
      * Starts adding [provider]. Returns the bind-permission intent when the system must ask the
@@ -79,7 +131,7 @@ class WidgetController(context: Context, private val onCommitted: (Int) -> Unit)
     }
 
     private fun discardPending() {
-        if (pendingId != AppWidgetManager.INVALID_APPWIDGET_ID) delete(pendingId)
+        if (pendingId != AppWidgetManager.INVALID_APPWIDGET_ID) host.deleteAppWidgetId(pendingId)
         pendingId = AppWidgetManager.INVALID_APPWIDGET_ID
     }
 

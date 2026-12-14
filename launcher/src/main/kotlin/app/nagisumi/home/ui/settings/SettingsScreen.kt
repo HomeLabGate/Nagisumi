@@ -63,6 +63,17 @@ fun SettingsScreen(
             item {
                 SectionCard(title = stringResource(R.string.settings_section_home)) {
                     SettingsRow(
+                        title = stringResource(R.string.settings_simple_home),
+                        subtitle = stringResource(R.string.settings_simple_home_summary),
+                        trailing = {
+                            NgSwitch(
+                                checked = settings.simpleHome,
+                                onChange = { on -> onEdit { it.copy(simpleHome = on) } },
+                            )
+                        },
+                    )
+                    RowDivider()
+                    SettingsRow(
                         title = stringResource(R.string.settings_default_home),
                         subtitle = stringResource(
                             if (isDefaultHome) {

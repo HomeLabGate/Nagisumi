@@ -20,6 +20,8 @@ suite; moving source does not move the APK update endpoint.
 | Wallpapers | [Nagisumi-Wallpapers](https://github.com/HomeLabGate/Nagisumi-Wallpapers) |
 | Downloads (preview) | [Nagisumi-Downloads](https://github.com/HomeLabGate/Nagisumi-Downloads) |
 | Web (preview) | [Nagisumi-Web](https://github.com/HomeLabGate/Nagisumi-Web) |
+| Messages (prototype) | [Nagisumi-Messages](https://github.com/HomeLabGate/Nagisumi-Messages) |
+| Phone (prototype) | [Nagisumi-Phone](https://github.com/HomeLabGate/Nagisumi-Phone) |
 
 The v0.1.0 companion sources pin the exact shared modules from the public tag. See the
 [extraction plan](STANDALONE_REPOS.md) and [app licenses](APP_LICENSES.md).

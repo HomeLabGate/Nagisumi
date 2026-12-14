@@ -9,7 +9,7 @@ See the [complete license](../LICENSE) and [copyright and attribution notice](..
 | Home launcher and Nagisumi Voice | GPL-3.0-or-later |
 | Feed, Files, Gallery, Music, Nearby Share, Notes, Office, Player | GPL-3.0-or-later |
 | Ink icon pack and wallpaper pack applications | GPL-3.0-or-later |
-| Downloads and Web prototype app source | GPL-3.0-or-later |
+| Downloads, Web, Messages, and Phone prototype app source | GPL-3.0-or-later |
 
 The license statement above is for **our code**. Bundled components keep their upstream
 licenses and attribution. For example, Player includes VideoLAN's LGPL libraries and the Web

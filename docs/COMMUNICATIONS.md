@@ -6,10 +6,10 @@ don't add cloud accounts, trackers, or access to contacts to make the first prev
 
 ## Initial previews
 
-- **Phone**: a keypad for ordinary phone numbers. An explicit action opens the current
+- **[Phone](https://github.com/HomeLabGate/Nagisumi-Phone)**: a keypad for ordinary phone numbers. An explicit action opens the current
   system dialer with that number. The preview never places a call itself, reads call logs or
   contacts, or asks to replace the default dialer.
-- **Messages**: a local SMS composer. An explicit action opens the user's chosen SMS app with
+- **[Messages](https://github.com/HomeLabGate/Nagisumi-Messages)**: a local SMS composer. An explicit action opens the user's chosen SMS app with
   the draft for review. The preview never sends directly, reads the inbox or contacts, requests
   the SMS role, or stores drafts in a server or backup.
 
@@ -18,12 +18,12 @@ phone or SMS app. Neither prototype is included in Nagisumi v0.1.0.
 
 ## Becoming a default app later
 
-- **Phone**: follow Android's [default phone app contract](https://developer.android.com/develop/connectivity/telecom/dialer-app).
+- **[Phone](https://github.com/HomeLabGate/Nagisumi-Phone)**: follow Android's [default phone app contract](https://developer.android.com/develop/connectivity/telecom/dialer-app).
   Design the incoming and ongoing-call controls around Telecom and test role acquisition and
   revocation, lock-screen behavior, hardware controls, dual SIM, and fallback to the system
   dialer. Keep emergency calling on Android's supported path. Do not simulate a real emergency
   call on a personal or live network to test the app.
-- **Messages**: follow the [default SMS requirements](https://developer.android.com/guide/topics/permissions/default-handlers)
+- **[Messages](https://github.com/HomeLabGate/Nagisumi-Messages)**: follow the [default SMS requirements](https://developer.android.com/guide/topics/permissions/default-handlers)
   and the [Telephony provider contract](https://developer.android.com/reference/android/provider/Telephony).
   Implement and test receive/send, notifications, MMS and carrier edge cases with synthetic
   messages before claiming a complete default SMS app. Treat RCS as separate work, not a

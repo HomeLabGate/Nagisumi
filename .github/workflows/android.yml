@@ -19,10 +19,32 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Each module occurs once here; Gradle still builds shared dependencies as needed.
+          - name: launcher-voice
+            android: launcher voice:audio voice:asr voice:models voice:ime voice:rewrite
+            jvm: launcher-core voice:core
+            native: true
+          - name: feed-files-gallery-music
+            android: apps:feed apps:files apps:gallery apps:music
+            jvm: ''
+            native: false
+          - name: nearby-notes-office-player
+            android: apps:nearby apps:notes apps:office apps:player
+            jvm: ''
+            native: false
+          - name: core-packs
+            android: >-
+              core:contracts core:crash core:design core:files core:media core:playback
+              core:servers core:update packs:icons packs:wallpapers
+            jvm: core:common
+            native: false
+    name: build (${{ matrix.name }})
     steps:
       - uses: actions/checkout@v4
-      - name: Privacy guard
-        run: scripts/check-private.sh
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -34,13 +56,27 @@ jobs:
             "platforms;android-37.2" > /dev/null || true
       # :voice:asr builds libnagisumi_asr.so from vendored tinyasr (Rust) via CMake.
       - name: Install native toolchain (Rust targets, NDK, CMake)
+        if: matrix.native
         run: |
           rustup target add aarch64-linux-android x86_64-linux-android
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
             "ndk;27.2.12479018" "cmake;3.22.1" > /dev/null
       - uses: gradle/actions/setup-gradle@v4
       - name: Build, unit tests and lint
-        run: ./gradlew --console=plain assembleDebug test lintDebug
+        env:
+          ANDROID_MODULES: ${{ matrix.android }}
+          JVM_MODULES: ${{ matrix.jvm }}
+        run: |
+          read -r -a android_modules <<< "$ANDROID_MODULES"
+          read -r -a jvm_modules <<< "$JVM_MODULES"
+          tasks=()
+          for module in "${android_modules[@]}"; do
+            tasks+=(":${module}:assembleDebug" ":${module}:test" ":${module}:lintDebug")
+          done
+          for module in "${jvm_modules[@]}"; do
+            tasks+=(":${module}:test")
+          done
+          ./gradlew --console=plain "${tasks[@]}"
 
   release:
     runs-on: ubuntu-latest
@@ -83,17 +119,29 @@ jobs:
         run: ./gradlew --console=plain ${{ matrix.tasks }}
 
   gitleaks:
-    permissions:
-      contents: read
-      pull-requests: read
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
-          # Scan the full repository history, not only the latest commit.
+          # Scan all fetched branch/tag history without leaving credentials in Git config.
           fetch-depth: 0
-      - uses: gitleaks/gitleaks-action@v2
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          GITLEAKS_ENABLE_COMMENTS: 'false'
+          persist-credentials: false
+      - name: Privacy guard
+        run: scripts/check-private.sh
+      - name: Scan Git history with standalone Gitleaks
+        run: |
+          file=gitleaks_8.30.0_linux_x64.tar.gz
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          curl --fail --silent --show-error --location --retry 3 \
+            "https://github.com/gitleaks/gitleaks/releases/download/v8.30.0/$file" \
+            --output "$work/$file"
+          (
+            cd "$work"
+            printf '%s  %s\n' \
+              79a3ab579b53f71efd634f3aaf7e04a0fa0cf206b7ed434638d1547a2470a66e "$file" \
+              | sha256sum --check
+            tar -xzf "$file" gitleaks
+          )
+          "$work/gitleaks" git --redact=100 --log-opts=--all .

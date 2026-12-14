@@ -22,6 +22,7 @@ class LauncherSettingsCodecTest {
             showSuiteAppsInDrawer = false,
             dockSize = 5,
             simpleHome = true,
+            simpleHomeLabels = false,
             dockInitialized = true,
             homePromptDismissed = true,
             onboardingDone = true,
@@ -35,6 +36,7 @@ class LauncherSettingsCodecTest {
     @Test
     fun simpleHomeIsOffByDefaultAndWhenKeyMissing() {
         assertFalse(LauncherSettings().simpleHome)
+        assertTrue(LauncherSettings().simpleHomeLabels)
         assertFalse(LauncherSettingsCodec.decode("""{"drawerColumns":5}""").simpleHome)
     }
 

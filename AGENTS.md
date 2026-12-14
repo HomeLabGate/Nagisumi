@@ -112,6 +112,22 @@ icon and wallpaper packs, and later a custom ROM. Details: `README.md`, `docs/AR
   Never hard-code colours or sizes in feature code.
 - Lines 100 characters or fewer. No wildcard imports. Comment the *why*.
 
+## 4a. Make the smallest complete change
+
+These guidelines supplement every task requirement and verification step above and below.
+
+- Before editing, use `rg` to trace callers and identify affected tests, fixtures, configuration
+  and exports. Check for compatibility breaks and risks of exposing or losing user data.
+- Fix the cause once where it belongs. Update all affected callers within scope. If a necessary
+  change conflicts with a task boundary, follow sections 8 and 9.
+- Reuse project components and conventions first, then Kotlin or Android APIs, then existing
+  dependencies. Avoid new libraries for small helpers, speculative options and unused abstractions.
+- Prefer the simplest readable solution that handles edge cases. Preserve validation, error
+  recovery, security, accessibility and device calibration when moving or simplifying code.
+- Cover new nontrivial logic with a focused test or executable self-check. For a bug, reproduce
+  the failure and check the fix against the same case. Keep all required verification and owner
+  checks. Mention remaining risks and unverified behavior in the short task report.
+
 ## 5. Porting from Scrollback and Dewtype
 
 - Clone them read-only next to this repo if missing:

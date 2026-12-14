@@ -190,3 +190,4 @@ launcher investigation (H7), the measured A54 runs and 17 companion work orders.
 
 - [x] 124 [Home interactions and family review](../docs/handoffs/family-review-2026-12-14.md) — 2026-12-14 — unit tests
 - [x] 125 [Profile H7 drawer gestures on A54](../docs/testing/h7-drawer-a54.md) (measurement complete, motion fix open) — 2026-12-14 — unit tests
+- [x] 126 [Add guidance for small, complete changes](../AGENTS.md#4a-make-the-smallest-complete-change) — 2026-12-14 — not tested

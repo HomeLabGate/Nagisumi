@@ -72,6 +72,20 @@ fun SettingsScreen(
                             )
                         },
                     )
+                    if (settings.simpleHome) {
+                        RowDivider()
+                        SettingsRow(
+                            title = stringResource(R.string.settings_simple_home_labels),
+                            trailing = {
+                                NgSwitch(
+                                    checked = settings.simpleHomeLabels,
+                                    onChange = { on ->
+                                        onEdit { it.copy(simpleHomeLabels = on) }
+                                    },
+                                )
+                            },
+                        )
+                    }
                     RowDivider()
                     SettingsRow(
                         title = stringResource(R.string.settings_default_home),

@@ -408,6 +408,7 @@ internal fun AppCell(
     iconLoader: IconLoader,
     onLaunch: (AppKey, Rect?) -> Unit,
     onLongPress: (AppEntry, Rect) -> Unit,
+    showLabel: Boolean = true,
 ) {
     var bounds by remember { mutableStateOf(Rect()) }
     Column(
@@ -428,13 +429,15 @@ internal fun AppCell(
         verticalArrangement = Arrangement.spacedBy(NgSpace.xs),
     ) {
         AppIcon(app.key, iconLoader)
-        BasicText(
-            text = app.label,
-            style = NgType.label.copy(color = NgColors.TextPrimary, textAlign = TextAlign.Center),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 2.dp),
-        )
+        if (showLabel) {
+            BasicText(
+                text = app.label,
+                style = NgType.label.copy(color = NgColors.TextPrimary, textAlign = TextAlign.Center),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 2.dp),
+            )
+        }
     }
 }
 

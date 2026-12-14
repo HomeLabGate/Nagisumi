@@ -29,6 +29,7 @@ object LauncherSettingsCodec {
         val iconStyle: String = IconStyle.SYSTEM.name,
         val iconPackPackage: String? = null,
         val simpleHome: Boolean = false,
+        val simpleHomeLabels: Boolean = true,
         val schemaVersion: Int = LauncherSettings.SCHEMA_VERSION,
     )
 
@@ -50,6 +51,7 @@ object LauncherSettingsCodec {
             iconStyle = settings.iconStyle.name,
             iconPackPackage = settings.iconPackPackage,
             simpleHome = settings.simpleHome,
+            simpleHomeLabels = settings.simpleHomeLabels,
             schemaVersion = settings.schemaVersion,
         ),
     )
@@ -73,6 +75,7 @@ object LauncherSettingsCodec {
             openKeyboardOnDrawer = stored.openKeyboardOnDrawer,
             showSuiteAppsInDrawer = stored.showSuiteAppsInDrawer,
             simpleHome = stored.simpleHome,
+            simpleHomeLabels = stored.simpleHomeLabels,
             dockSize = size,
             dockInitialized = stored.dockInitialized,
             homePromptDismissed = stored.homePromptDismissed,

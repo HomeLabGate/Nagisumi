@@ -8,7 +8,7 @@ not require users to uninstall, sign in again, or leave their current release ch
 
 | First | Why | Preserve |
 | --- | --- | --- |
-| Downloads (pilot) | New app; only the leaf design module is shared | App ID, GPL notice, pinned source of the design components |
+| [Downloads](https://github.com/HomeLabGate/Nagisumi-Downloads) (public pilot) | New app; only the leaf design module is shared | App ID, GPL notice, pinned source of the design components |
 | Icons, then Wallpapers | No project-library dependencies | Existing package IDs, resource APIs, and wallpaper provider and signature permission |
 | Web | Standalone shape, but still a GeckoView prototype | Package identity, pinned engine and security review |
 | Notes, Nearby, Gallery, Feed, Files, Office, Music, Player | All depend on common suite contracts; several also depend on Files, Media, Servers and Playback | Module versions, public contracts, data locations, signing identity |

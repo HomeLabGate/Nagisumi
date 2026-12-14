@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nagisumi · A quieter home for Android</title>
+<meta name="description" content="Meet Nagisumi, an open-source Android launcher with two home layouts, on-device voice search, eight optional apps and ink-inspired art.">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./assets/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="wrap"><a class="brand" href="#main"><img src="./assets/mark.svg" width="48" height="48" alt="">Nagisumi</a>
+<nav aria-label="Main"><a href="#apps">Apps</a><a href="#install">Install</a><a href="https://github.com/HomeLabGate/Nagisumi/blob/main/docs/guide/README.md">Guide</a><a href="https://github.com/HomeLabGate/Nagisumi">GitHub</a></nav></header>
+<main id="main">
+<section class="wrap hero" aria-labelledby="intro">
+<div>
+<p class="label">Nagisumi <span lang="ja">凪墨</span> &nbsp; / &nbsp; Android 13+</p>
+<h1 id="intro">A quieter home<br><em>for Android.</em></h1>
+<p class="lead">Keep your wallpaper in view and your favorite apps within reach. Swipe up to search, or put every app right on your home screen.</p>
+<div class="actions"><a class="button" href="https://github.com/HomeLabGate/Nagisumi/releases/download/v0.1.0/nagisumi-home-0.1.0-arm64-v8a-release.apk">Download Home APK</a><a href="https://github.com/HomeLabGate/Nagisumi/releases/tag/v0.1.0">All downloads</a></div>
+<p class="small">v0.1.0 &nbsp;·&nbsp; ARM64 &nbsp;·&nbsp; Open source</p>
+</div>
+<figure>
+<fieldset>
+<legend class="sr">Preview a wallpaper collection</legend>
+<input type="radio" name="appearance" id="traditional" checked><label for="traditional">Traditional</label>
+<input type="radio" name="appearance" id="modern"><label for="modern">Modern</label>
+<div class="art" aria-hidden="true">
+<div class="layer"><img src="./assets/03-pine-in-mist.webp" alt=""><img src="./assets/08-plum-blossom.webp" alt=""><img src="./assets/01-enso-and-reflection.webp" alt=""></div>
+<div class="layer modern"><img src="./assets/09-smoke-ribbon.webp" alt=""><img src="./assets/02-ink-drop-unfurling.webp" alt=""><img src="./assets/12-liquid-glass-ribbon.webp" alt=""></div>
+<div class="clock">07:24</div>
+<div class="dock"><img src="./assets/files.webp" alt=""><img src="./assets/gallery.webp" alt=""><img src="./assets/music.webp" alt=""><img src="./assets/notes.webp" alt=""></div>
+</div>
+</fieldset>
+<figcaption>Home illustration with release artwork</figcaption>
+</figure>
+</section>
+<section class="paper">
+<div class="wrap split">
+<div><p class="label">The launcher</p><h2>What happens<br>when you swipe up?</h2></div>
+<div class="rows">
+<article><h3>Standard Home</h3><p>Open the app drawer. Type a name, jump to a letter, or tap the mic. Say “Camera” and even a stray period from dictation won’t hide the result.</p></article>
+<article><h3>Simple Home</h3><p>Scroll through all your apps right on Home. Swipe up from the bottom handle for quick access to widgets and settings. Switch back whenever you like.</p></article>
+<article><h3>On-device voice</h3><p>Download a speech model once and dictate offline on ARM64. Want to use voice in other apps? Enable the optional Nagisumi keyboard.</p></article>
+</div></div>
+</section>
+<section id="apps" class="wrap block">
+<p class="label">The collection</p><h2>Eight apps. All optional.</h2>
+<p class="lead">Home works on its own. Choose individual apps in <b>Settings → Apps</b> or download their signed APKs separately.</p>
+<ul class="apps">
+<li><img src="./assets/files.webp" alt=""><div><h3>Files</h3><p>Browse local files.</p></div></li>
+<li><img src="./assets/notes.webp" alt=""><div><h3>Notes</h3><p>Write plain text or Markdown.</p></div></li>
+<li><img src="./assets/gallery.webp" alt=""><div><h3>Gallery</h3><p>Browse your photos.</p></div></li>
+<li><img src="./assets/feed.webp" alt=""><div><h3>Feed</h3><p>Scroll through local videos.</p></div></li>
+<li><img src="./assets/music.webp" alt=""><div><h3>Music</h3><p>Listen to your music library.</p></div></li>
+<li><img src="./assets/player.webp" alt=""><div><h3>Player</h3><p>Play videos on your phone.</p></div></li>
+<li><img src="./assets/office.webp" alt=""><div><h3>Office</h3><p>View documents and spreadsheets.</p></div></li>
+<li><img src="./assets/nearby.webp" alt=""><div><h3>Nearby Share</h3><p>Send files to compatible devices nearby.</p></div></li>
+</ul>
+<div class="split packs">
+<div><p class="label">Two art packs</p><h2>Brushwork or glass?</h2><p>Choose from 24 wallpapers in the Traditional and Modern collections. Pair them with the separate Ink icon pack for ivory brush marks on true black.</p>
+<a href="https://github.com/HomeLabGate/Nagisumi/blob/main/docs/guide/icon-packs-and-wallpapers.md">Set up icons and wallpapers</a></div>
+<img loading="lazy" src="./assets/ink.webp" width="720" height="590" alt="Ink pack preview with sixteen ivory glyphs, including a brush circle, an arching bridge and a folder.">
+</div>
+</section>
+<section id="install" class="paper"><div class="wrap split">
+<div><p class="label">Install v0.1.0</p><h2>Start with Home.</h2><p>Android 13 or later. Choose ARM64 for most recent ARM phones. Other ARM builds and SHA-256 checksums are on the release page.</p><div class="actions"><a class="button" href="https://github.com/HomeLabGate/Nagisumi/releases/download/v0.1.0/nagisumi-home-0.1.0-arm64-v8a-release.apk">Download Home APK</a><a href="https://github.com/HomeLabGate/Nagisumi/releases/tag/v0.1.0">All downloads</a></div></div>
+<ol class="rows"><li><h3>Try the launcher</h3><p>Open the downloaded APK, confirm installation and launch Home. You can try it before choosing it as your default home app.</p></li>
+<li><h3>Choose your extras</h3><p>In Nagisumi, open <b>Settings → Apps</b> to add companions and art packs. Choose the Ink pack under <b>Look → Icon style → Pack</b>.</p></li>
+<li><h3>Set up voice if you want it</h3><p>Open <b>Settings → Voice</b> to download a model. Dictation needs the ARM64 build or the universal build on an ARM64 device.</p></li></ol>
+</div></section>
+<section class="wrap split">
+<div><p class="label">Before you switch</p><h2>Good to know.</h2><a href="https://github.com/HomeLabGate/Nagisumi/blob/main/docs/guide/README.md">Read the user guide</a></div>
+<div class="questions">
+<details open><summary>What stays on my phone?</summary><p>Local use requires no account. There are no ads or analytics. Update checks, model downloads and optional server connections use the network. <a href="https://github.com/HomeLabGate/Nagisumi/blob/main/docs/guide/privacy.md">Privacy guide</a></p></details>
+<details><summary>What’s been tested?</summary><p>The signed launcher was tested on a Galaxy A54 for updating in place, searching with trailing punctuation and opening the Simple Home panel. Not every companion workflow or server setup has been tested. <a href="https://github.com/HomeLabGate/Nagisumi/blob/main/docs/releases/v0.1.0.md">Release notes</a></p></details>
+<details><summary>What’s still in progress?</summary><p>Grid spacing, widget resizing and folders are follow-up work. A browser, standalone download manager and custom ROM aren’t part of v0.1.0. Office is a viewer, not an editing suite. <a href="https://github.com/HomeLabGate/Nagisumi/blob/main/tasks/PROGRESS.md">Roadmap</a></p></details>
+<details><summary>Can I build it myself?</summary><p>Yes. The code is available under <a href="https://github.com/HomeLabGate/Nagisumi/blob/main/LICENSE">GPL-3.0-or-later</a>. See the <a href="https://github.com/HomeLabGate/Nagisumi/blob/main/docs/RELEASING.md">build instructions</a> and <a href="https://github.com/HomeLabGate/Nagisumi/blob/main/NOTICE">branding notice</a> before distributing a fork.</p></details>
+</div></section>
+</main>
+<footer class="wrap"><span>Nagisumi · HomeLabGate</span><nav aria-label="Footer"><a href="https://github.com/HomeLabGate/Nagisumi/blob/main/docs/APP_LICENSES.md">Licenses</a><a href="https://github.com/HomeLabGate/Nagisumi">Source</a><a href="https://github.com/HomeLabGate/Nagisumi/issues">Issues</a><a href="https://github.com/HomeLabGate/Nagisumi/releases/tag/v0.1.0">Get v0.1.0</a></nav></footer>
+</body></html>

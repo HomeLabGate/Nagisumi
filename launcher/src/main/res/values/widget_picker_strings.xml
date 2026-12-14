@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widgets_search">Search widgets</string>
+    <string name="widgets_loading">Finding widgets…</string>
+    <string name="widgets_no_providers">No apps on this device offer widgets.</string>
+    <string name="widgets_no_matches">No widgets match your search.</string>
+</resources>

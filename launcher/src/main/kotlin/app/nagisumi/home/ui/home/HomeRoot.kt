@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
@@ -127,10 +128,13 @@ fun HomeRoot(
         openSaved = drawer.isOpen
         if (drawer.isClosed) pickSlot = null
     }
-    BackHandler(enabled = !drawer.isClosed) { scope.launch { drawer.close() } }
+    val drawerVisible by remember(drawer) { derivedStateOf { drawer.visible } }
+    BackHandler(enabled = drawerVisible) { scope.launch { drawer.close() } }
 
-    val blurEnabled = rememberCrossWindowBlurEnabled()
-    WindowBlurEffect(enabled = blurEnabled) { drawer.fraction }
+    val reducedMotion = NgMotion.rememberReduced()
+    val blurEnabled = rememberCrossWindowBlurEnabled() && !reducedMotion
+    // One window transaction per settled state, not for every frame of the drag.
+    WindowBlurEffect(enabled = blurEnabled && drawer.isOpen)
 
     Box(Modifier.fillMaxSize().drawerDraggable(drawer)) {
         // Without blur the scrim does the dimming alone, so it gets stronger.
@@ -145,7 +149,7 @@ fun HomeRoot(
                 // Home recedes as the drawer rises: shrinks to 94% and fades out.
                 // Reduced motion keeps only the fade (task 099).
                 val fraction = drawer.fraction
-                val shrink = if (NgMotion.reduced(context)) 0f else HOME_SHRINK
+                val shrink = if (reducedMotion) 0f else HOME_SHRINK
                 scaleX = 1f - shrink * fraction
                 scaleY = 1f - shrink * fraction
                 alpha = 1f - fraction

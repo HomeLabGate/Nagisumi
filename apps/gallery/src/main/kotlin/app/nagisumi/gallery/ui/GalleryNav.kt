@@ -4,8 +4,6 @@ package app.nagisumi.gallery.ui
 
 import android.content.Context
 import android.net.Uri
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -14,7 +12,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
-import androidx.navigation.compose.NavHost
+import app.nagisumi.core.design.components.NagisumiNavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
@@ -45,13 +43,9 @@ internal fun GalleryNav(container: AppContainer, image: Uri?, onImageHandled: ()
         }
     }
 
-    NavHost(
+    NagisumiNavHost(
         navController = nav,
         startDestination = Routes.HOME,
-        enterTransition = { fadeIn() },
-        exitTransition = { fadeOut() },
-        popEnterTransition = { fadeIn() },
-        popExitTransition = { fadeOut() },
     ) {
         composable(Routes.HOME) {
             PicturesScreen(

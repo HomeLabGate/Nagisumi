@@ -8,7 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.navigation.compose.NavHost
+import app.nagisumi.core.design.components.NagisumiNavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import app.nagisumi.core.design.components.LicenseText
@@ -23,7 +23,7 @@ import kotlinx.coroutines.withContext
 @Composable
 internal fun NearbyNav(container: AppContainer) {
     val nav = rememberNavController()
-    NavHost(navController = nav, startDestination = "home") {
+    NagisumiNavHost(navController = nav, startDestination = "home") {
         composable("home") {
             NearbyScreen(onBack = {}, onAbout = { nav.navigate("about") })
         }

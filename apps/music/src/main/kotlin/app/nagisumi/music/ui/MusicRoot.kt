@@ -42,7 +42,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavType
-import androidx.navigation.compose.NavHost
+import app.nagisumi.core.design.components.NagisumiNavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
@@ -103,7 +103,7 @@ internal fun MusicRoot(
     val aboutTitle = stringResource(R.string.music_about)
     val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     CompositionLocalProvider(LocalContainer provides container) {
-        NavHost(navController = nav, startDestination = "library") {
+        NagisumiNavHost(navController = nav, startDestination = "library") {
             composable("library") {
                 Box(Modifier.fillMaxSize()) {
                     MusicScreen(

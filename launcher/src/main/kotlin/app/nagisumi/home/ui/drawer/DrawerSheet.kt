@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -36,6 +35,7 @@ import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.saveable.rememberSaveable
 import app.nagisumi.home.R
@@ -44,6 +44,7 @@ import app.nagisumi.launcher.core.AppRole
 import app.nagisumi.launcher.core.SearchRanker
 import app.nagisumi.launcher.core.SuiteApps
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -62,11 +63,11 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import app.nagisumi.core.design.components.rememberHaptics
@@ -115,6 +116,7 @@ class DrawerState(initial: DrawerValue, private val reducedMotion: Boolean = fal
 
     val isOpen: Boolean get() = draggable.settledValue == DrawerValue.Open
     val isClosed: Boolean get() = draggable.settledValue == DrawerValue.Closed
+    val visible: Boolean get() = fraction > 0f || draggable.targetValue == DrawerValue.Open
     suspend fun open() =
         draggable.animateTo(DrawerValue.Open, NgMotion.springOrFade(reducedMotion))
 
@@ -218,6 +220,7 @@ fun DrawerSheet(
     val haptics = rememberHaptics()
     val scope = rememberCoroutineScope()
     val gridState = rememberLazyGridState()
+    val drawerVisible by remember(state) { derivedStateOf { state.visible } }
 
     LaunchedEffect(state.draggable.settledValue) {
         if (state.isOpen) {
@@ -246,11 +249,12 @@ fun DrawerSheet(
                     },
                 )
             }
-            .offset {
+            .graphicsLayer {
+                // Move the existing layer rather than laying out the grid during a swipe.
                 val y = state.draggable.offset
-                // Anchors arrive after first measure; park the sheet off-screen until then.
-                IntOffset(0, if (y.isNaN()) Int.MAX_VALUE / 2 else y.toInt())
+                translationY = if (y.isNaN()) size.height else y.coerceIn(0f, size.height)
             }
+            .semantics { if (!drawerVisible) hideFromAccessibility() }
             .background(
                 NgColors.Surface.copy(
                     alpha = if (translucent) SHEET_ALPHA_BLURRED else SHEET_ALPHA_SOLID,

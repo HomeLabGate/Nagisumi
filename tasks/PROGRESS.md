@@ -174,3 +174,5 @@ A54 verification uses synthetic fixtures and does not change the default launche
 - [ ] 116 [Fill remaining Ink pack assets without redrawing approved marks](116-ink-additional-assets.md)
 - [ ] 117 [Give standalone Nagisumi apps consistent display names](117-brand-display-labels.md) (proposal ready; no labels changed)
 - [ ] 118 [Optional Shizuku browser for shared Android/data](118-files-shizuku-shared-data.md) (read-only first; A54 access not verified)
+- [ ] 119 [Make daily launcher motion smooth and consistent](119-daily-launcher-motion.md)
+- [ ] 120 [Evaluate the spare Galaxy A01 as a ROM test target](120-a01-rom-readiness.md) (research only; exact model and compatibility required)

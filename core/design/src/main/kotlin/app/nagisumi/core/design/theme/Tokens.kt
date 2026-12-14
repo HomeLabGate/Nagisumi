@@ -3,12 +3,17 @@
 package app.nagisumi.core.design.theme
 
 import android.content.Context
+import android.database.ContentObserver
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -111,10 +116,25 @@ object NgMotion {
     fun <T> gentleOrFade(reduced: Boolean): AnimationSpec<T> =
         if (reduced) fade() else gentle()
 
-    /** [reduced] for the current composition; re-read when the context changes. */
+    /** Keep the accessibility setting current without a settings-provider call per frame. */
     @Composable
     fun rememberReduced(): Boolean {
         val context = LocalContext.current
-        return remember(context) { reduced(context) }
+        val value = remember(context) { mutableStateOf(reduced(context)) }
+        DisposableEffect(context) {
+            val resolver = context.contentResolver
+            val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+                override fun onChange(selfChange: Boolean) {
+                    value.value = reduced(context)
+                }
+            }
+            resolver.registerContentObserver(
+                Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE),
+                false,
+                observer,
+            )
+            onDispose { resolver.unregisterContentObserver(observer) }
+        }
+        return value.value
     }
 }

@@ -51,6 +51,8 @@ val packIcons: List<PackIcon> = listOf(
     PackIcon("Voice", R.drawable.ink_voice),
     PackIcon("Icon Packs", R.drawable.ink_packs),
     PackIcon("Wallpapers", R.drawable.ink_wallpapers),
+    PackIcon("Nagisumi Web", R.drawable.ink_web),
+    PackIcon("Nagisumi Downloads", R.drawable.ink_downloads),
     PackIcon("Phone", R.drawable.icon_phone),
     PackIcon("Messages", R.drawable.icon_messages),
     PackIcon("Camera", R.drawable.icon_camera),

@@ -2,8 +2,6 @@
 // Copyright (C) 2026 Pourya FA
 package app.nagisumi.home.ui
 
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.produceState
@@ -22,7 +20,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.compose.NavHost
+import app.nagisumi.core.design.components.NagisumiNavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import app.nagisumi.core.crash.feature.settings.CrashLogScreen
@@ -87,13 +85,9 @@ fun AppNav(
     LaunchedEffect(initialRoute) {
         if (initialRoute == Routes.VOICE) nav.navigate(Routes.VOICE)
     }
-    NavHost(
+    NagisumiNavHost(
         navController = nav,
         startDestination = Routes.HOME,
-        enterTransition = { fadeIn() },
-        exitTransition = { fadeOut() },
-        popEnterTransition = { fadeIn() },
-        popExitTransition = { fadeOut() },
     ) {
         composable(Routes.HOME) {
             HomeRoot(

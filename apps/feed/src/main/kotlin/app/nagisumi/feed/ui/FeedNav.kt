@@ -4,8 +4,6 @@ package app.nagisumi.feed.ui
 
 import android.content.Context
 import android.net.Uri
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
@@ -22,7 +20,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavType
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.navArgument
-import androidx.navigation.compose.NavHost
+import app.nagisumi.core.design.components.NagisumiNavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import app.nagisumi.core.design.components.FloatingGlassNav
@@ -73,13 +71,9 @@ internal fun FeedNav(model: FeedModel) {
         if (destination != null) nav.navigate(destination)
     }
     Box(Modifier.fillMaxSize()) {
-        NavHost(
+        NagisumiNavHost(
             navController = nav,
             startDestination = Routes.HOME,
-            enterTransition = { fadeIn() },
-            exitTransition = { fadeOut() },
-            popEnterTransition = { fadeIn() },
-            popExitTransition = { fadeOut() },
         ) {
             composable(Routes.HOME) {
                 FeedScreen(

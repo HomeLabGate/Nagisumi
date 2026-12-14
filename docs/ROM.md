@@ -195,3 +195,13 @@ upstream tree to build on.
    <https://github-wiki-see.page/m/TrebleDroid/treble_experimentations/wiki/How-to-build-a-GSI%3F>
 10. AOSP, Privileged permission allowlist:
     <https://source.android.com/docs/core/permissions/perms-allowlist?authuser=6>
+
+## Optional lab device: Galaxy A01
+
+The A01 would be a **test target**, not the build computer. [AOSP's workstation requirements](https://source.android.com/docs/setup/start/requirements)
+recommend at least 400 GB free for a current checkout and build. Do not copy the A54 instructions to
+the A01. [Samsung documents Android 12 for SM-A015F](https://www.samsung.com/africa_en/support/model/SM-A015FZBDXFE/);
+the current Nagisumi app baseline is Android 13 (API 33). The presence of an unofficial tree for one
+A01 model does not establish unlock availability, stock restore compatibility, or an Android 13+
+base for others. See [task 120](../tasks/120-a01-rom-readiness.md). A ROM is not needed to use the
+launcher every day.

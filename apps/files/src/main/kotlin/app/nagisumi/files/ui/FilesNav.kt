@@ -9,7 +9,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavType
-import androidx.navigation.compose.NavHost
+import app.nagisumi.core.design.components.NagisumiNavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
@@ -34,7 +34,7 @@ import kotlinx.coroutines.withContext
 @Composable
 internal fun FilesNav(container: AppContainer) {
     val nav = rememberNavController()
-    NavHost(navController = nav, startDestination = "home") {
+    NagisumiNavHost(navController = nav, startDestination = "home") {
         composable("home") {
             FilesHomeScreen(
                 onBrowse = { nav.navigate("browse/${FileRoute.encode(it)}") },

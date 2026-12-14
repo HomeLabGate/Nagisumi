@@ -29,7 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.compose.NavHost
+import app.nagisumi.core.design.components.NagisumiNavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.NavType
 import androidx.navigation.compose.rememberNavController
@@ -79,7 +79,7 @@ fun SheetTitle(text: String) {
 internal fun PlayerNav(container: AppContainer) {
     val nav = rememberNavController()
     var tab by rememberSaveable { mutableIntStateOf(0) }
-    NavHost(navController = nav, startDestination = "home") {
+    NagisumiNavHost(navController = nav, startDestination = "home") {
         composable("home") {
             if (tab == 1) {
                 WatchHomeScreen(

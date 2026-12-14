@@ -8,12 +8,10 @@ import android.content.ContextWrapper
 import android.view.WindowManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalView
 import androidx.core.content.ContextCompat
 import java.util.function.Consumer
@@ -48,24 +46,27 @@ fun rememberCrossWindowBlurEnabled(): Boolean {
     return enabled
 }
 
-/** Blurs the wallpaper behind the window by up to 40 px as [fraction] goes from 0 to 1. */
+/** Set wallpaper blur only at the drawer's settled open/closed boundaries. */
 @Composable
-fun WindowBlurEffect(enabled: Boolean, fraction: () -> Float) {
-    val window = LocalView.current.context.findActivity()?.window
-    LaunchedEffect(window, enabled) {
-        if (window == null) return@LaunchedEffect
-        if (!enabled) {
-            apply(window, 0)
-            return@LaunchedEffect
+fun WindowBlurEffect(enabled: Boolean) {
+    val view = LocalView.current
+    val window = remember(view) { view.context.findActivity()?.window }
+    DisposableEffect(window, enabled) {
+        if (enabled && window != null) {
+            apply(window, MAX_BLUR_RADIUS_PX)
         }
-        snapshotFlow { (fraction() * MAX_BLUR_RADIUS_PX).toInt() }.collect { apply(window, it) }
+        onDispose {
+            if (enabled && window != null) apply(window, 0)
+        }
     }
 }
 
 private fun apply(window: android.view.Window, radius: Int) {
     val attributes = window.attributes
-    if (attributes.blurBehindRadius == radius) return
-    window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+    val blur = WindowManager.LayoutParams.FLAG_BLUR_BEHIND
+    val flags = if (radius == 0) attributes.flags and blur.inv() else attributes.flags or blur
+    if (attributes.blurBehindRadius == radius && attributes.flags == flags) return
+    attributes.flags = flags
     attributes.blurBehindRadius = radius
     window.attributes = attributes
 }

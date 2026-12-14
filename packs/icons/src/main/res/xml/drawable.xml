@@ -16,6 +16,8 @@
     <item drawable="ink_voice"/>
     <item drawable="ink_packs"/>
     <item drawable="ink_wallpapers"/>
+    <item drawable="ink_web"/>
+    <item drawable="ink_downloads"/>
     <category title="System apps"/>
     <item drawable="icon_phone"/>
     <item drawable="icon_messages"/>

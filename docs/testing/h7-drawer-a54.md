@@ -230,3 +230,121 @@ and 26/464 on Back, versus the original's 97/573 and 34/456. Median p99 was 28/2
 versus 30/30 ms. Ordinary open results were mixed across the two comparisons.
 The broader H7 smoothness gate remains open. Restored the original QA APK, checked
 its SHA-256 and verified daily Home was foreground and still held the Home role.
+
+## Process-cold drawer accessibility experiment · 14 December
+
+Compared the exact `1e69574` source with one change: keep the precomposed drawer
+grid drawn, but do not publish the offscreen or still-entering drawer's
+accessibility descendants until open settle. No changes to gestures, search
+layout, keyboard insets, artwork or animation timing. The search field already
+waits for open settle before accepting input.
+
+A54, wireless ADB, same test-only package and data, arm64 debug APK with native
+ASR skipped. Four process-cold starts per build, in candidate/control order
+twice with two starts per block. Wait eight seconds after activity launch; then
+run the same 350 ms swipe and Back once cold and once warm. Reset package gfxinfo
+per gesture. No hierarchy dump while preparing or measuring those four gestures;
+Back must leave the test activity focused. Battery 35.9–36.0 °C.
+
+| Gesture | Control misses / frames | Candidate misses / frames | Median p99, control → candidate | Frames >33.3 ms, control → candidate |
+| --- | ---: | ---: | ---: | ---: |
+| Cold open | 103 / 177 | 123 / 278 | 95 → 87 ms | 86 → 83 |
+| Cold Back | 84 / 267 | 74 / 270 | 61 → 65 ms | 39 → 33 |
+| Warm open | 117 / 364 | 89 / 434 | 44 → 41 ms | 57 → 28 |
+| Warm Back | 53 / 335 | 52 / 333 | 40 → 40 ms | 8 → 8 |
+
+After the first input event (1.2-second window), one Perfetto trace per build
+showed Compose semantics checks dropping from 313.7 to 155.1 ms total and
+semantics bounds updates from 258.3 to 173.0 ms. These are slice durations, not
+end-to-end savings. The candidate rendered more cold-open frames, so the lower
+miss fraction alone does not prove the cold animation is consistently smooth.
+The clearest gain is normal repeat opening; cold opens still produce long frames.
+
+The candidate passed the A54 drawer open, Back, populated and blank search
+dismissal, index visibility and clean reopen check. The two launcher JVM
+suites passed 90 tests. The accessibility tree was checked after settle;
+spoken TalkBack order, reduced motion and native voice were not verified.
+
+As a diagnostic only, force-compiling the unchanged QA APK with Android's
+`speed` mode did not eliminate the cold stalls: two cold opens missed 40/60
+frames and had p99 readings of 150 and 93 ms at 36.3 °C. This is not a matched
+release build or proof about launch-time profile coverage. The compilation
+experiment was limited to the QA package.
+
+A separate incremental experiment also pruned the covered desktop's
+accessibility children. At 36.3–36.4 °C it still had long cold-open frames
+(62/168 misses, p99 133 and 93 ms); drawer-only control in that
+short follow-up had 63/133 misses, p99 81 and 93 ms. Do not stack it
+on the retained candidate. The original QA APK was restored and verified by
+SHA-256, with the original daily Home role and activity intact.
+
+Keep H7, 119 and 121 open. Do not promote this experiment to the signed daily
+build until cold motion and spoken accessibility are verified on a release-like
+QA build. Raw traces, on-device hierarchies and device identifiers are not
+included in this note.
+
+## Release-like comparison · 14 December
+
+**Decision:** Keep the current H7 source at `1e69574`. Do not carry the
+experimental drawer semantics change into the signed preview. The serious,
+repeatable cold stutter from the debug benchmark did not reproduce on the
+optimized control. The semantics candidate saves some accessibility processing,
+but did not produce a repeatable release-mode responsiveness advantage.
+
+### Research and setup
+
+- [Android's benchmark guidance](https://developer.android.com/topic/performance/benchmarking/macrobenchmark-overview)
+  calls for a non-debuggable, preferably minified target. The earlier tests used
+  a debug APK, which made the result useful for diagnosis but not a release gate.
+- [ProfileInstaller guidance](https://developer.android.com/topic/performance/baselineprofiles/manually-create-measure)
+  documents a manual profile install and `speed-profile` compilation. Test both
+  builds in this mode and also test ordinary sideloads without forcing either step.
+- [Perfetto FrameTimeline](https://perfetto.dev/docs/data-sources/frametimeline)
+  separates app deadline misses from compositor scheduling. These counts are
+  not interchangeable with `gfxinfo` missed deadlines.
+- [AOSP shell swipe implementation](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/services/core/java/com/android/server/input/InputShellCommand.java)
+  waits for motion event processing; the repeatable synthetic swipe is not a
+  substitute for judging the feel with a finger.
+
+Same Galaxy A54 and same test-only package, signer, settings, wallpaper and Home
+role throughout. Install and benchmark only the profileable, minified,
+non-debuggable arm64 QA variants of `1e69574` and `90acd1a3`, with native
+ASR skipped in both. Both carried the embedded baseline profile and confirmed
+successful profile installation in the compiled tests. On each QA process
+start, wait either two or eight seconds, then run swipe up and Back once cold
+and once again warm. Reset package counters independently per gesture. No
+hierarchy polling during the measured swipes. The ordinary sideloads ran
+candidate → control → candidate; their first open included a separate trace.
+
+### Results
+
+| Build and condition | Cold-open misses / frames | Cold-open per-run p99 | Cold-open frames >33.3 ms | Warm-open misses / frames |
+| --- | ---: | --- | ---: | ---: |
+| Debug control, previous session | 103 / 177 | 95 ms median | 86 | 117 / 364 |
+| Release-like control, profile compiled | 7 / 526 | 22, 14, 22, 16 ms | 0 | 6 / 537 |
+| Release-like candidate, profile compiled | 7 / 508 | 200, 16, 12, 14 ms | 3 | 11 / 530 |
+| Release-like control, ordinary sideload | 19 / 383 | 36, 17, 18 ms | 1 | 6 / 265 |
+| Release-like candidate, ordinary sideloads | 41 / 765 | 28, 22, 25, 34, 19, 20 ms | 3 | 9 / 531 |
+
+The ordinary-sideload cold rows include each first-after-update trace; the
+profile-compiled rows exclude the additional trace run. The candidate's one
+profile-compiled outlier occurred on its first recorded open after update.
+An ordinary-sideload control first swipe had one ~39 ms frame; the following
+process-cold opens peaked below 19 ms in the recorded framestats. This is not
+a claim of zero dropped frames. One optimized trace per variant showed
+semantics check totals of 35.2 ms for the control and 6.0 ms for the candidate,
+but broadly smooth app frames in both; the candidate also had more on-time
+frames tagged Buffer Stuffing. Retain the control rather than claiming this
+change fixes a release problem or changing accessibility behavior unnecessarily.
+
+The phone's real daily Home is still its earlier shared-dock build and was not
+updated. QA measurements do not sign off the installed daily build, spoken
+TalkBack, cross-window blur or native dictation. Keep broader tasks 119 and 121
+open.
+
+
+On the chosen release-like control, short slow drag stayed closed, long slow
+drag opened, and rapid Back/reopen worked. Search, index visibility and keyboard
+dismissal with both a blank field and a synthetic populated query passed.
+The original QA APK bytes and daily Home role/activity were verified after
+the tests. No external app launch or spoken screen-reader test was run here.

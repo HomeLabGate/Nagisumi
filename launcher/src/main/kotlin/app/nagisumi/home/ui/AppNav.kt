@@ -12,10 +12,13 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -26,6 +29,8 @@ import androidx.navigation.compose.rememberNavController
 import app.nagisumi.core.crash.feature.settings.CrashLogScreen
 import app.nagisumi.core.design.components.LicenseText
 import app.nagisumi.core.design.components.OpenSourceLicensesScreen
+import app.nagisumi.home.LauncherEntry
+import app.nagisumi.home.LauncherEntryRequest
 import app.nagisumi.home.NagisumiApp
 import app.nagisumi.home.R
 import app.nagisumi.home.system.HomeRole
@@ -40,6 +45,7 @@ import app.nagisumi.home.ui.settings.ServersSettingsScreen
 import app.nagisumi.home.ui.settings.SettingsScreen
 import app.nagisumi.home.ui.settings.UpdatesSection
 import app.nagisumi.home.ui.settings.VoiceSettingsScreen
+import app.nagisumi.home.ui.settings.rememberVoiceProfilePicker
 import app.nagisumi.home.data.IconPackInfo
 import app.nagisumi.launcher.core.BackupError
 import app.nagisumi.launcher.core.Outcome
@@ -61,11 +67,12 @@ object Routes {
 
 /** Home is the start destination; every other screen is one back press away. */
 @Composable
-fun AppNav(
+internal fun AppNav(
     viewModel: HomeViewModel,
     onClockClick: () -> Unit,
     onAlarmClick: () -> Unit,
-    initialRoute: String? = null,
+    entryRequest: LauncherEntryRequest?,
+    onEntryHandled: (LauncherEntryRequest) -> Unit,
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val settingsLoaded by viewModel.settingsLoaded.collectAsStateWithLifecycle()
@@ -82,10 +89,59 @@ fun AppNav(
         return
     }
     val nav = rememberNavController()
-    // Deep link from the voice IME (task 080): open Settings → Voice.
-    LaunchedEffect(initialRoute) {
-        if (initialRoute == Routes.VOICE) nav.navigate(Routes.VOICE)
+    var desktopRequest by rememberSaveable { mutableLongStateOf(0L) }
+    LaunchedEffect(entryRequest) {
+        val request = entryRequest ?: return@LaunchedEffect
+        when (request.entry) {
+            LauncherEntry.Desktop -> {
+                nav.popBackStack(Routes.HOME, inclusive = false)
+                desktopRequest += 1
+            }
+            LauncherEntry.Voice -> nav.navigate(Routes.VOICE) { launchSingleTop = true }
+        }
+        onEntryHandled(request)
     }
+
+    // A Home intent can pop Settings before an external document result arrives.
+    val documentContext = LocalContext.current
+    val scope = rememberCoroutineScope()
+    fun toast(message: Int) = Toast.makeText(documentContext, message, Toast.LENGTH_SHORT).show()
+    val exportPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                toast(
+                    if (viewModel.exportSettings(uri)) {
+                        R.string.backup_exported
+                    } else {
+                        R.string.backup_export_failed
+                    },
+                )
+            }
+        }
+    }
+    val restorePicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                toast(
+                    when (val result = viewModel.restoreSettings(uri)) {
+                        is Outcome.Success -> R.string.backup_restored
+                        is Outcome.Failure -> when (result.reason) {
+                            BackupError.TooBig -> R.string.backup_too_big
+                            BackupError.NotJson -> R.string.backup_not_json
+                            BackupError.WrongFormat -> R.string.backup_wrong_format
+                            BackupError.NewerSchema -> R.string.backup_newer
+                        }
+                    },
+                )
+            }
+        }
+    }
+    var importedProfileVersion by rememberSaveable { mutableIntStateOf(0) }
+    val importVoiceProfile = rememberVoiceProfilePicker { importedProfileVersion += 1 }
     NagisumiNavHost(
         navController = nav,
         startDestination = Routes.HOME,
@@ -93,6 +149,7 @@ fun AppNav(
         composable(Routes.HOME) {
             HomeRoot(
                 viewModel = viewModel,
+                desktopRequest = desktopRequest,
                 onClockClick = onClockClick,
                 onAlarmClick = onAlarmClick,
                 onOpenHiddenApps = { nav.navigate(Routes.HIDDEN) },
@@ -107,42 +164,6 @@ fun AppNav(
             val roleRequest = rememberLauncherForActivityResult(
                 ActivityResultContracts.StartActivityForResult(),
             ) { isDefault = HomeRole.isHeld(context) }
-            val scope = rememberCoroutineScope()
-            fun toast(message: Int) = Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
-            val exportPicker = rememberLauncherForActivityResult(
-                ActivityResultContracts.CreateDocument("application/json"),
-            ) { uri ->
-                if (uri != null) {
-                    scope.launch {
-                        toast(
-                            if (viewModel.exportSettings(uri)) {
-                                R.string.backup_exported
-                            } else {
-                                R.string.backup_export_failed
-                            },
-                        )
-                    }
-                }
-            }
-            val restorePicker = rememberLauncherForActivityResult(
-                ActivityResultContracts.OpenDocument(),
-            ) { uri ->
-                if (uri != null) {
-                    scope.launch {
-                        toast(
-                            when (val result = viewModel.restoreSettings(uri)) {
-                                is Outcome.Success -> R.string.backup_restored
-                                is Outcome.Failure -> when (result.reason) {
-                                    BackupError.TooBig -> R.string.backup_too_big
-                                    BackupError.NotJson -> R.string.backup_not_json
-                                    BackupError.WrongFormat -> R.string.backup_wrong_format
-                                    BackupError.NewerSchema -> R.string.backup_newer
-                                }
-                            },
-                        )
-                    }
-                }
-            }
             val backupFileName = stringResource(R.string.settings_backup_file)
             // Activity-scoped, shared with Settings → Apps; creating it does
             // not fetch anything, Updates checks only on tap.
@@ -199,7 +220,11 @@ fun AppNav(
             )
         }
         composable(Routes.VOICE) {
-            VoiceSettingsScreen(onBack = { nav.popBackStack() })
+            VoiceSettingsScreen(
+                onBack = { nav.popBackStack() },
+                onImportProfile = importVoiceProfile,
+                importedProfileVersion = importedProfileVersion,
+            )
         }
         composable(Routes.LICENCES) {
             val context = LocalContext.current

@@ -201,4 +201,4 @@ was not selected. Broader tasks 119 and 121 remain open.
 - [x] 128 [Handle first-swipe release and avoid drawer grid reconstruction](../docs/testing/h7-drawer-a54.md#first-swipe-and-grid-reconstruction-fix--14-december) — 2026-12-14 — unit tests
 
 - [x] 129 [Validate H7 in an optimized A54 QA build](../docs/testing/h7-drawer-a54.md#release-like-comparison--14-december) — 2026-12-14 — build only (A54 QA evidence in note; signed update not installed)
-- [ ] 130 [H1: Return to the desktop on a fresh system Home request](../docs/handoffs/family-review-2026-12-14.md#home-and-voice--nagisumi)
+- [ ] 130 [H1: Return to the desktop on a fresh system Home request](../docs/testing/h1-home-intent.md) (QA candidate; remaining owner checks in note)

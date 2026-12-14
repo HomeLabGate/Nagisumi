@@ -3,10 +3,6 @@
 package app.nagisumi.home.ui.settings
 
 import android.content.Intent
-import android.net.Uri
-import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import android.provider.Settings
 import android.text.format.Formatter
 import android.view.inputmethod.InputMethodManager
@@ -31,7 +27,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nagisumi.core.design.components.GlassPill
@@ -46,7 +41,6 @@ import app.nagisumi.core.design.components.collapsedState
 import app.nagisumi.core.design.theme.NgSpace
 import app.nagisumi.home.R
 import app.nagisumi.voice.asr.AuthType
-import app.nagisumi.voice.asr.DewtypeProfileImport
 import app.nagisumi.voice.asr.ProfileSecrets
 import app.nagisumi.voice.asr.UrlPolicy
 import app.nagisumi.voice.ime.CustomRewriteStyle
@@ -75,9 +69,12 @@ private val SESSION_LIMITS = listOf(60, 120, 300, 600)
  * on the next input view.
  */
 @Composable
-fun VoiceSettingsScreen(onBack: () -> Unit) {
+fun VoiceSettingsScreen(
+    onBack: () -> Unit,
+    onImportProfile: () -> Unit,
+    importedProfileVersion: Int,
+) {
     val context = LocalContext.current
-    val resources = LocalResources.current
     val store = remember(context) { VoiceSettingsStore(context) }
     val packStore = remember(context) { PackStore.inFilesDir(context.filesDir) }
     var settings by remember { mutableStateOf(store.load()) }
@@ -118,27 +115,8 @@ fun VoiceSettingsScreen(onBack: () -> Unit) {
         secrets = transform(secrets)
         secretsStore.save(secrets)
     }
-    val importLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument(),
-    ) { uri: Uri? ->
-        if (uri != null) {
-            val text = runCatching {
-                context.contentResolver.openInputStream(uri)?.bufferedReader()?.readText()
-            }.getOrNull()
-            val message = when (val result = text?.let { DewtypeProfileImport.parse(it) }) {
-                is DewtypeProfileImport.Result.Ok -> {
-                    settings = settings.copy(
-                        engine = VoiceEngine.SERVER,
-                        serverProfile = result.profile,
-                    )
-                    store.save(settings)
-                    resources.getString(R.string.voice_server_imported, result.profile.name)
-                }
-                is DewtypeProfileImport.Result.Rejected -> result.reason
-                null -> resources.getString(R.string.voice_server_import_failed)
-            }
-            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
-        }
+    LaunchedEffect(importedProfileVersion) {
+        if (importedProfileVersion != 0) settings = store.load()
     }
     val listState = rememberLazyListState()
     val collapsed by listState.collapsedState()
@@ -364,7 +342,7 @@ fun VoiceSettingsScreen(onBack: () -> Unit) {
                             title = stringResource(R.string.voice_server_import),
                             subtitle = stringResource(R.string.voice_server_import_summary),
                             onClick = {
-                                importLauncher.launch(arrayOf("application/json", "text/*"))
+                                onImportProfile()
                             },
                         )
                     }

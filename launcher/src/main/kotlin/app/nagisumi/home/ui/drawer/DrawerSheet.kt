@@ -16,6 +16,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.anchoredDraggable
 import androidx.compose.foundation.gestures.animateTo
+import androidx.compose.foundation.gestures.snapTo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Column
@@ -156,6 +157,8 @@ class DrawerState(initial: DrawerValue, private val reducedMotion: Boolean = fal
 
     suspend fun close() =
         draggable.animateTo(DrawerValue.Closed, NgMotion.springOrFade(reducedMotion))
+
+    suspend fun snapClosed() = draggable.snapTo(DrawerValue.Closed)
 }
 
 @Composable
@@ -252,6 +255,7 @@ private class DrawerNestedScroll(private val state: DrawerState) : NestedScrollC
 @Composable
 fun DrawerSheet(
     state: DrawerState,
+    desktopRequest: Long,
     apps: List<AppEntry>,
     columns: Int,
     iconLoader: IconLoader,
@@ -267,7 +271,7 @@ fun DrawerSheet(
     translucent: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    var query by rememberSaveable { mutableStateOf("") }
+    var query by rememberSaveable(desktopRequest) { mutableStateOf("") }
     val results = remember(query, apps, roleDefaults) {
         SearchRanker.rank(query, apps, roleDefaults)
     }

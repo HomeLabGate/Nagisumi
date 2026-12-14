@@ -23,13 +23,23 @@ import app.nagisumi.home.ui.home.HomeViewModel
 class MainActivity : ComponentActivity() {
     private val viewModel: HomeViewModel by viewModels()
 
-    /** Route asked for by another Nagisumi surface (voice IME, task 080). */
-    private var initialRoute by mutableStateOf<String?>(null)
+    private var entryRequest by mutableStateOf<LauncherEntryRequest?>(null)
+    private var entryNumber = 0L
+
+    private fun receiveEntry(intent: Intent) {
+        val entry = launcherEntry(
+            action = intent.action,
+            hasHomeCategory = intent.hasCategory(Intent.CATEGORY_HOME),
+            route = intent.getStringExtra(EXTRA_OPEN_ROUTE),
+        ) ?: return
+        // Repeated, identical HOME or Voice intents are still distinct requests.
+        entryRequest = LauncherEntryRequest(++entryNumber, entry)
+    }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        initialRoute = intent.getStringExtra(EXTRA_OPEN_ROUTE)
+        receiveEntry(intent)
     }
 
     private fun openAlarms() {
@@ -75,7 +85,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        initialRoute = intent?.getStringExtra(EXTRA_OPEN_ROUTE)
+        // Recreation restores navigation; it is not a fresh Home or Voice invocation.
+        if (savedInstanceState == null) intent?.let(::receiveEntry)
         enableEdgeToEdge()
         onBackPressedDispatcher.addCallback(
             this,
@@ -91,7 +102,8 @@ class MainActivity : ComponentActivity() {
                     viewModel = viewModel,
                     onClockClick = ::openAlarms,
                     onAlarmClick = ::openAlarmCard,
-                    initialRoute = initialRoute,
+                    entryRequest = entryRequest,
+                    onEntryHandled = { if (entryRequest == it) entryRequest = null },
                 )
             }
         }

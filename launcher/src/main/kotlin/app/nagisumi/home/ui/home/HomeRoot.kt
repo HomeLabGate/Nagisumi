@@ -21,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -28,6 +29,8 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
@@ -65,6 +68,7 @@ private const val PAGE_COUNT = 2
 @Composable
 fun HomeRoot(
     viewModel: HomeViewModel,
+    desktopRequest: Long,
     onClockClick: () -> Unit,
     onAlarmClick: () -> Unit,
     onOpenHiddenApps: () -> Unit,
@@ -105,6 +109,26 @@ fun HomeRoot(
     var pickingWallpaper by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf<MenuTarget?>(null) }
     var menu by remember { mutableStateOf<MenuTarget?>(null) }
+    var handledDesktopRequest by rememberSaveable { mutableLongStateOf(0L) }
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    LaunchedEffect(desktopRequest) {
+        if (desktopRequest == handledDesktopRequest) return@LaunchedEffect
+        handledDesktopRequest = desktopRequest
+        quickPanelOpen = false
+        pickSlot = null
+        pickingWidget = false
+        widgetMenu = null
+        homeMenuAt = null
+        pickingWallpaper = false
+        renaming = null
+        menu = null
+        focusManager.clearFocus(force = true)
+        keyboard?.hide()
+        openSaved = false
+        pagerState.requestScrollToPage(0)
+        drawer.snapClosed()
+    }
     fun launchApp(key: AppKey, bounds: Rect?): Boolean {
         val launched = viewModel.launch(key, bounds)
         if (!launched) {
@@ -255,6 +279,7 @@ fun HomeRoot(
             )
             DrawerSheet(
                 state = drawer,
+                desktopRequest = desktopRequest,
                 apps = apps,
                 columns = settings.drawerColumns,
                 iconLoader = viewModel.iconLoader,

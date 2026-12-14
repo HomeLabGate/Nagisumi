@@ -173,15 +173,13 @@ fun rememberDrawerState(initiallyOpen: Boolean): DrawerState {
 }
 
 /**
- * Drives the sheet from vertical drags anywhere inside [content]'s box, and keeps list scrolling
- * from fighting the sheet: dragging down at the top of the grid pulls the sheet closed.
+ * Handles the direct drawer drag. Widgets can opt out without changing the drawer's anchors.
  */
 @OptIn(ExperimentalFoundationApi::class)
-@Composable
-fun Modifier.drawerDraggable(state: DrawerState): Modifier {
-    val connection = remember(state) { DrawerNestedScroll(state) }
+fun Modifier.drawerDraggable(state: DrawerState, enabled: Boolean): Modifier {
     return this
-        .pointerInput(state) {
+        .pointerInput(state, enabled) {
+            if (!enabled) return@pointerInput
             awaitEachGesture {
                 val down = awaitFirstDown(
                     requireUnconsumed = false, pass = PointerEventPass.Initial,
@@ -201,8 +199,7 @@ fun Modifier.drawerDraggable(state: DrawerState): Modifier {
                 }
             }
         }
-        .anchoredDraggable(state.draggable, Orientation.Vertical)
-        .nestedScroll(connection)
+        .anchoredDraggable(state.draggable, Orientation.Vertical, enabled = enabled)
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -300,8 +297,11 @@ fun DrawerSheet(
     }
 
     val chrome = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+    val drawerScrollConnection = remember(state) { DrawerNestedScroll(state) }
     Column(
+        // Only drawer descendants hand their vertical scroll to the sheet, never Home widgets.
         modifier
+            .nestedScroll(drawerScrollConnection)
             .fillMaxSize()
             .onSizeChanged { size ->
                 val closed = size.height.toFloat()

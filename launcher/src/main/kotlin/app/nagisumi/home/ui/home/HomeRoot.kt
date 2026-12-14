@@ -188,9 +188,17 @@ fun HomeRoot(
         }
     }
 
+    val gestureSurface = homeGestureSurface(
+        pagerState.currentPage, pagerState.settledPage, drawerVisible,
+    )
     Box(
         Modifier.fillMaxSize().then(
-            if (settings.simpleHome) Modifier else Modifier.drawerDraggable(drawer),
+            if (settings.simpleHome) Modifier else {
+                Modifier.drawerDraggable(
+                    state = drawer,
+                    enabled = gestureSurface != HomeGestureSurface.Widgets,
+                )
+            },
         ),
     ) {
         if (settings.simpleHome) {
@@ -251,6 +259,11 @@ fun HomeRoot(
                 onDockLongClick = { key, bounds ->
                     val label = apps.firstOrNull { it.key == key }?.label ?: key.packageName
                     menu = MenuTarget(key, label, bounds, inDock = true)
+                },
+                canSwipeDown = {
+                    homeGestureSurface(
+                        pagerState.currentPage, pagerState.settledPage, drawer.visible,
+                    ) == HomeGestureSurface.Desktop
                 },
                 onSwipeDown = { StatusBar.expandNotifications(context) },
                 onPinchIn = onOpenSettings,

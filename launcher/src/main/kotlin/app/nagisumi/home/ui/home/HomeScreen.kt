@@ -81,6 +81,7 @@ fun HomeScreen(
     pagerState: PagerState,
     widgetsPage: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    canSwipeDown: () -> Boolean = { true },
     banner: (@Composable () -> Unit)? = null,
 ) {
     Box(
@@ -100,7 +101,7 @@ fun HomeScreen(
                     WindowInsets.safeDrawing
                 },
             )
-            .homeGestures(onSwipeDown, onPinchIn)
+            .homeGestures(canSwipeDown, onSwipeDown, onPinchIn)
             .pointerInput(onLongPressEmpty) {
                 // Children (clock, dock) handle their own presses; this fires on bare space.
                 detectTapGestures(
@@ -111,7 +112,7 @@ fun HomeScreen(
             }
             .padding(horizontal = NgSpace.screenH),
     ) {
-        // Horizontal pager here, vertical drawer drag on the root: the axes do not compete.
+        // Horizontal page changes remain independent of vertical widget scrolling.
         HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
             if (page == 0) {
                 Column(Modifier.padding(top = NgSpace.xl)) {

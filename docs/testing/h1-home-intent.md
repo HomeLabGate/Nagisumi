@@ -21,7 +21,26 @@ pop does not unregister a pending result.
 - Two identical Home intents each left Settings and returned to desktop.
 - Explicit Settings → Voice routing and Home from Voice both passed.
 
-The exact previous QA APK was restored after testing. No daily install or
-release. Keep H1 open until checked with an open dock picker, app menu and
-Simple Home panel, and with a synthetic external document/widget result and
-rotation. Do not use real private files as fixtures.
+The remaining A54 checks passed in a separate, scratch-only QA fixture:
+
+- Home canceled an open dock pick; the next drawer open was normal.
+- Home dismissed a desktop long-press menu, the Simple Home panel, and the
+  widget picker. The Simple Home mode itself did not change.
+- A simulated widget-permission cancellation still reached the host after
+  Home dismissed the picker, releasing the temporary widget ID.
+- After Home popped Settings, a synthetic export result still completed.
+  After Home popped Voice, a synthetic invalid document result was handled
+  and did not import a profile. The fixture injected an Activity Result
+  registry as described in the
+  [Android Activity Result testing guide](https://developer.android.com/training/basics/intents/result).
+  The system file picker was not opened and no personal files were used.
+- Rotating the QA activity preserved the open drawer. A fresh Home intent
+  in landscape closed it and returned to the first desktop page. The QA
+  activity was returned to portrait.
+
+The QA APK had a separate identity and did not hold the Home role. Its exact
+original APK bytes were restored and the daily Home role and foreground
+activity were verified. The scratch fixture is not included in the source
+branch or a release; the daily launcher was not upgraded. External system
+picker UI and an actual widget provider's configuration screen were not
+opened in these synthetic tests.

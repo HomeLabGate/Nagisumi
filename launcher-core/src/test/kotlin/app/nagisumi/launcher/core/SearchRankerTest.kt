@@ -163,6 +163,45 @@ class SearchRankerTest {
         assertEquals(listOf("Music"), labels(ranked))
     }
 
+    @Test
+    fun sentencePunctuationDoesNotHideExactApp() {
+        val apps = listOf(app("Maps", "com.example.maps"), app("Maps Go", "com.example.go"))
+
+        for (query in listOf("Maps.", "Maps…", "“Maps.”", "Maps。")) {
+            assertEquals(query, listOf("Maps", "Maps Go"), labels(SearchRanker.rank(query, apps)))
+        }
+    }
+
+    @Test
+    fun rtlPunctuationAndBidiFormattingDoNotHideExactApp() {
+        val apps = listOf(app("نقشه", "com.example.maps"), app("تقویم", "com.example.calendar"))
+
+        val result = SearchRanker.rank("\u2067نقشه؟\u2069", apps)
+
+        assertEquals(listOf("نقشه"), labels(result))
+    }
+
+    @Test
+    fun punctuationSeparatesWordsInLabelsAndQueries() {
+        val apps = listOf(app("Google-Maps", "com.example.maps"))
+
+        assertEquals(listOf("Google-Maps"), labels(SearchRanker.rank("Google, Maps.", apps)))
+        assertTrue(SearchRanker.rank("… ؟.", apps).isEmpty())
+    }
+
+    @Test
+    fun punctuationDoesNotDisableRoleShortcut() {
+        val apps = listOf(app("Documents", "com.example.documentsui"))
+
+        val result = SearchRanker.rank(
+            "files.",
+            apps,
+            mapOf(AppRole.FILES to "com.example.documentsui"),
+        )
+
+        assertEquals(listOf("Documents"), labels(result))
+    }
+
     private fun labels(apps: List<AppEntry>): List<String> = apps.map { it.label }
 
     private fun app(

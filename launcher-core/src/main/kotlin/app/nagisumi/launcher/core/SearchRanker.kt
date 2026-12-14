@@ -10,6 +10,9 @@ object SearchRanker {
     private val diacritics = Regex("\\p{M}+")
     private val wordSeparator = Regex("[^\\p{L}\\p{N}]+")
 
+    private val punctuationAndSpaces = Regex("[\\p{P}\\p{Z}\\s]+")
+    private val bidiFormatting = Regex("[\\u061C\\u200E\\u200F\\u202A-\\u202E\\u2066-\\u2069]")
+
     /**
      * [roleDefaults] maps each role to its resolved package. An exact role
      * keyword query ("files", "music", ...) ranks that role's default app
@@ -55,8 +58,11 @@ object SearchRanker {
     }
 
     private fun normalize(value: String): String {
-        val decomposed = Normalizer.normalize(value.trim(), Normalizer.Form.NFD)
-        return diacritics.replace(decomposed, "").lowercase(Locale.ROOT)
+        val decomposed = Normalizer.normalize(value, Normalizer.Form.NFD)
+        val plain = bidiFormatting.replace(diacritics.replace(decomposed, ""), "")
+        // Dictation may insert sentence punctuation. Match labels using the same
+        // separators, without changing what is displayed or handed to web search.
+        return punctuationAndSpaces.replace(plain, " ").trim().lowercase(Locale.ROOT)
     }
 
     private fun isSubsequence(query: String, label: String): Boolean {

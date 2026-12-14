@@ -6,6 +6,7 @@ import android.graphics.Rect
 import androidx.compose.animation.core.exponentialDecay
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.AnchoredDraggableState
@@ -72,6 +73,7 @@ import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import app.nagisumi.core.design.components.rememberHaptics
 import app.nagisumi.core.design.theme.NgColors
+import app.nagisumi.core.design.theme.NgGlass
 import app.nagisumi.core.design.theme.NgMotion
 import app.nagisumi.core.design.theme.NgRadius
 import app.nagisumi.core.design.theme.NgSpace
@@ -349,14 +351,25 @@ private fun SuiteRow(
     onLaunch: (AppKey, Rect?) -> Unit,
     onLongPress: (AppEntry, Rect) -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = NgSpace.screenH)) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = NgSpace.screenH)
+            .clip(NgRadius.Large)
+            .background(NgColors.SurfaceHigh)
+            .border(NgGlass.border, NgColors.Divider, NgRadius.Large),
+        verticalArrangement = Arrangement.spacedBy(NgSpace.s),
+    ) {
         BasicText(
             text = stringResource(R.string.drawer_suite_apps),
             style = NgType.label.copy(color = NgColors.TextSecondary),
-            modifier = Modifier.padding(vertical = NgSpace.xs),
+            modifier = Modifier.padding(start = NgSpace.l, top = NgSpace.m, end = NgSpace.l),
         )
         Row(
-            Modifier.horizontalScroll(rememberScrollState()),
+            Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(start = NgSpace.l, end = NgSpace.l, bottom = NgSpace.m),
             horizontalArrangement = Arrangement.spacedBy(NgSpace.l),
         ) {
             apps.forEach { app ->
@@ -390,7 +403,7 @@ private fun AppGrid(
 }
 
 @Composable
-private fun AppCell(
+internal fun AppCell(
     app: AppEntry,
     iconLoader: IconLoader,
     onLaunch: (AppKey, Rect?) -> Unit,

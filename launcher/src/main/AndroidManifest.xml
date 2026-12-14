@@ -5,9 +5,9 @@
     <!-- Suite-internal deep links (task 060): only apps signed with the
          suite key may call each other's DeepLinkActivity. -->
     <permission
-        android:name="app.nagisumi.permission.SUITE"
+        android:name="${nagisumiSuitePermission}"
         android:protectionLevel="signature" />
-    <uses-permission android:name="app.nagisumi.permission.SUITE" />
+    <uses-permission android:name="${nagisumiSuitePermission}" />
 
     <!-- ACTION_DELETE needs this on Android 9+; used by the long-press Uninstall row. -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
@@ -124,7 +124,7 @@
             android:name=".accounts.AccountsProvider"
             android:authorities="app.nagisumi.home.accounts"
             android:exported="true"
-            android:readPermission="app.nagisumi.permission.SUITE" />
+            android:readPermission="${nagisumiSuitePermission}" />
 
         <!-- Read-only grants are limited to the sanitized crash export in app cache. -->
         <provider

@@ -4,9 +4,9 @@
     <!-- Suite-internal access (task 060): only apps signed with the suite
          key may read the wallpaper provider. -->
     <permission
-        android:name="app.nagisumi.permission.SUITE"
+        android:name="${nagisumiSuitePermission}"
         android:protectionLevel="signature" />
-    <uses-permission android:name="app.nagisumi.permission.SUITE" />
+    <uses-permission android:name="${nagisumiSuitePermission}" />
     <uses-permission android:name="android.permission.SET_WALLPAPER" />
 
     <application
@@ -31,8 +31,8 @@
             android:name=".WallpaperProvider"
             android:authorities="app.nagisumi.wallpapers.provider"
             android:exported="true"
-            android:readPermission="app.nagisumi.permission.SUITE"
-            android:writePermission="app.nagisumi.permission.SUITE" />
+            android:readPermission="${nagisumiSuitePermission}"
+            android:writePermission="${nagisumiSuitePermission}" />
     </application>
 
 </manifest>

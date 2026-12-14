@@ -38,6 +38,11 @@ if (releaseKeys != null) {
 subprojects {
     plugins.withId("com.android.application") {
         extensions.configure<ApplicationExtension> {
+            // A locally signed preview must coexist with older debug APKs on Android.
+            defaultConfig {
+                manifestPlaceholders["nagisumiSuitePermission"] =
+                    "app.nagisumi.permission.SUITE_RELEASE"
+            }
             signingConfigs {
                 if (releaseKeys != null) {
                     create("release") {
@@ -51,6 +56,10 @@ subprojects {
                 }
             }
             buildTypes {
+                getByName("debug") {
+                    manifestPlaceholders["nagisumiSuitePermission"] =
+                        "app.nagisumi.permission.SUITE"
+                }
                 getByName("release") {
                     isMinifyEnabled = true
                     isShrinkResources = true

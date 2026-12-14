@@ -4,9 +4,9 @@
     <!-- Suite-internal deep links (task 060): only apps signed with the
          suite key may call each other's DeepLinkActivity. -->
     <permission
-        android:name="app.nagisumi.permission.SUITE"
+        android:name="${nagisumiSuitePermission}"
         android:protectionLevel="signature" />
-    <uses-permission android:name="app.nagisumi.permission.SUITE" />
+    <uses-permission android:name="${nagisumiSuitePermission}" />
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
@@ -83,7 +83,7 @@
             android:exported="true"
             android:excludeFromRecents="true"
             android:noHistory="true"
-            android:permission="app.nagisumi.permission.SUITE"
+            android:permission="${nagisumiSuitePermission}"
             android:theme="@android:style/Theme.Translucent.NoTitleBar">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

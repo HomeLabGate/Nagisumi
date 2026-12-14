@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Pourya FA
 package app.nagisumi.core.contracts
 
-const val SUITE_PERMISSION = "app.nagisumi.permission.SUITE"
+const val SUITE_PERMISSION = "app.nagisumi.permission.SUITE_RELEASE"
+const val DEBUG_SUITE_PERMISSION = "app.nagisumi.permission.SUITE"
 
 /** Stable role names are also the hosts used by suite deep links. */
 enum class SuiteRole(internal val linkName: String) {

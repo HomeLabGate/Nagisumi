@@ -22,3 +22,15 @@ catalog needs a published release with its signed APKs; changing visibility alon
 make updates work.
 
 Keep this draft private until those gates are satisfied.
+
+## A54 motion QA (Home)
+
+A native ARM64 test APK opened the drawer with a swipe, accepted a fictional search, returned to
+Home via Back, and completed five repeat cycles without changing the default launcher. The test
+APK was removed. A single Android frame-stat run reported 626 frames, 146 janky frames (23.3%),
+and a 27 ms 90th percentile; there is no matched before/after baseline. This is functional evidence,
+not a fluidity claim. Profile the drawer on a signed release before calling motion final.
+
+The A54 also has existing debug APKs declaring the old suite signature permission. Stable builds
+use a separate signature permission name so they can be installed alongside debug builds without
+allowing debug and release suites to share privileged access. Package IDs are unchanged.

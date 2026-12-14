@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Nagisumi Web Preview</string>
+    <string name="web_address">Search or enter an address</string>
+    <string name="web_go">Go</string>
+    <string name="web_back">Go back</string>
+    <string name="web_forward">Go forward</string>
+    <string name="web_reload">Reload</string>
+    <string name="web_stop">Stop loading</string>
+    <string name="web_retry">Try again</string>
+    <string name="web_tagline">One tab. Searches go to DuckDuckGo when you submit.</string>
+    <string name="web_initializing">Starting the browser engine…</string>
+    <string name="web_invalid_address">Enter a valid HTTPS address, or search for words.</string>
+    <string name="web_blocked">This preview opens HTTPS pages only.</string>
+    <string name="web_popup">This preview does not open extra windows.</string>
+    <string name="web_download">Downloads are not supported in this preview.</string>
+    <string name="web_failed">Could not open this page. Check your connection and try again.</string>
+    <string name="web_security">A browser security check blocked this page.</string>
+    <string name="web_engine_error">Could not start or continue browsing. Try again.</string>
+</resources>

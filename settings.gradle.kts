@@ -12,6 +12,10 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        exclusiveContent {
+            forRepository { maven("https://maven.mozilla.org/maven2/") }
+            filter { includeGroup("org.mozilla.geckoview") }
+        }
     }
 }
 rootProject.name = "Nagisumi"
@@ -24,6 +28,10 @@ include(":apps:nearby")
 include(":apps:notes")
 include(":apps:office")
 include(":apps:player")
+// Task 112: keep the experimental native engine out of normal suite builds.
+if (providers.gradleProperty("nagisumi.webPreview").orNull == "true") {
+    include(":apps:web")
+}
 include(":core:common")
 include(":core:contracts")
 include(":core:crash")

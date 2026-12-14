@@ -5,16 +5,17 @@ match the `versionName` shipped in every APK (launcher, suite apps and
 packs share one version). Release notes for each version also live in
 [`docs/releases/`](docs/releases/).
 
-## v0.1.0 (unreleased)
+## v0.1.0
 
-First public release. Everything below is new.
+First public build. See [release notes](docs/releases/v0.1.0.md) for tested flows and limits.
 
 ### Launcher
 
 - True-black glass home screen: pages, a glass dock, glance cards,
-  widgets, folders, gestures and a work profile.
+  widgets, gestures and work profile entries.
 - Swipe-up app drawer with search, a letter scrubber, hidden apps and
-  mic dictation in search.
+  mic dictation in search. Search ignores trailing punctuation without changing the input.
+- Optional Simple Home app grid with a swipe-up widget panel.
 - First-run onboarding with a choose-your-apps step; the launcher works
   fully without any suite app and falls back to system apps.
 - Settings for look, apps, voice and servers. Suite apps are installed

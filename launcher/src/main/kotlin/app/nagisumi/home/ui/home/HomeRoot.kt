@@ -57,6 +57,9 @@ import app.nagisumi.home.ui.wallpaper.WallpaperPicker
 import app.nagisumi.home.ui.widgets.WidgetPicker
 import app.nagisumi.home.ui.widgets.WidgetsPage
 import app.nagisumi.launcher.core.AppKey
+import app.nagisumi.launcher.core.DockAssignment
+import app.nagisumi.launcher.core.planDockAssignment
+import java.io.IOException
 import kotlinx.coroutines.launch
 
 private const val SCRIM_ALPHA_BLURRED = 0.35f
@@ -96,6 +99,8 @@ fun HomeRoot(
         ActivityResultContracts.StartActivityForResult(),
     ) { isHome = HomeRole.isHeld(context) }
     var pickSlot by rememberSaveable { mutableStateOf<Int?>(null) }
+    var pendingDockApp by rememberSaveable { mutableStateOf<String?>(null) }
+    var writingDock by remember { mutableStateOf(false) }
     // rememberPagerState is saveable, so the current page survives rotation.
     val pagerState = rememberPagerState { PAGE_COUNT }
     val activity = context as Activity
@@ -118,6 +123,7 @@ fun HomeRoot(
         handledDesktopRequest = desktopRequest
         quickPanelOpen = false
         pickSlot = null
+        pendingDockApp = null
         pickingWidget = false
         widgetMenu = null
         homeMenuAt = null
@@ -136,6 +142,40 @@ fun HomeRoot(
             Toast.makeText(context, R.string.launch_failed, Toast.LENGTH_SHORT).show()
         }
         return launched
+    }
+
+    val pendingDockEntry = pendingDockApp?.let { saved ->
+        val key = AppKey.parse(saved)
+        apps.firstOrNull { it.key == key }
+    }
+    val dockPreview = pendingDockEntry?.let { entry ->
+        pickSlot?.let { slot -> settings.planDockAssignment(slot, entry.key) }
+    }?.takeIf { it.requiresConfirmation }
+
+    // A removed/hidden app or an invalidated destination must not retain a stale dialog.
+    LaunchedEffect(pendingDockApp, dockPreview) {
+        if (dockPreview == null) pendingDockApp = null
+    }
+
+    fun applyDockAssignment(assignment: DockAssignment) {
+        if (writingDock) return
+        writingDock = true
+        scope.launch {
+            try {
+                if (viewModel.applyDockAssignment(assignment)) {
+                    pendingDockApp = null
+                    drawer.close()
+                } else {
+                    pendingDockApp = null
+                    Toast.makeText(context, R.string.dock_assignment_changed, Toast.LENGTH_SHORT)
+                        .show()
+                }
+            } catch (_: IOException) {
+                Toast.makeText(context, R.string.dock_assignment_failed, Toast.LENGTH_SHORT).show()
+            } finally {
+                writingDock = false
+            }
+        }
     }
 
     val menuActions = remember(viewModel, settings.hasFreeDockSlot) {
@@ -165,10 +205,15 @@ fun HomeRoot(
 
     LaunchedEffect(drawer.draggable.settledValue) {
         openSaved = drawer.isOpen
-        if (drawer.isClosed) pickSlot = null
+        if (drawer.isClosed) {
+            pickSlot = null
+            pendingDockApp = null
+        }
     }
     val drawerVisible by remember(drawer) { derivedStateOf { drawer.visible } }
-    BackHandler(enabled = drawerVisible && !settings.simpleHome) { scope.launch { drawer.close() } }
+    BackHandler(enabled = drawerVisible && !settings.simpleHome) {
+        if (!writingDock) scope.launch { drawer.close() }
+    }
 
     val reducedMotion = NgMotion.rememberReduced()
     val blurEnabled = rememberCrossWindowBlurEnabled() && !reducedMotion
@@ -289,6 +334,7 @@ fun HomeRoot(
                 banner = banner,
                 onEmptySlotClick = { slot ->
                     pickSlot = slot
+                    pendingDockApp = null
                     scope.launch { drawer.open() }
                 },
             )
@@ -301,14 +347,23 @@ fun HomeRoot(
                 openKeyboardOnDrawer = settings.openKeyboardOnDrawer,
                 showSuiteApps = settings.showSuiteAppsInDrawer,
                 pickSlot = pickSlot,
+                dock = if (pickSlot != null) settings.dock else emptyList(),
                 roleDefaults = roleDefaults,
                 translucent = blurEnabled,
                 onLaunch = { key, bounds ->
                     val slot = pickSlot
                     if (slot != null) {
-                        // "Pick for dock" mode: the tapped app fills the slot instead of launching.
-                        viewModel.edit { it.withDockSlot(slot, key) }
-                        true
+                        if (!writingDock && pendingDockApp == null) {
+                            val plan = settings.planDockAssignment(slot, key)
+                            if (plan?.requiresConfirmation == true) {
+                                focusManager.clearFocus(force = true)
+                                keyboard?.hide()
+                                pendingDockApp = key.serialize()
+                            } else if (plan != null) {
+                                applyDockAssignment(plan)
+                            }
+                        }
+                        false // A pick never launches the app or closes an unconfirmed draft.
                     } else {
                         launchApp(key, bounds)
                     }
@@ -329,6 +384,22 @@ fun HomeRoot(
                         Toast.makeText(context, R.string.web_failed, Toast.LENGTH_SHORT).show()
                     }
                 },
+            )
+        }
+        if (dockPreview != null) {
+            val displaced = dockPreview.displaced
+            val displacedLabel = displaced?.let { key ->
+                apps.firstOrNull { it.key == key }?.label
+                    ?: settings.renamed[key]
+                    ?: stringResource(R.string.dock_existing_pin)
+            }
+            DockAssignmentDialog(
+                assignment = dockPreview,
+                appLabel = pendingDockEntry.label,
+                displacedLabel = displacedLabel,
+                writing = writingDock,
+                onCancel = { pendingDockApp = null },
+                onConfirm = { applyDockAssignment(dockPreview) },
             )
         }
         if (pickingWidget) {

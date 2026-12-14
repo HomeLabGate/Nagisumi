@@ -258,6 +258,7 @@ fun DrawerSheet(
     openKeyboardOnDrawer: Boolean,
     showSuiteApps: Boolean,
     pickSlot: Int?,
+    dock: List<AppKey?> = emptyList(),
     roleDefaults: Map<AppRole, String>,
     onLaunch: (AppKey, Rect?) -> Boolean,
     onLongPress: (AppEntry, Rect) -> Unit,
@@ -277,6 +278,11 @@ fun DrawerSheet(
     val gridState = rememberLazyGridState()
     val drawerVisible by remember(state) { derivedStateOf { state.visible } }
     val picking = pickSlot != null
+    val dockSlots = remember(dock) {
+        dock.mapIndexedNotNull { index, key -> key?.let { it to index } }.toMap()
+    }
+    // Don't open an app menu that can edit pins while a dock pick is in progress.
+    val longPress = onLongPress.takeUnless { picking }
 
     val focusManager = LocalFocusManager.current
     LaunchedEffect(state.draggable.settledValue) {
@@ -385,11 +391,11 @@ fun DrawerSheet(
             val fontExtra = with(LocalDensity.current) {
                 (NgType.label.lineHeight.toDp() - 16.dp).coerceAtLeast(0.dp)
             }
-            val compactRows = maxHeight < 144.dp + fontExtra
+            val compactRows = picking || maxHeight < 144.dp + fontExtra
             val railWidth = if (letters.isNotEmpty()) DrawerRailWidth else 0.dp
             val gridWidth = maxWidth - railWidth - NgSpace.m * 2
             val fitColumns = (gridWidth / 60.dp).toInt().coerceAtLeast(1)
-            val showSuite = showSuiteApps && suiteApps.isNotEmpty() &&
+            val showSuite = !picking && showSuiteApps && suiteApps.isNotEmpty() &&
                 maxHeight >= 340.dp + fontExtra * 3
             Column {
                 // Keep two usable rows before spending height on duplicate suite shortcuts.
@@ -409,7 +415,9 @@ fun DrawerSheet(
                         iconLoader = iconLoader,
                         gridState = gridState,
                         onLaunch = launch,
-                        onLongPress = onLongPress,
+                        onLongPress = longPress,
+                        dockSlots = dockSlots,
+                        pickingSlot = pickSlot,
                         modifier = Modifier.weight(1f),
                     )
                     LetterScrubber(
@@ -425,7 +433,9 @@ fun DrawerSheet(
                 results = results,
                 iconLoader = iconLoader,
                 onLaunch = launch,
-                onLongPress = onLongPress,
+                onLongPress = longPress,
+                dockSlots = dockSlots,
+                pickingSlot = pickSlot,
                 onWebSearch = if (picking) null else ({ onWebSearch(query.trim()) }),
                 modifier = Modifier.fillMaxWidth().weight(1f),
             )
@@ -477,7 +487,9 @@ private fun AppGrid(
     gridState: LazyGridState,
     compactRows: Boolean,
     onLaunch: (AppKey, Rect?) -> Unit,
-    onLongPress: (AppEntry, Rect) -> Unit,
+    onLongPress: ((AppEntry, Rect) -> Unit)?,
+    dockSlots: Map<AppKey, Int>,
+    pickingSlot: Int?,
     modifier: Modifier = Modifier,
 ) {
     LazyVerticalGrid(
@@ -488,8 +500,14 @@ private fun AppGrid(
         contentPadding = PaddingValues(vertical = if (compactRows) NgSpace.xs else NgSpace.m),
     ) {
         items(apps, key = { it.key.serialize() }) { app ->
-            if (compactRows) AppListRow(app, iconLoader, onLaunch, onLongPress)
-            else AppCell(app, iconLoader, onLaunch, onLongPress)
+            if (compactRows) {
+                AppListRow(
+                    app, iconLoader, onLaunch, onLongPress,
+                    dockSlot = dockSlots[app.key], pickingSlot = pickingSlot,
+                )
+            } else if (onLongPress != null) {
+                AppCell(app, iconLoader, onLaunch, onLongPress)
+            }
         }
     }
 }
@@ -549,7 +567,9 @@ private fun SearchResults(
     results: List<AppEntry>,
     iconLoader: IconLoader,
     onLaunch: (AppKey, Rect?) -> Unit,
-    onLongPress: (AppEntry, Rect) -> Unit,
+    onLongPress: ((AppEntry, Rect) -> Unit)?,
+    dockSlots: Map<AppKey, Int>,
+    pickingSlot: Int?,
     onWebSearch: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
@@ -574,7 +594,10 @@ private fun SearchResults(
             }
         }
         itemsIndexed(results, key = { _, app -> app.key.serialize() }) { index, app ->
-            AppListRow(app, iconLoader, onLaunch, onLongPress, highlight = index == 0)
+            AppListRow(
+                app, iconLoader, onLaunch, onLongPress, highlight = index == 0,
+                dockSlot = dockSlots[app.key], pickingSlot = pickingSlot,
+            )
         }
     }
 }
@@ -584,10 +607,19 @@ private fun AppListRow(
     app: AppEntry,
     iconLoader: IconLoader,
     onLaunch: (AppKey, Rect?) -> Unit,
-    onLongPress: (AppEntry, Rect) -> Unit,
+    onLongPress: ((AppEntry, Rect) -> Unit)?,
     highlight: Boolean = false,
+    dockSlot: Int? = null,
+    pickingSlot: Int? = null,
 ) {
     val bounds = remember { AppBounds() }
+    val alreadyHere = dockSlot != null && dockSlot == pickingSlot
+    val badge = dockSlot?.let {
+        if (alreadyHere) stringResource(R.string.dock_pinned_here)
+        else stringResource(R.string.dock_pinned_slot, it + 1)
+    }
+    val description = badge?.let { stringResource(R.string.dock_app_with_pin, app.label, it) }
+        ?: app.label
     Row(
         Modifier
             .fillMaxWidth()
@@ -596,11 +628,12 @@ private fun AppListRow(
             .background(if (highlight) NgColors.ChromeHighlight else Color.Transparent)
             .onPlaced { bounds.coordinates = it }
             .semantics(mergeDescendants = true) {
-                contentDescription = app.label
+                contentDescription = description
                 role = Role.Button
             }
             .combinedClickable(
-                onLongClick = { onLongPress(app, bounds.read()) },
+                enabled = !alreadyHere,
+                onLongClick = onLongPress?.let { action -> { action(app, bounds.read()) } },
                 onClick = { onLaunch(app.key, bounds.read()) },
             )
             .padding(horizontal = NgSpace.m, vertical = NgSpace.xs),
@@ -608,12 +641,23 @@ private fun AppListRow(
         horizontalArrangement = Arrangement.spacedBy(NgSpace.m),
     ) {
         AppIcon(app.key, iconLoader, size = 36.dp)
-        BasicText(
-            app.label,
-            style = NgType.body.copy(color = NgColors.TextPrimary),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
+        Column(Modifier.weight(1f)) {
+            BasicText(
+                app.label,
+                modifier = if (badge == null) Modifier else Modifier.semantics {
+                    hideFromAccessibility()
+                },
+                style = NgType.body.copy(color = NgColors.TextPrimary),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (badge != null) {
+                BasicText(
+                    badge,
+                    modifier = Modifier.semantics { hideFromAccessibility() },
+                    style = NgType.caption.copy(color = NgColors.TextSecondary),
+                )
+            }
+        }
     }
 }

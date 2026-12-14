@@ -14,6 +14,7 @@ import app.nagisumi.home.NagisumiApp
 import app.nagisumi.home.system.GlanceState
 import app.nagisumi.home.system.glanceFlow
 import app.nagisumi.launcher.core.AppEntry
+import app.nagisumi.launcher.core.DockAssignment
 import app.nagisumi.home.data.RoleChoice
 import app.nagisumi.home.data.DockAvailability
 import app.nagisumi.launcher.core.AppOrdering
@@ -168,6 +169,15 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     fun edit(transform: (LauncherSettings) -> LauncherSettings) {
         viewModelScope.launch { settingsRepo.update(transform) }
+    }
+
+    internal suspend fun applyDockAssignment(assignment: DockAssignment): Boolean {
+        if (visibleApps.value.none { it.key == assignment.key }) return false
+        var applied = false
+        settingsRepo.update { current ->
+            assignment.applyTo(current).also { applied = it != current }
+        }
+        return applied
     }
 
     fun launch(key: AppKey, bounds: android.graphics.Rect?): Boolean =

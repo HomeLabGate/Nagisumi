@@ -158,6 +158,8 @@ fun HomeRoot(
     ) {
         if (settings.simpleHome) {
             SimpleHomeScreen(
+                settings = settings,
+                onEdit = viewModel::edit,
                 showLabels = settings.simpleHomeLabels,
                 density = settings.simpleHomeDensity,
                 apps = apps,

@@ -9,6 +9,7 @@ import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,7 +26,9 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -51,7 +54,9 @@ import app.nagisumi.home.ui.widgets.WidgetsPage
 import app.nagisumi.home.widgets.WidgetController
 import app.nagisumi.launcher.core.AppEntry
 import app.nagisumi.launcher.core.AppKey
+import app.nagisumi.launcher.core.LauncherSettings
 import app.nagisumi.launcher.core.SimpleHomeDensity
+import app.nagisumi.launcher.core.simpleHomeGrid
 
 private val PanelTriggerMinHeight = 48.dp
 
@@ -59,6 +64,8 @@ private val PanelTriggerMinHeight = 48.dp
 @Composable
 internal fun SimpleHomeScreen(
     apps: List<AppEntry>,
+    settings: LauncherSettings,
+    onEdit: ((LauncherSettings) -> LauncherSettings) -> Unit,
     showLabels: Boolean,
     density: SimpleHomeDensity,
     iconLoader: IconLoader,
@@ -68,6 +75,10 @@ internal fun SimpleHomeScreen(
     banner: (@Composable () -> Unit)?,
 ) {
     val openPanel by rememberUpdatedState(onOpenPanel)
+    var activeFolderId by rememberSaveable { mutableStateOf<String?>(null) }
+    var managingFolders by rememberSaveable { mutableStateOf(false) }
+    var editorFolderId by rememberSaveable { mutableStateOf<String?>(null) }
+    val grid = remember(settings.simpleHomeFolders, apps) { settings.simpleHomeGrid(apps) }
     Column(
         Modifier
             .fillMaxSize()
@@ -84,10 +95,19 @@ internal fun SimpleHomeScreen(
             contentPadding = PaddingValues(vertical = NgSpace.l),
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
-                BasicText(
-                    text = stringResource(R.string.simple_home_apps),
-                    style = NgType.title.copy(color = NgColors.TextPrimary),
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    BasicText(
+                        text = stringResource(R.string.simple_home_apps),
+                        style = NgType.title.copy(color = NgColors.TextPrimary),
+                    )
+                    TextButton(onClick = { managingFolders = true }) {
+                        Text(stringResource(R.string.simple_home_folders))
+                    }
+                }
             }
             if (apps.isEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
@@ -97,7 +117,14 @@ internal fun SimpleHomeScreen(
                     )
                 }
             }
-            items(apps, key = { it.key.serialize() }) { app ->
+            items(grid.folders, key = { "folder:${it.folder.id}" }) { folder ->
+                SimpleHomeFolderCell(
+                    folder = folder,
+                    showLabel = showLabels,
+                    onOpen = { activeFolderId = folder.folder.id },
+                )
+            }
+            items(grid.looseApps, key = { it.key.serialize() }) { app ->
                 AppCell(app, iconLoader, onLaunch, onLongPress, showLabel = showLabels)
             }
         }
@@ -128,6 +155,38 @@ internal fun SimpleHomeScreen(
             )
         }
     }
+    val visibleFolder = grid.folders.firstOrNull { it.folder.id == activeFolderId }
+    LaunchedEffect(grid.folders, activeFolderId) {
+        if (visibleFolder == null) activeFolderId = null
+    }
+    when {
+        editorFolderId != null -> SimpleHomeFolderEditor(
+            folderId = editorFolderId.orEmpty(),
+            folders = settings.simpleHomeFolders,
+            visibleApps = apps,
+            onEdit = onEdit,
+            onDismiss = { editorFolderId = null },
+        )
+        managingFolders -> SimpleHomeFolderManager(
+            folders = settings.simpleHomeFolders,
+            onEdit = { editorFolderId = it },
+            onDismiss = { managingFolders = false },
+        )
+        visibleFolder != null -> SimpleHomeOpenFolder(
+            visibleFolder = visibleFolder,
+            iconLoader = iconLoader,
+            onLaunch = { key, bounds ->
+                activeFolderId = null
+                onLaunch(key, bounds)
+            },
+            onEdit = {
+                editorFolderId = visibleFolder.folder.id
+                activeFolderId = null
+            },
+            onDismiss = { activeFolderId = null },
+        )
+    }
+
 }
 
 @Composable

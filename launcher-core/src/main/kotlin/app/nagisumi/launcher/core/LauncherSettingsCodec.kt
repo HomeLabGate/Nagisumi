@@ -13,6 +13,13 @@ object LauncherSettingsCodec {
     }
 
     @Serializable
+    private data class StoredFolder(
+        val id: String = "",
+        val name: String = "",
+        val members: List<String> = emptyList(),
+    )
+
+    @Serializable
     private data class Stored(
         val dock: List<String?> = emptyList(),
         val hidden: List<String> = emptyList(),
@@ -31,6 +38,7 @@ object LauncherSettingsCodec {
         val simpleHome: Boolean = false,
         val simpleHomeLabels: Boolean = true,
         val simpleHomeDensity: String = SimpleHomeDensity.BALANCED.name,
+        val simpleHomeFolders: List<StoredFolder> = emptyList(),
         val schemaVersion: Int = LauncherSettings.SCHEMA_VERSION,
     )
 
@@ -54,6 +62,9 @@ object LauncherSettingsCodec {
             simpleHome = settings.simpleHome,
             simpleHomeLabels = settings.simpleHomeLabels,
             simpleHomeDensity = settings.simpleHomeDensity.name,
+            simpleHomeFolders = settings.simpleHomeFolders.map { folder ->
+                StoredFolder(folder.id, folder.name, folder.members.map(AppKey::serialize))
+            },
             schemaVersion = settings.schemaVersion,
         ),
     )
@@ -81,6 +92,7 @@ object LauncherSettingsCodec {
             simpleHomeDensity = SimpleHomeDensity.entries.firstOrNull {
                 it.name == stored.simpleHomeDensity
             } ?: SimpleHomeDensity.BALANCED,
+            simpleHomeFolders = decodeFolders(stored.simpleHomeFolders),
             dockSize = size,
             dockInitialized = stored.dockInitialized,
             homePromptDismissed = stored.homePromptDismissed,
@@ -97,5 +109,21 @@ object LauncherSettingsCodec {
             iconPackPackage = stored.iconPackPackage
                 ?.takeIf { stored.iconStyle == IconStyle.PACK.name && it.isNotBlank() },
         )
+    }
+
+    private fun decodeFolders(stored: List<StoredFolder>): List<SimpleHomeFolder> {
+        val usedIds = mutableSetOf<String>()
+        val usedKeys = mutableSetOf<AppKey>()
+        return stored.mapNotNull { item ->
+            val name = item.name.trim()
+            if (name.isEmpty() || name.length > SIMPLE_HOME_FOLDER_NAME_LIMIT ||
+                item.id.isBlank() || item.id.length > SIMPLE_HOME_FOLDER_ID_LIMIT ||
+                !usedIds.add(item.id)
+            ) {
+                return@mapNotNull null
+            }
+            val members = item.members.mapNotNull(AppKey::parse).filter(usedKeys::add).toSet()
+            SimpleHomeFolder(item.id, name, members)
+        }
     }
 }

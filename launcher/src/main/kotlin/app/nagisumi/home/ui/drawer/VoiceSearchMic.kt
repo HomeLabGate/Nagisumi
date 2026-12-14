@@ -20,7 +20,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,6 +37,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import app.nagisumi.core.design.theme.NgColors
 import app.nagisumi.home.R
 import app.nagisumi.voice.asr.SpeechEngine
@@ -61,6 +61,7 @@ import app.nagisumi.voice.models.PackStore
  */
 @Composable
 fun VoiceSearchMic(
+    active: Boolean,
     query: String,
     onQueryChange: (String) -> Unit,
     onOpenVoiceSettings: () -> Unit,
@@ -103,11 +104,19 @@ fun VoiceSearchMic(
             session = null
         }
     }
-    DisposableEffect(Unit) {
-        onDispose {
-            session?.cancel()
-            engine?.release()
-        }
+    fun cancelDictation() {
+        pendingStart = false
+        showDownloadPack = false
+        session?.cancel()
+        session = null
+        engine?.release()
+        engine = null
+    }
+
+    // The sheet stays composed offscreen. Keep its layout stable, but release recording.
+    LaunchedEffect(active) { if (!active) cancelDictation() }
+    LifecycleStartEffect(Unit) {
+        onStopOrDispose { cancelDictation() }
     }
 
     fun startDictation() {
@@ -168,14 +177,14 @@ fun VoiceSearchMic(
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
-        if (granted && pendingStart) startDictation()
+        if (active && granted && pendingStart) startDictation()
         pendingStart = false
     }
 
     fun onMicClick() {
-        val active = session
-        if (active != null && active.state.value != DictationSession.State.Idle) {
-            active.stop()
+        val recording = session
+        if (recording != null && recording.state.value != DictationSession.State.Idle) {
+            recording.stop()
             return
         }
         if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) !=
@@ -206,7 +215,7 @@ fun VoiceSearchMic(
                 contentDescription = micLabel
                 role = Role.Button
             }
-            .clickable { onMicClick() },
+            .clickable(enabled = active) { onMicClick() },
         contentAlignment = Alignment.Center,
     ) {
         Icon(

@@ -8,18 +8,20 @@ suite; moving source does not move the APK update endpoint.
 | Project | Source |
 | --- | --- |
 | Home and Voice | [Nagisumi](https://github.com/HomeLabGate/Nagisumi) |
-| Feed | [Nagisumi-Feed](https://github.com/HomeLabGate/Nagisumi-Feed) |
-| Files | [Nagisumi-Files](https://github.com/HomeLabGate/Nagisumi-Files) |
-| Gallery | [Nagisumi-Gallery](https://github.com/HomeLabGate/Nagisumi-Gallery) |
+| Feed | [Nagare](https://github.com/HomeLabGate/Nagare) |
+| Files | [Todana](https://github.com/HomeLabGate/Todana) |
+| Gallery | [Ema](https://github.com/HomeLabGate/Ema) |
 | Music | [Nagisumi-Music](https://github.com/HomeLabGate/Nagisumi-Music) |
-| Nearby Share | [Nagisumi-Nearby](https://github.com/HomeLabGate/Nagisumi-Nearby) |
-| Notes | [Nagisumi-Notes](https://github.com/HomeLabGate/Nagisumi-Notes) |
-| Office | [Nagisumi-Office](https://github.com/HomeLabGate/Nagisumi-Office) |
-| Player | [Nagisumi-Player](https://github.com/HomeLabGate/Nagisumi-Player) |
+| Nearby Share | [Musubi](https://github.com/HomeLabGate/Musubi) |
+| Notes | [Fude](https://github.com/HomeLabGate/Fude) |
+| Office | [Bunsho](https://github.com/HomeLabGate/Bunsho) |
+| Player | [Utsuroi](https://github.com/HomeLabGate/Utsuroi) |
 | Icons | [Nagisumi-Icons](https://github.com/HomeLabGate/Nagisumi-Icons) |
 | Wallpapers | [Nagisumi-Wallpapers](https://github.com/HomeLabGate/Nagisumi-Wallpapers) |
 | Downloads (preview) | [Nagisumi-Downloads](https://github.com/HomeLabGate/Nagisumi-Downloads) |
 | Web (preview) | [Nagisumi-Web](https://github.com/HomeLabGate/Nagisumi-Web) |
+| Nagikura (independent) | [Nagikura](https://github.com/HomeLabGate/Nagikura) |
+| Scrollback (independent) | [Scrollback](https://github.com/HomeLabGate/Scrollback) |
 | Kakehashi (independently distributed) | [Kakehashi](https://github.com/HomeLabGate/kakehashi) |
 | Messages (prototype) | [Nagisumi-Messages](https://github.com/HomeLabGate/Nagisumi-Messages) |
 | Phone (prototype) | [Nagisumi-Phone](https://github.com/HomeLabGate/Nagisumi-Phone) |

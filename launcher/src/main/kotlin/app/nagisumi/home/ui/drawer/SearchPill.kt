@@ -45,6 +45,7 @@ fun SearchPill(
     query: String,
     onQueryChange: (String) -> Unit,
     onGo: () -> Unit,
+    enabled: Boolean,
     focusOnOpen: Boolean = false,
     modifier: Modifier = Modifier,
     mic: @Composable () -> Unit = {},
@@ -68,6 +69,7 @@ fun SearchPill(
                 )
             }
             BasicTextField(
+                enabled = enabled,
                 value = query,
                 onValueChange = onQueryChange,
                 singleLine = true,

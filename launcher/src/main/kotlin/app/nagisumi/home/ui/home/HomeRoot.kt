@@ -5,7 +5,9 @@ package app.nagisumi.home.ui.home
 import android.app.Activity
 import android.app.SearchManager
 import android.content.Intent
+import android.graphics.Rect
 import android.net.Uri
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -27,6 +29,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -49,6 +53,7 @@ import app.nagisumi.home.ui.menu.RenameDialog
 import app.nagisumi.home.ui.wallpaper.WallpaperPicker
 import app.nagisumi.home.ui.widgets.WidgetPicker
 import app.nagisumi.home.ui.widgets.WidgetsPage
+import app.nagisumi.launcher.core.AppKey
 import kotlinx.coroutines.launch
 
 private const val SCRIM_ALPHA_BLURRED = 0.35f
@@ -85,7 +90,7 @@ fun HomeRoot(
     val roleRequest = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
     ) { isHome = HomeRole.isHeld(context) }
-    var pickSlot by remember { mutableStateOf<Int?>(null) }
+    var pickSlot by rememberSaveable { mutableStateOf<Int?>(null) }
     // rememberPagerState is saveable, so the current page survives rotation.
     val pagerState = rememberPagerState { PAGE_COUNT }
     val activity = context as Activity
@@ -100,6 +105,14 @@ fun HomeRoot(
     var pickingWallpaper by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf<MenuTarget?>(null) }
     var menu by remember { mutableStateOf<MenuTarget?>(null) }
+    fun launchApp(key: AppKey, bounds: Rect?): Boolean {
+        val launched = viewModel.launch(key, bounds)
+        if (!launched) {
+            Toast.makeText(context, R.string.launch_failed, Toast.LENGTH_SHORT).show()
+        }
+        return launched
+    }
+
     val menuActions = remember(viewModel, settings.hasFreeDockSlot) {
         AppMenuActions(
             shortcuts = viewModel::shortcuts,
@@ -161,7 +174,7 @@ fun HomeRoot(
                 showLabels = settings.simpleHomeLabels,
                 apps = apps,
                 iconLoader = viewModel.iconLoader,
-                onLaunch = { key, bounds -> viewModel.launch(key, bounds) },
+                onLaunch = { key, bounds -> launchApp(key, bounds) },
                 onLongPress = { app, bounds ->
                     menu = MenuTarget(app.key, app.label, bounds, inDock = app.key in settings.dock)
                 },
@@ -194,7 +207,9 @@ fun HomeRoot(
                 },
             )
             HomeScreen(
-                modifier = Modifier.graphicsLayer {
+                modifier = Modifier.semantics {
+                    if (drawerVisible) hideFromAccessibility()
+                }.graphicsLayer {
                     // Home recedes as the drawer rises: shrinks to 94% and fades out.
                     // Reduced motion keeps only the fade (task 099).
                     val fraction = drawer.fraction
@@ -208,7 +223,7 @@ fun HomeRoot(
                 dock = settings.dock,
                 dockLabels = apps.associate { it.key to it.label },
                 dockIcon = { key -> AppIcon(key, viewModel.iconLoader) },
-                onDockClick = { key, bounds -> viewModel.launch(key, bounds) },
+                onDockClick = { key, bounds -> launchApp(key, bounds) },
                 onDockLongClick = { key, bounds ->
                     val label = apps.firstOrNull { it.key == key }?.label ?: key.packageName
                     menu = MenuTarget(key, label, bounds, inDock = true)
@@ -245,6 +260,7 @@ fun HomeRoot(
                 iconLoader = viewModel.iconLoader,
                 openKeyboardOnDrawer = settings.openKeyboardOnDrawer,
                 showSuiteApps = settings.showSuiteAppsInDrawer,
+                pickSlot = pickSlot,
                 roleDefaults = roleDefaults,
                 translucent = blurEnabled,
                 onLaunch = { key, bounds ->
@@ -252,10 +268,9 @@ fun HomeRoot(
                     if (slot != null) {
                         // "Pick for dock" mode: the tapped app fills the slot instead of launching.
                         viewModel.edit { it.withDockSlot(slot, key) }
-                        pickSlot = null
                         true
                     } else {
-                        viewModel.launch(key, bounds)
+                        launchApp(key, bounds)
                     }
                 },
                 onLongPress = { app, bounds ->
@@ -264,13 +279,14 @@ fun HomeRoot(
                 onOpenSettings = onOpenSettings,
                 onOpenVoiceSettings = onOpenVoiceSettings,
                 onWebSearch = { query ->
-                    // Only the intent: with no browser the search is simply ignored.
                     runCatching {
                         context.startActivity(
                             Intent(Intent.ACTION_WEB_SEARCH)
                                 .putExtra(SearchManager.QUERY, query)
                                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                         )
+                    }.onFailure {
+                        Toast.makeText(context, R.string.web_failed, Toast.LENGTH_SHORT).show()
                     }
                 },
             )

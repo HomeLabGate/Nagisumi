@@ -6,6 +6,7 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import android.text.format.Formatter
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -24,6 +25,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -66,11 +68,11 @@ fun OnboardingScreen(viewModel: SuiteAppsViewModel, onFinish: () -> Unit) {
     LaunchedEffect(Unit) { viewModel.refresh() }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val listState = rememberLazyListState()
-    val collapsed by listState.collapsedState()
     var stepName by rememberSaveable { mutableStateOf(OnboardingStep.WELCOME.name) }
     val step = OnboardingStep.entries.firstOrNull { it.name == stepName }
         ?: OnboardingStep.WELCOME
+    val listState = key(step) { rememberLazyListState() }
+    val collapsed by listState.collapsedState()
     var selected by rememberSaveable(
         stateSaver = listSaver(save = { it }, restore = { it }),
     ) { mutableStateOf(emptyList<String>()) }
@@ -97,13 +99,18 @@ fun OnboardingScreen(viewModel: SuiteAppsViewModel, onFinish: () -> Unit) {
     val packStatus by packStore.status.collectAsStateWithLifecycle()
     val voicePack = remember { ModelPacks.find(ModelPacks.DEFAULT_ENGLISH_PACK) }
 
+    fun previous() {
+        stepName = step.previous().name
+    }
+    BackHandler(enabled = step != OnboardingStep.WELCOME) { previous() }
+
     GlassScreen(
         title = stringResource(R.string.onboarding_title),
         collapsed = collapsed,
         onBack = if (step == OnboardingStep.WELCOME) {
             null
         } else {
-            { stepName = step.previous().name }
+            { previous() }
         },
     ) { contentModifier ->
         LazyColumn(

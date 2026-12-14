@@ -182,3 +182,10 @@ A54 verification uses synthetic fixtures and does not change the default launche
 - [ ] 121 [Verify the app-first layout, widget panel and dictation search](121-simple-home-daily.md)
 - [ ] 122 [Add Home Up-inspired layout and folder controls](122-home-customization.md)
 - [ ] 123 [Verify the signed suite and prepare public distribution](123-signed-suite-preview.md)
+
+## Owner-requested post-release review
+
+This review was requested separately from the phase queue. See the handoff for the next
+launcher investigation (H7), the measured A54 runs and 17 companion work orders.
+
+- [x] 124 [Home interactions and family review](../docs/handoffs/family-review-2026-12-14.md) — 2026-12-14 — unit tests

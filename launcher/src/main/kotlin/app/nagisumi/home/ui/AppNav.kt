@@ -72,7 +72,8 @@ fun AppNav(
     // First run only, and only once stored settings are known, so existing
     // installs never see a flash of onboarding. The suite view model is
     // activity-scoped, so queued installs keep running after finishing.
-    if (settingsLoaded && !settings.onboardingDone) {
+    if (!settingsLoaded) return
+    if (!settings.onboardingDone) {
         val suiteAppsViewModel: SuiteAppsViewModel = viewModel()
         OnboardingScreen(
             viewModel = suiteAppsViewModel,
@@ -232,15 +233,7 @@ fun AppNav(
         }
         composable(Routes.DEFAULT_APPS) {
             val settings by viewModel.settings.collectAsStateWithLifecycle()
-            val context = LocalContext.current
-            val resolver = remember(context) {
-                (context.applicationContext as NagisumiApp).container.defaultApps
-            }
-            // Re-resolve when the user's picks change so the list shows the
-            // app now serving each role.
-            val choices = remember(settings.defaultApps) {
-                resolver.roleChoices(settings.defaultApps)
-            }
+            val choices by viewModel.roleChoices.collectAsStateWithLifecycle()
             DefaultAppsScreen(
                 choices = choices,
                 userChoices = settings.defaultApps,

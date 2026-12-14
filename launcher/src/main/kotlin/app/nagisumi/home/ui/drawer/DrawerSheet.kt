@@ -32,7 +32,11 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -59,9 +63,10 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.hideFromAccessibility
@@ -205,6 +210,7 @@ fun DrawerSheet(
     iconLoader: IconLoader,
     openKeyboardOnDrawer: Boolean,
     showSuiteApps: Boolean,
+    pickSlot: Int?,
     roleDefaults: Map<AppRole, String>,
     onLaunch: (AppKey, Rect?) -> Boolean,
     onLongPress: (AppEntry, Rect) -> Unit,
@@ -223,7 +229,9 @@ fun DrawerSheet(
     val scope = rememberCoroutineScope()
     val gridState = rememberLazyGridState()
     val drawerVisible by remember(state) { derivedStateOf { state.visible } }
+    val picking = pickSlot != null
 
+    val focusManager = LocalFocusManager.current
     LaunchedEffect(state.draggable.settledValue) {
         if (state.isOpen) {
             haptics.tick()
@@ -231,6 +239,7 @@ fun DrawerSheet(
             // Clear the query first: while a query is shown the grid is not
             // laid out, and scrollToItem then suspends, so the old text used
             // to survive closing the drawer (and showed up in the dock picker).
+            focusManager.clearFocus()
             query = ""
             gridState.scrollToItem(0)
         }
@@ -275,32 +284,41 @@ fun DrawerSheet(
                 onQueryChange = { query = it },
                 onGo = {
                     val top = results.firstOrNull()
-                    if (top != null) launch(top.key, null) else if (query.isNotBlank()) {
+                    if (top != null) {
+                        launch(top.key, null)
+                    } else if (!picking && query.isNotBlank()) {
                         onWebSearch(query.trim())
                     }
                 },
+                enabled = state.isOpen,
                 focusOnOpen = openKeyboardOnDrawer && state.isOpen,
                 modifier = Modifier.weight(1f),
                 mic = {
                     VoiceSearchMic(
+                        active = state.isOpen,
                         query = query,
-                        onQueryChange = { query = it },
+                        onQueryChange = { if (state.isOpen) query = it },
                         onOpenVoiceSettings = onOpenVoiceSettings,
                     )
                 },
             )
-            val settingsLabel = stringResource(R.string.settings_open)
+            IconButton(onClick = {
+                if (picking) scope.launch { state.close() } else onOpenSettings()
+            }) {
+                Icon(
+                    imageVector = if (picking) Icons.Outlined.Close else Icons.Outlined.Settings,
+                    contentDescription = stringResource(
+                        if (picking) android.R.string.cancel else R.string.settings_open,
+                    ),
+                    tint = NgColors.TextSecondary,
+                )
+            }
+        }
+        if (pickSlot != null) {
             BasicText(
-                text = "⚙",
-                style = NgType.title.copy(color = NgColors.TextSecondary),
-                modifier = Modifier
-                    .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                    .semantics(mergeDescendants = true) {
-                        contentDescription = settingsLabel
-                        role = Role.Button
-                    }
-                    .clickable(onClick = onOpenSettings)
-                    .padding(NgSpace.xs),
+                text = stringResource(R.string.dock_choose_slot, pickSlot + 1),
+                style = NgType.body.copy(color = NgColors.TextPrimary),
+                modifier = Modifier.padding(start = NgSpace.screenH, bottom = NgSpace.m),
             )
         }
         if (query.isBlank()) {
@@ -336,7 +354,7 @@ fun DrawerSheet(
                 iconLoader = iconLoader,
                 onLaunch = launch,
                 onLongPress = onLongPress,
-                onWebSearch = { onWebSearch(query.trim()) },
+                onWebSearch = if (picking) null else ({ onWebSearch(query.trim()) }),
                 modifier = Modifier.fillMaxWidth().weight(1f),
             )
         }
@@ -402,6 +420,18 @@ private fun AppGrid(
     }
 }
 
+// Mapping every icon to window pixels during a scroll is wasted work until a press.
+private class AppBounds {
+    var coordinates: LayoutCoordinates? = null
+
+    fun read(): Rect {
+        val bounds = coordinates?.takeIf { it.isAttached }?.boundsInWindow() ?: return Rect()
+        return Rect(
+            bounds.left.toInt(), bounds.top.toInt(), bounds.right.toInt(), bounds.bottom.toInt(),
+        )
+    }
+}
+
 @Composable
 internal fun AppCell(
     app: AppEntry,
@@ -410,20 +440,17 @@ internal fun AppCell(
     onLongPress: (AppEntry, Rect) -> Unit,
     showLabel: Boolean = true,
 ) {
-    var bounds by remember { mutableStateOf(Rect()) }
+    val bounds = remember { AppBounds() }
     Column(
         modifier = Modifier
-            .onGloballyPositioned { coords ->
-                val r = coords.boundsInWindow()
-                bounds = Rect(r.left.toInt(), r.top.toInt(), r.right.toInt(), r.bottom.toInt())
-            }
+            .onPlaced { bounds.coordinates = it }
             .semantics(mergeDescendants = true) {
                 contentDescription = app.label
                 role = Role.Button
             }
             .combinedClickable(
-                onLongClick = { onLongPress(app, bounds) },
-                onClick = { onLaunch(app.key, bounds) },
+                onLongClick = { onLongPress(app, bounds.read()) },
+                onClick = { onLaunch(app.key, bounds.read()) },
             ),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(NgSpace.xs),
@@ -449,45 +476,44 @@ private fun SearchResults(
     iconLoader: IconLoader,
     onLaunch: (AppKey, Rect?) -> Unit,
     onLongPress: (AppEntry, Rect) -> Unit,
-    onWebSearch: () -> Unit,
+    onWebSearch: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(modifier.padding(horizontal = NgSpace.m)) {
         if (results.isEmpty()) {
             item {
                 BasicText(
-                    text = stringResource(R.string.search_web, query.trim()),
+                    text = if (onWebSearch == null) {
+                        stringResource(R.string.dock_no_matches)
+                    } else {
+                        stringResource(R.string.search_web, query.trim())
+                    },
                     style = NgType.body.copy(color = NgColors.TextPrimary),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable(onClick = onWebSearch)
+                        .then(
+                            if (onWebSearch == null) Modifier
+                            else Modifier.clickable(onClick = onWebSearch),
+                        )
                         .padding(NgSpace.l),
                 )
             }
         }
         itemsIndexed(results, key = { _, app -> app.key.serialize() }) { index, app ->
-            var bounds by remember { mutableStateOf(Rect()) }
+            val bounds = remember { AppBounds() }
             Row(
                 Modifier
                     .fillMaxWidth()
                     .clip(NgRadius.Small)
                     .background(if (index == 0) NgColors.ChromeHighlight else Color.Transparent)
-                    .onGloballyPositioned { coords ->
-                        val r = coords.boundsInWindow()
-                        bounds = Rect(
-                            r.left.toInt(),
-                            r.top.toInt(),
-                            r.right.toInt(),
-                            r.bottom.toInt(),
-                        )
-                    }
+                    .onPlaced { bounds.coordinates = it }
                     .semantics(mergeDescendants = true) {
                         contentDescription = app.label
                         role = Role.Button
                     }
                     .combinedClickable(
-                        onLongClick = { onLongPress(app, bounds) },
-                        onClick = { onLaunch(app.key, bounds) },
+                        onLongClick = { onLongPress(app, bounds.read()) },
+                        onClick = { onLaunch(app.key, bounds.read()) },
                     )
                     .padding(NgSpace.m),
                 verticalAlignment = Alignment.CenterVertically,

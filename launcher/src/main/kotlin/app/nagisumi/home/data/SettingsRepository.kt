@@ -10,11 +10,9 @@ import app.nagisumi.launcher.core.LauncherSettings
 import app.nagisumi.launcher.core.LauncherSettingsCodec
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 private val Context.launcherStore by preferencesDataStore(name = "launcher_settings")
 
@@ -27,12 +25,17 @@ class SettingsRepository(context: Context, scope: CoroutineScope) {
     /** True once stored settings have been read, so first-run UI never flashes. */
     val loaded: StateFlow<Boolean> = _loaded.asStateFlow()
 
-    val settings: StateFlow<LauncherSettings> = store.data
-        .map {
-            _loaded.value = true
-            LauncherSettingsCodec.decode(it[KEY])
+    private val current = MutableStateFlow(LauncherSettings())
+    val settings: StateFlow<LauncherSettings> = current.asStateFlow()
+
+    init {
+        scope.launch {
+            store.data.collect { prefs ->
+                current.value = LauncherSettingsCodec.decode(prefs[KEY])
+                _loaded.value = true
+            }
         }
-        .stateIn(scope, SharingStarted.Eagerly, LauncherSettings())
+    }
 
     /** Edits run inside the DataStore transaction, so concurrent updates cannot lose writes. */
     suspend fun update(transform: (LauncherSettings) -> LauncherSettings) {

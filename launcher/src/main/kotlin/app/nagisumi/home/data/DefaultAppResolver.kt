@@ -38,13 +38,13 @@ class DefaultAppResolver(context: Context) {
      */
     fun resolve(
         apps: List<AppEntry>,
-        userChoices: Map<AppRole, String> = emptyMap(),
+        choices: List<RoleChoice>,
     ): List<AppKey> = listOfNotNull(
         handlerEntry(Intent(Intent.ACTION_DIAL), apps),
         handlerEntry(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:")), apps),
-        suiteEntry(AppRole.FILES, userChoices, apps)
+        suiteEntry(AppRole.FILES, choices, apps)
             ?: handlerEntry(Intent(Intent.ACTION_VIEW, Uri.parse("https://")), apps),
-        suiteEntry(AppRole.MUSIC, userChoices, apps)
+        suiteEntry(AppRole.MUSIC, choices, apps)
             ?: handlerEntry(Intent(MediaStore.ACTION_IMAGE_CAPTURE), apps),
     ).map { it.key }.distinct()
 
@@ -56,10 +56,10 @@ class DefaultAppResolver(context: Context) {
     /** The suite app serving [role], or null when only a system app serves it. */
     private fun suiteEntry(
         role: AppRole,
-        userChoices: Map<AppRole, String>,
+        choices: List<RoleChoice>,
         apps: List<AppEntry>,
     ): AppEntry? {
-        val chosen = forRole(role, userChoices[role]) ?: return null
+        val chosen = choices.firstOrNull { it.role == role }?.chosen ?: return null
         if (chosen != role.suiteId && chosen != role.suiteDebugId) return null
         return apps.firstOrNull { it.packageName == chosen && !it.isWorkProfile }
     }
@@ -69,10 +69,6 @@ class DefaultAppResolver(context: Context) {
         val pkg = handlerPackage(Intent(AlarmClock.ACTION_SHOW_ALARMS)) ?: return null
         return apps.firstOrNull { it.packageName == pkg && !it.isWorkProfile }?.key
     }
-
-    /** The package serving [role], honouring the user's pick when they made one. */
-    fun forRole(role: AppRole, userChoice: String?): String? =
-        choice(role, userChoice, installedPackages()).chosen
 
     /** Every role resolved at once, for the Settings list. */
     fun roleChoices(userChoices: Map<AppRole, String>): List<RoleChoice> {

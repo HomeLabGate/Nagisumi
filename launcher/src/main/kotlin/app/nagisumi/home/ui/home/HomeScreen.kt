@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -45,6 +46,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.nagisumi.core.design.components.chromeGlass
 import app.nagisumi.core.design.theme.NagisumiTheme
@@ -162,46 +164,56 @@ private fun Dock(
     onEmptyClick: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier = modifier
-            .chromeGlass(NgRadius.Pill)
-            .padding(NgSpace.m),
-        horizontalArrangement = Arrangement.spacedBy(NgSpace.l),
-    ) {
-        dock.forEachIndexed { slot, key ->
-            if (key == null) {
-                EmptySlot(onClick = { onEmptyClick(slot) })
-            } else {
-                var bounds by remember { mutableStateOf(Rect()) }
-                Box(
-                    Modifier
-                        .size(DockSlotSize)
-                        .onGloballyPositioned { coords ->
-                            val r = coords.boundsInWindow()
-                            bounds = Rect(
-                                r.left.toInt(), r.top.toInt(), r.right.toInt(), r.bottom.toInt(),
-                            )
-                        }
-                        .semantics(mergeDescendants = true) {
-                            contentDescription = labels[key] ?: key.packageName
-                            role = Role.Button
-                        }
-                        .combinedClickable(
-                            onLongClick = { onLongClick(key, bounds) },
-                            onClick = { onClick(key, bounds) },
-                        ),
-                ) { icon(key) }
+    // Five fixed slots used to squeeze the last app on narrow phones. Reduce gaps first.
+    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
+        val available = maxWidth - NgSpace.m * 2
+        val gap = ((available - DockSlotSize * dock.size) / (dock.size - 1))
+            .coerceIn(NgSpace.xs, NgSpace.l)
+        val slotSize = ((available - gap * (dock.size - 1)) / dock.size)
+            .coerceIn(NgSpace.xs, DockSlotSize)
+        Row(
+            modifier = Modifier
+                .chromeGlass(NgRadius.Pill)
+                .padding(NgSpace.m),
+            horizontalArrangement = Arrangement.spacedBy(gap),
+        ) {
+            dock.forEachIndexed { slot, key ->
+                if (key == null) {
+                    EmptySlot(size = slotSize, onClick = { onEmptyClick(slot) })
+                } else {
+                    var bounds by remember { mutableStateOf(Rect()) }
+                    Box(
+                        Modifier
+                            .size(slotSize)
+                            .onGloballyPositioned { coords ->
+                                val r = coords.boundsInWindow()
+                                bounds = Rect(
+                                    r.left.toInt(), r.top.toInt(),
+                                    r.right.toInt(), r.bottom.toInt(),
+                                )
+                            }
+                            .semantics(mergeDescendants = true) {
+                                contentDescription = labels[key] ?: key.packageName
+                                role = Role.Button
+                            }
+                            .combinedClickable(
+                                onLongClick = { onLongClick(key, bounds) },
+                                onClick = { onClick(key, bounds) },
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) { icon(key) }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun EmptySlot(onClick: () -> Unit) {
+private fun EmptySlot(size: Dp, onClick: () -> Unit) {
     val label = stringResource(R.string.dock_add_app)
     Box(
         modifier = Modifier
-            .size(DockSlotSize)
+            .size(size)
             .clip(CircleShape)
             .background(NgColors.TextTertiary.copy(alpha = 0.15f))
             .semantics(mergeDescendants = true) {

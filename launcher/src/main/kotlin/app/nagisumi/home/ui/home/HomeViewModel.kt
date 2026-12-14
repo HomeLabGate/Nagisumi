@@ -14,6 +14,8 @@ import app.nagisumi.home.NagisumiApp
 import app.nagisumi.home.system.GlanceState
 import app.nagisumi.home.system.glanceFlow
 import app.nagisumi.launcher.core.AppEntry
+import app.nagisumi.home.data.RoleChoice
+import app.nagisumi.launcher.core.AppOrdering
 import app.nagisumi.launcher.core.AppRole
 import app.nagisumi.launcher.core.AppKey
 import app.nagisumi.launcher.core.BackupError
@@ -22,7 +24,11 @@ import app.nagisumi.launcher.core.Outcome
 import app.nagisumi.launcher.core.SettingsBackup
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDateTime
@@ -46,38 +52,44 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     /** False until stored settings load; gates the once-only onboarding. */
     val settingsLoaded: StateFlow<Boolean> = container.settingsRepository.loaded
 
+    // Never expose hidden apps or resolve the dock against placeholder settings.
+    private val storedSettings = flow {
+        settingsLoaded.first { it }
+        emitAll(settings)
+    }
+
     /** Drawer apps: hidden ones removed and user renames applied, so search sees them too. */
     val visibleApps: StateFlow<List<AppEntry>> = combine(
         container.appRepository.apps,
-        container.settingsRepository.settings,
-    ) { apps, settings ->
-        apps.filter { it.key !in settings.hidden }
-            .map { it.copy(label = settings.displayLabel(it)) }
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+        storedSettings.map { it.hidden to it.renamed }.distinctUntilChanged(),
+    ) { apps, (hidden, renamed) ->
+        AppOrdering.visible(apps, hidden, renamed, Locale.getDefault())
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    // Share one package snapshot between ranking, the default-app picker and first-run dock.
+    // A change to unrelated settings should never start another PackageManager scan.
+    val roleChoices: StateFlow<List<RoleChoice>> = combine(
+        container.appRepository.apps,
+        storedSettings.map { it.defaultApps }.distinctUntilChanged(),
+    ) { apps, picks ->
+        if (apps.isEmpty()) emptyList() else container.defaultApps.roleChoices(picks)
+    }.flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val roleDefaults: StateFlow<Map<AppRole, String>> = roleChoices.map { choices ->
+        choices.mapNotNull { choice -> choice.chosen?.let { choice.role to it } }.toMap()
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
     init {
-        // First run: place default apps once the list is known. The transform re-checks the
-        // stored flag, so the not-yet-loaded initial settings value cannot cause a refill.
         viewModelScope.launch {
-            val apps = container.appRepository.apps.first { it.isNotEmpty() }
-            val defaults = container.defaultApps.resolve(
-                apps,
-                settings.value.defaultApps,
-            )
+            settingsLoaded.first { it }
+            if (settings.value.dockInitialized) return@launch
+            val choices = roleChoices.first { it.isNotEmpty() }
+            val defaults = withContext(Dispatchers.IO) {
+                container.defaultApps.resolve(container.appRepository.apps.value, choices)
+            }
             container.settingsRepository.update { it.withDefaultDock(defaults) }
         }
     }
-
-    /** Resolved package per role, so drawer search can rank defaults first. */
-    val roleDefaults: StateFlow<Map<AppRole, String>> = combine(
-        container.appRepository.apps,
-        container.settingsRepository.settings,
-    ) { _, settings ->
-        AppRole.entries.mapNotNull { role ->
-            container.defaultApps.forRole(role, settings.defaultApps[role])
-                ?.let { role to it }
-        }.toMap()
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
     /** Hidden apps, shown on the Hidden apps screen so they can be restored. */
     val hiddenApps: StateFlow<List<AppEntry>> = combine(

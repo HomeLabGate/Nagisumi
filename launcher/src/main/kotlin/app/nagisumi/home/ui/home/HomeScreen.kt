@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import app.nagisumi.home.R
+import app.nagisumi.home.data.DockAvailability
 import app.nagisumi.home.system.GlanceState
 import app.nagisumi.launcher.core.AppKey
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -68,6 +69,7 @@ fun HomeScreen(
     onClockClick: () -> Unit,
     dock: List<AppKey?>,
     dockLabels: Map<AppKey, String> = emptyMap(),
+    dockAvailability: Map<AppKey, DockAvailability> = emptyMap(),
     dockIcon: @Composable (AppKey) -> Unit,
     onDockClick: (AppKey, Rect) -> Unit,
     onDockLongClick: (AppKey, Rect) -> Unit,
@@ -155,6 +157,7 @@ fun HomeScreen(
             Dock(
                 dock = dock,
                 labels = dockLabels,
+                availability = dockAvailability,
                 icon = dockIcon,
                 onClick = onDockClick,
                 onLongClick = onDockLongClick,
@@ -169,6 +172,7 @@ fun HomeScreen(
 private fun Dock(
     dock: List<AppKey?>,
     labels: Map<AppKey, String>,
+    availability: Map<AppKey, DockAvailability>,
     icon: @Composable (AppKey) -> Unit,
     onClick: (AppKey, Rect) -> Unit,
     onLongClick: (AppKey, Rect) -> Unit,
@@ -189,8 +193,19 @@ private fun Dock(
             horizontalArrangement = Arrangement.spacedBy(gap),
         ) {
             dock.forEachIndexed { slot, key ->
-                if (key == null) {
-                    EmptySlot(size = slotSize, onClick = { onEmptyClick(slot) })
+                val state = availability[key]
+                if (key == null || state == DockAvailability.MISSING) {
+                    val label = if (key == null) {
+                        stringResource(R.string.dock_add_app)
+                    } else {
+                        stringResource(R.string.dock_replace_app, labels[key] ?: key.packageName)
+                    }
+                    PlaceholderSlot(slotSize, label, "+", onClick = { onEmptyClick(slot) })
+                } else if (state != DockAvailability.READY) {
+                    val label = stringResource(
+                        R.string.dock_unavailable_app, labels[key] ?: key.packageName,
+                    )
+                    PlaceholderSlot(slotSize, label, "–")
                 } else {
                     var bounds by remember { mutableStateOf(Rect()) }
                     Box(
@@ -220,8 +235,8 @@ private fun Dock(
 }
 
 @Composable
-private fun EmptySlot(size: Dp, onClick: () -> Unit) {
-    val label = stringResource(R.string.dock_add_app)
+private fun PlaceholderSlot(size: Dp, label: String, glyph: String, onClick: (() -> Unit)? = null) {
+    val action = Modifier.clickable(enabled = onClick != null) { onClick?.invoke() }
     Box(
         modifier = Modifier
             .size(size)
@@ -231,10 +246,10 @@ private fun EmptySlot(size: Dp, onClick: () -> Unit) {
                 contentDescription = label
                 role = Role.Button
             }
-            .clickable(onClick = onClick),
+            .then(action),
         contentAlignment = Alignment.Center,
     ) {
-        BasicText("+", style = NgType.title.copy(color = NgColors.TextTertiary))
+        BasicText(glyph, style = NgType.title.copy(color = NgColors.TextTertiary))
     }
 }
 

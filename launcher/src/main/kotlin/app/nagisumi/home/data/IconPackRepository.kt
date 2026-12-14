@@ -5,7 +5,10 @@ package app.nagisumi.home.data
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.BitmapFactory
+import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
+import android.util.TypedValue
 import app.nagisumi.launcher.core.icons.AppFilterParser
 import app.nagisumi.launcher.core.icons.IconPackMap
 import java.util.Locale
@@ -30,7 +33,28 @@ class LoadedIconPack internal constructor(
         if (name.isNullOrBlank()) return null
         val id = packContext.resources.getIdentifier(name, "drawable", info.packageName)
         if (id == 0) return null
-        return runCatching { packContext.getDrawable(id) }.getOrNull()
+        return runCatching {
+            val resources = packContext.resources
+            val value = TypedValue().also { resources.getValue(id, it, true) }
+            val path = value.string?.toString().orEmpty()
+            if (path.endsWith(".xml", ignoreCase = true)) {
+                packContext.getDrawable(id)
+            } else {
+                // Avoid expanding a large raster pack asset at its source size or density.
+                val options = BitmapFactory.Options().apply {
+                    inJustDecodeBounds = true
+                    inScaled = false
+                }
+                BitmapFactory.decodeResource(resources, id, options)
+                val longest = maxOf(options.outWidth, options.outHeight)
+                if (longest <= 0) return@runCatching null
+                options.inSampleSize = iconRasterSampleSize(longest)
+                options.inJustDecodeBounds = false
+                val bitmap = BitmapFactory.decodeResource(resources, id, options)
+                    ?: return@runCatching null
+                BitmapDrawable(resources, bitmap)
+            }
+        }.getOrNull()
     }
 
     /** Explicit pack icon for one activity, or null to use the fallback layers. */
@@ -46,7 +70,13 @@ class LoadedIconPack internal constructor(
  */
 class IconPackRepository(context: Context) {
     private val appContext = context.applicationContext
-    private val cache = HashMap<String, LoadedIconPack?>()
+    private data class CachedPack(
+        val packageName: String,
+        val generation: Long,
+        val value: LoadedIconPack?,
+    )
+    private var cache: CachedPack? = null
+    private val lock = Any()
 
     /** Installed packs, deduplicated by package and sorted by label. */
     fun installedPacks(): List<IconPackInfo> {
@@ -72,13 +102,14 @@ class IconPackRepository(context: Context) {
      * Parses one pack's appfilter from `res/xml/appfilter` or, failing that,
      * `assets/appfilter.xml`. Null when the package is gone or has neither.
      */
-    fun load(packageName: String): LoadedIconPack? = synchronized(cache) {
-        if (cache.containsKey(packageName)) return cache[packageName]
-        loadUncached(packageName).also { cache[packageName] = it }
+    internal fun load(packageName: String, generation: Long): LoadedIconPack? = synchronized(lock) {
+        val previous = cache
+        if (previous?.packageName == packageName && previous.generation == generation) {
+            previous.value
+        } else {
+            loadUncached(packageName).also { cache = CachedPack(packageName, generation, it) }
+        }
     }
-
-    /** Drops parsed packs after package changes so updated packs are re-read. */
-    fun clear() = synchronized(cache) { cache.clear() }
 
     private fun loadUncached(packageName: String): LoadedIconPack? {
         val packContext = runCatching {
@@ -116,4 +147,11 @@ class IconPackRepository(context: Context) {
     private companion object {
         val PACK_ACTIONS = listOf("org.adw.launcher.THEMES", "com.novalauncher.THEME")
     }
+}
+
+/** Power-of-two decode sampling capped at 512 pixels before density-independent rendering. */
+internal fun iconRasterSampleSize(longest: Int): Int {
+    var sample = 1
+    while ((longest.toLong() + sample - 1) / sample > 512L) sample *= 2
+    return sample
 }

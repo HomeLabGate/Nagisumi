@@ -24,19 +24,13 @@ import app.nagisumi.launcher.core.AppKey
 import app.nagisumi.launcher.core.IconStyle
 import app.nagisumi.launcher.core.LauncherSettings
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.withContext
 
-/**
- * Loads launcher icons off the main thread into a 300-entry in-memory LRU,
- * applying the icon style from Settings → Look: system icons as shipped,
- * monochrome themed icons (white on #151517), or an installed icon pack
- * (explicit pack icon, else the pack's iconback/mask/upon fallback layers
- * over the system icon). The cache key carries the style, so changing it
- * never serves a stale icon; [version] lets composed icons reload at once.
- */
+/** Renders sized icons off the main thread and caches them within a byte budget. */
 class IconLoader(
     context: Context,
     private val repository: AppRepository,
@@ -44,29 +38,63 @@ class IconLoader(
     private val settings: StateFlow<LauncherSettings>,
 ) {
     private val appContext = context.applicationContext
-    private val cache = LruCache<CacheKey, ImageBitmap>(CACHE_SIZE)
-    private val _version = MutableStateFlow(0)
+    private val decoding = Dispatchers.IO.limitedParallelism(3)
+    private val cache = object : LruCache<CacheKey, Bitmap>(CACHE_BYTES) {
+        override fun sizeOf(key: CacheKey, value: Bitmap): Int = value.allocationByteCount
+    }
 
-    /** Bumped when the icon style changes, so visible icons re-load. */
-    val version: StateFlow<Int> = _version.asStateFlow()
+    internal data class Revision(
+        val app: Long,
+        val style: IconStyle,
+        val pack: String?,
+        val packRevision: Long,
+    )
 
-    private data class CacheKey(val key: AppKey, val style: IconStyle, val pack: String?)
+    private data class CacheKey(val key: AppKey, val revision: Revision)
 
-    suspend fun load(key: AppKey): ImageBitmap? {
-        val current = settings.value
-        val cacheKey = CacheKey(key, current.iconStyle, current.iconPackPackage)
-        cache.get(cacheKey)?.let { return it }
-        return withContext(Dispatchers.IO) {
+    private fun revision(
+        key: AppKey,
+        versions: PackageVersions,
+        current: LauncherSettings,
+    ): Revision {
+        val pack = current.iconPackPackage.takeIf { current.iconStyle == IconStyle.PACK }
+        return Revision(
+            app = versions.revision(key.profilePackage),
+            style = current.iconStyle,
+            pack = pack,
+            packRevision = pack?.let { versions.revision(ProfilePackage(it, repository.ownUserId)) }
+                ?: 0,
+        )
+    }
+
+    internal fun currentRevision(key: AppKey): Revision =
+        revision(key, repository.packages.value, settings.value)
+
+    internal fun revisions(key: AppKey): Flow<Revision> =
+        combine(repository.packages, settings) { versions, current ->
+            revision(key, versions, current)
+        }.distinctUntilChanged()
+
+    internal suspend fun load(key: AppKey, expected: Revision): ImageBitmap? {
+        val cacheKey = CacheKey(key, expected)
+        if (currentRevision(key) != expected) return null
+        cache.get(cacheKey)?.let { return it.asImageBitmap() }
+        return withContext(decoding) {
+            if (currentRevision(key) != expected) return@withContext null
             val info = repository.activityInfo(key) ?: return@withContext null
-            // Themed/pack icons are composited unbadged, so the work-profile
-            // badge is added back; the system path already carries it.
-            val styled = when (current.iconStyle) {
-                IconStyle.SYSTEM -> null
-                IconStyle.THEMED -> themed(info.getIcon(0))
-                IconStyle.PACK -> packed(key, info.getIcon(0))
-            }
-            val bitmap = styled?.let { badged(key, it) } ?: render(info.getBadgedIcon(0))
-            bitmap.asImageBitmap().also { cache.put(cacheKey, it) }
+            // Themed/pack icons are composited unbadged, so restore the profile badge.
+            val bitmap = runCatching {
+                val styled = when (expected.style) {
+                    IconStyle.SYSTEM -> null
+                    IconStyle.THEMED -> themed(info.getIcon(0))
+                    IconStyle.PACK -> packed(key, info.getIcon(0), expected)
+                }
+                styled?.let { badged(info.user, it) } ?: render(info.getBadgedIcon(0))
+            }.getOrNull() ?: return@withContext null
+            // A superseded decode must not publish an icon, including on pack/style changes.
+            if (currentRevision(key) != expected) return@withContext null
+            cache.put(cacheKey, bitmap)
+            bitmap.asImageBitmap().takeIf { currentRevision(key) == expected }
         }
     }
 
@@ -76,17 +104,8 @@ class IconLoader(
      * purpose: [load] already hops to IO and cache hits return at once.
      */
     suspend fun prefetch(keys: List<AppKey>) {
-        for (key in keys) load(key)
+        for (key in keys) load(key, currentRevision(key))
     }
-
-    /** Drops cached icons and reloads visible ones after a style change. */
-    fun invalidate() {
-        cache.evictAll()
-        _version.value += 1
-    }
-
-    /** Drops cached icons after package changes so updated icons are re-read. */
-    fun clear() = cache.evictAll()
 
     /** Monochrome layer tinted white on the #151517 surface, or null if none. */
     private fun themed(icon: Drawable): Bitmap? {
@@ -106,9 +125,9 @@ class IconLoader(
     }
 
     /** Pack icon for [key], or the fallback layers over the system icon. */
-    private fun packed(key: AppKey, systemIcon: Drawable): Bitmap? {
-        val packPackage = settings.value.iconPackPackage ?: return null
-        val pack = iconPacks.load(packPackage) ?: return null
+    private fun packed(key: AppKey, systemIcon: Drawable, expected: Revision): Bitmap? {
+        val packPackage = expected.pack ?: return null
+        val pack = iconPacks.load(packPackage, expected.packRevision) ?: return null
         pack.iconFor(key.packageName, key.activityName)?.let { return render(it) }
         val back = pack.drawable(pack.map.iconBack)
         val mask = pack.drawable(pack.map.iconMask)
@@ -128,7 +147,9 @@ class IconLoader(
             val paint = Paint().apply {
                 xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
             }
-            iconCanvas.drawBitmap(render(mask, SIZE), 0f, 0f, paint)
+            val maskLayer = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888)
+            drawFull(mask, Canvas(maskLayer))
+            iconCanvas.drawBitmap(maskLayer, 0f, 0f, paint)
         }
         canvas.drawBitmap(iconLayer, 0f, 0f, null)
         upon?.let { drawFull(it, canvas) }
@@ -136,8 +157,7 @@ class IconLoader(
     }
 
     /** Adds the work-profile badge the badged system icon would have carried. */
-    private fun badged(key: AppKey, bitmap: Bitmap): Bitmap {
-        val user = repository.userHandle(key) ?: return bitmap
+    private fun badged(user: android.os.UserHandle, bitmap: Bitmap): Bitmap {
         if (user == Process.myUserHandle()) return bitmap
         val drawable = BitmapDrawable(appContext.resources, bitmap)
         return render(appContext.packageManager.getUserBadgedIcon(drawable, user))
@@ -148,19 +168,22 @@ class IconLoader(
         drawable.draw(canvas)
     }
 
-    private fun render(drawable: Drawable, size: Int = 0): Bitmap {
-        val width = if (size > 0) size else drawable.intrinsicWidth.coerceAtLeast(1)
-        val height = if (size > 0) size else drawable.intrinsicHeight.coerceAtLeast(1)
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        drawable.bounds = Rect(0, 0, width, height)
+    private fun render(drawable: Drawable): Bitmap {
+        val bitmap = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888)
+        val width = drawable.intrinsicWidth.coerceAtLeast(1)
+        val height = drawable.intrinsicHeight.coerceAtLeast(1)
+        val scale = SIZE.toFloat() / maxOf(width, height)
+        val w = (width * scale).toInt().coerceIn(1, SIZE)
+        val h = (height * scale).toInt().coerceIn(1, SIZE)
+        val left = (SIZE - w) / 2
+        val top = (SIZE - h) / 2
+        drawable.bounds = Rect(left, top, left + w, top + h)
         drawable.draw(Canvas(bitmap))
         return bitmap
     }
 
     private companion object {
-        const val CACHE_SIZE = 300
-
-        /** Composited (themed/pack) icons render at this square size. */
+        const val CACHE_BYTES = 24 * 1024 * 1024
         const val SIZE = 192
         const val MONO_INSET = 0.16f
     }

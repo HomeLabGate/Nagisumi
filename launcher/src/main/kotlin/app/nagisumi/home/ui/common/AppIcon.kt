@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
@@ -26,14 +28,18 @@ fun AppIcon(
     modifier: Modifier = Modifier,
     size: Dp = AppIconSize,
 ) {
-    // Reload when the icon style changes, not only when the app changes.
-    val version by loader.version.collectAsState()
-    val bitmap by produceState<ImageBitmap?>(initialValue = null, key, version) {
-        value = loader.load(key)
-    }
+    val revisions = remember(key, loader) { loader.revisions(key) }
+    val revision by revisions.collectAsState(initial = loader.currentRevision(key))
     Box(modifier.size(size)) {
-        bitmap?.let {
-            Image(bitmap = it, contentDescription = null, modifier = Modifier.size(size))
+        // Reset the image for a new target or generation rather than showing the old
+        // bitmap until the async decode has completed.
+        key(key, loader, revision) {
+            val bitmap by produceState<ImageBitmap?>(initialValue = null) {
+                value = loader.load(key, revision)
+            }
+            bitmap?.let {
+                Image(bitmap = it, contentDescription = null, modifier = Modifier.size(size))
+            }
         }
     }
 }

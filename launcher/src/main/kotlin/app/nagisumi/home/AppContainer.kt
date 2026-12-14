@@ -87,15 +87,6 @@ class AppContainer(context: Context) {
                 }
             }
         }
-        // Icon style changes invalidate the icon cache and reload visible icons.
-        scope.launch {
-            var last: Pair<app.nagisumi.launcher.core.IconStyle, String?>? = null
-            settingsRepository.settings.collect { current ->
-                val style = current.iconStyle to current.iconPackPackage
-                if (last != null && last != style) iconLoader.invalidate()
-                last = style
-            }
-        }
     }
 
     private fun versionName(context: Context): String = runCatching {

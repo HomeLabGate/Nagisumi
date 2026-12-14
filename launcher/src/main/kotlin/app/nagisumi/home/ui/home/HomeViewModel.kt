@@ -15,6 +15,7 @@ import app.nagisumi.home.system.GlanceState
 import app.nagisumi.home.system.glanceFlow
 import app.nagisumi.launcher.core.AppEntry
 import app.nagisumi.home.data.RoleChoice
+import app.nagisumi.home.data.DockAvailability
 import app.nagisumi.launcher.core.AppOrdering
 import app.nagisumi.launcher.core.AppRole
 import app.nagisumi.launcher.core.AppKey
@@ -39,6 +40,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 
 /** Already-formatted clock lines, so the screen stays stateless and locale-free. */
@@ -99,6 +101,15 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         apps.filter { it.key in settings.hidden }
             .map { it.copy(label = settings.displayLabel(it)) }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** Uses stored pins, not the filtered drawer list (hidden apps can still be pinned). */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    internal val dockAvailability: StateFlow<Map<AppKey, DockAvailability>> = combine(
+        container.appRepository.packages,
+        storedSettings.map { it.dock.filterNotNull() }.distinctUntilChanged(),
+    ) { _, keys -> keys }
+        .mapLatest(container.appRepository::dockAvailability)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
     /** The system label, ignoring any rename. */
     fun originalLabel(key: AppKey): String =

@@ -22,6 +22,8 @@
     <string name="dock_choose_slot">Choose an app for dock slot %1$d</string>
     <string name="dock_no_matches">No matching apps. Try another name.</string>
     <string name="dock_add_app">Add app to dock</string>
+    <string name="dock_replace_app">Replace missing dock app: %1$s</string>
+    <string name="dock_unavailable_app">Dock app unavailable: %1$s</string>
     <string name="home_page_indicator">Page %1$d of %2$d</string>
     <string name="drawer_letter_scrubber">Jump to letter</string>
     <string name="home_clock_open">Open clock</string>

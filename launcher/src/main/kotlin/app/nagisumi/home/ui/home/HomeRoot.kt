@@ -77,6 +77,7 @@ fun HomeRoot(
 ) {
     val clock by viewModel.clock.collectAsStateWithLifecycle()
     val apps by viewModel.visibleApps.collectAsStateWithLifecycle()
+    val dockAvailability by viewModel.dockAvailability.collectAsStateWithLifecycle()
     val glance by viewModel.glance.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val roleDefaults by viewModel.roleDefaults.collectAsStateWithLifecycle()
@@ -253,6 +254,7 @@ fun HomeRoot(
                 clock = clock,
                 onClockClick = onClockClick,
                 dock = settings.dock,
+                dockAvailability = dockAvailability,
                 dockLabels = apps.associate { it.key to it.label },
                 dockIcon = { key -> AppIcon(key, viewModel.iconLoader) },
                 onDockClick = { key, bounds -> launchApp(key, bounds) },

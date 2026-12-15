@@ -60,8 +60,11 @@ import app.nagisumi.launcher.core.AppKey
 import app.nagisumi.launcher.core.DockAssignment
 import app.nagisumi.launcher.core.DockSurface
 import app.nagisumi.launcher.core.SimpleAppOrder
+import app.nagisumi.launcher.core.SimpleHomeGrid
+import app.nagisumi.launcher.core.simpleHomeGrid
 import app.nagisumi.launcher.core.planDockAssignment
 import java.io.IOException
+import java.util.UUID
 import kotlinx.coroutines.launch
 
 private const val SCRIM_ALPHA_BLURRED = 0.35f
@@ -89,6 +92,9 @@ fun HomeRoot(
     var quickPanelOpen by rememberSaveable { mutableStateOf(false) }
     var simpleSearchOpen by rememberSaveable { mutableStateOf(false) }
     val editor = rememberSimpleOrderEditor()
+    var openFolderId by rememberSaveable { mutableStateOf<String?>(null) }
+    var editFolderId by rememberSaveable { mutableStateOf<String?>(null) }
+    var folderSeed by rememberSaveable { mutableStateOf<String?>(null) }
     var openSaved by rememberSaveable { mutableStateOf(false) }
     val drawer = rememberDrawerState(initiallyOpen = openSaved)
     val scope = rememberCoroutineScope()
@@ -129,6 +135,9 @@ fun HomeRoot(
         quickPanelOpen = false
         simpleSearchOpen = false
         editor.cancel()
+        openFolderId = null
+        editFolderId = null
+        folderSeed = null
         pickSlot = null
         pendingDockApp = null
         pickingWidget = false
@@ -153,15 +162,18 @@ fun HomeRoot(
 
     val dockSurface = if (settings.simpleHome) DockSurface.Simple else DockSurface.Standard
     val activeDock = settings.dockFor(dockSurface)
-    val gridApps = remember(apps, activeDock) {
-        apps.filterNot { it.key in activeDock }
+    val grid = remember(settings, apps) {
+        if (settings.simpleHome) settings.simpleHomeGrid(apps)
+        else SimpleHomeGrid(emptyList(), emptyMap())
     }
+    val gridApps = grid.tiles
     val availableKeys = remember(gridApps) { gridApps.map { it.key } }
-    val orderedKeys = remember(settings.simpleOrder, availableKeys) {
-        SimpleAppOrder.visible(settings.simpleOrder, availableKeys)
-    }
+    val orderedKeys = availableKeys
     LaunchedEffect(availableKeys) { editor.sync(availableKeys) }
-    BackHandler(enabled = settings.simpleHome && editor.editing && editor.selected == null) {
+    BackHandler(
+        enabled = settings.simpleHome && editor.editing && editor.selected == null &&
+            openFolderId == null && editFolderId == null,
+    ) {
         editor.cancel()
     }
     val dockLabels = remember(apps, settings.renamed) {
@@ -265,6 +277,10 @@ fun HomeRoot(
             canAddToDock = canAddToDock,
             onEditHome = if (dockSurface == DockSurface.Simple) ({ editor.begin(orderedKeys) })
             else null,
+            onCreateFolder = if (dockSurface == DockSurface.Simple) ({ target ->
+                folderSeed = target.key.serialize()
+                editFolderId = ""
+            }) else null,
             onReplaceDock = if (dockSurface == DockSurface.Simple) ({ target ->
                 activeDock.indexOf(target.key).takeIf { it >= 0 }?.let { chooseDockSlot(it, true) }
             }) else null,
@@ -293,6 +309,9 @@ fun HomeRoot(
             quickPanelOpen = false
             simpleSearchOpen = false
             editor.cancel()
+            openFolderId = null
+            editFolderId = null
+            folderSeed = null
         }
     }
     LaunchedEffect(settings.simpleHome, settings.dockInitialized) {
@@ -347,6 +366,8 @@ fun HomeRoot(
                 banner = banner,
                 onOpenSearch = if (editor.editing) null else ({ simpleSearchOpen = true }),
                 editor = editor,
+                folders = grid.folders,
+                onOpenFolder = { openFolderId = it },
                 editToolbar = if (editor.editing) ({
                     SimpleOrderToolbar(
                         canUndo = editor.canUndo,
@@ -388,6 +409,57 @@ fun HomeRoot(
                 },
             )
             if (editor.editing) SimpleMoveSheet(editor, pageApps)
+            val opened = grid.folders.entries.firstOrNull { it.value.folder.id == openFolderId }
+            LaunchedEffect(openFolderId, opened, editFolderId) {
+                if (openFolderId != null && opened == null && editFolderId == null) {
+                    openFolderId = null
+                }
+            }
+            if (opened != null && editFolderId == null) {
+                SimpleHomeOpenFolder(
+                    entry = opened.value,
+                    iconLoader = viewModel.iconLoader,
+                    onLaunch = if (editor.editing) null else ({ key, bounds ->
+                        if (launchApp(key, bounds)) openFolderId = null
+                    }),
+                    onEdit = { editFolderId = opened.value.folder.id },
+                    onMove = if (editor.editing) ({
+                        openFolderId = null
+                        editor.select(opened.key)
+                    }) else null,
+                    onDismiss = { openFolderId = null },
+                )
+            }
+            editFolderId?.let { id ->
+                val existing = settings.simpleHomeFolders.firstOrNull { it.id == id }
+                val blocked = remember(settings.simpleHomeFolders, id, activeDock) {
+                    settings.simpleHomeFolders.filterNot { it.id == id }.flatMap { it.members }
+                        .toSet() + activeDock.filterNotNull()
+                }
+                val choices = remember(apps, blocked) { apps.filterNot { it.key in blocked } }
+                if (id.isEmpty() || existing != null) {
+                    SimpleHomeFolderEditor(
+                        existing = existing,
+                        seed = folderSeed?.let(AppKey::parse),
+                        apps = choices,
+                        onSave = { name, edited, members, hide ->
+                            viewModel.saveSimpleFolder(
+                                existing?.id ?: UUID.randomUUID().toString(),
+                                name, edited, members, hide,
+                            )
+                            editFolderId = null
+                            folderSeed = null
+                        },
+                        onDissolve = {
+                            if (existing != null) viewModel.dissolveSimpleFolder(existing.id)
+                            openFolderId = null
+                            editFolderId = null
+                        },
+                        onDismiss = { editFolderId = null; folderSeed = null },
+                    )
+                }
+            }
+
             pickSlot?.takeIf { pickForSimple && dockPreview == null }?.let { slot ->
                 SimpleDockPicker(
                     slot = slot,

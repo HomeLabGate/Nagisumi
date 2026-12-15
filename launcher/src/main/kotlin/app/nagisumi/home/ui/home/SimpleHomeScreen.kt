@@ -75,6 +75,7 @@ import app.nagisumi.home.widgets.WidgetController
 import app.nagisumi.launcher.core.AppEntry
 import app.nagisumi.launcher.core.AppKey
 import app.nagisumi.launcher.core.SimplePageLayout
+import app.nagisumi.launcher.core.VisibleSimpleHomeFolder
 import kotlinx.coroutines.launch
 
 private val PanelTriggerMinHeight = 48.dp
@@ -97,6 +98,8 @@ internal fun SimpleHomeScreen(
     modifier: Modifier = Modifier,
     editor: SimpleOrderEditor? = null,
     editToolbar: (@Composable () -> Unit)? = null,
+    folders: Map<AppKey, VisibleSimpleHomeFolder> = emptyMap(),
+    onOpenFolder: (String) -> Unit = {},
 ) {
     val openPanel by rememberUpdatedState(onOpenPanel)
     Column(
@@ -115,6 +118,8 @@ internal fun SimpleHomeScreen(
             modifier = Modifier.weight(1f),
             onOpenSearch = onOpenSearch,
             editor = editor,
+            folders = folders,
+            onOpenFolder = onOpenFolder,
         )
         dock?.invoke()
         if (editToolbar != null) {
@@ -161,6 +166,8 @@ private fun SimpleHomePages(
     modifier: Modifier = Modifier,
     onOpenSearch: (() -> Unit)? = null,
     editor: SimpleOrderEditor? = null,
+    folders: Map<AppKey, VisibleSimpleHomeFolder> = emptyMap(),
+    onOpenFolder: (String) -> Unit = {},
 ) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val keys = remember(apps) { apps.map { it.key } }
@@ -246,7 +253,12 @@ private fun SimpleHomePages(
                                 ) {
                                     if (app != null) {
                                         key(app.key) {
-                                            AppCell(
+                                            val folder = folders[app.key]
+                                            if (folder != null) {
+                                                SimpleHomeFolderCell(folder, showLabels, iconLoader) {
+                                                    onOpenFolder(folder.folder.id)
+                                                }
+                                            } else AppCell(
                                                 app,
                                                 iconLoader,
                                                 onLaunch = { key, bounds ->

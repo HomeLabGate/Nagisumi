@@ -58,6 +58,7 @@ class AppMenuActions(
     val canAddToDock: Boolean,
     val onReplaceDock: ((MenuTarget) -> Unit)? = null,
     val onEditHome: (() -> Unit)? = null,
+    val onCreateFolder: ((MenuTarget) -> Unit)? = null,
 )
 
 /** Glass context menu anchored under (or over) the long-pressed icon. */
@@ -92,6 +93,11 @@ fun AppMenu(
             }
             actions.onEditHome?.let { edit ->
                 MenuRow(stringResource(R.string.simple_edit_home), done(edit))
+            }
+            if (!target.inDock) {
+                actions.onCreateFolder?.let { create ->
+                    MenuRow(stringResource(R.string.simple_folder_new), done { create(target) })
+                }
             }
             MenuRow(stringResource(R.string.menu_app_info), done { actions.onAppInfo(target) })
             if (!actions.isSystemApp(target.key)) {

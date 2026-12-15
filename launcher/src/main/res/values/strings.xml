@@ -291,6 +291,25 @@
     <string name="voice_section_rewrite_model">Rewrite model</string>
     <string name="settings_simple_home">Simple Home</string>
     <string name="settings_simple_home_summary">Show apps on Home. Swipe up from the bottom panel to see widgets and settings.</string>
+    <string name="simple_folder_new">Create folder</string>
+    <string name="simple_folder_edit">Edit folder</string>
+    <string name="simple_folder_name">Folder name</string>
+    <string name="simple_folder_limit">Use up to %1$d characters.</string>
+    <string name="simple_folder_save">Save folder</string>
+    <string name="simple_folder_add_members">Add apps</string>
+    <string name="simple_folder_members">Back to members</string>
+    <string name="simple_folder_dissolve">Dissolve folder</string>
+    <string name="simple_folder_dissolve_help">Its apps return to Simple Home. No apps or files are removed.</string>
+    <string name="simple_folder_move_tile">Move folder</string>
+    <string name="simple_folder_earlier">Move %1$s earlier</string>
+    <string name="simple_folder_later">Move %1$s later</string>
+    <string name="simple_folder_move_out">Move %1$s out</string>
+    <string name="simple_folder_hide">Hide %1$s everywhere</string>
+    <string name="simple_folder_keep">Keep %1$s visible</string>
+    <plurals name="simple_folder_a11y">
+        <item quantity="one">%1$s, %2$d app</item>
+        <item quantity="other">%1$s, %2$d apps</item>
+    </plurals>
     <string name="simple_edit_home">Edit Home</string>
     <string name="simple_edit_done">Done</string>
     <string name="simple_undo">Undo</string>

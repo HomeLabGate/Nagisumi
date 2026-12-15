@@ -26,6 +26,9 @@ import app.nagisumi.launcher.core.LauncherSettings
 import app.nagisumi.launcher.core.Outcome
 import app.nagisumi.launcher.core.SettingsBackup
 import app.nagisumi.launcher.core.SimpleAppOrder
+import app.nagisumi.launcher.core.simpleHomeGrid
+import app.nagisumi.launcher.core.withSimpleHomeFolder
+import app.nagisumi.launcher.core.withoutSimpleHomeFolder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -113,10 +116,34 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     fun saveSimpleAppOrder(draft: List<AppKey>) {
         edit { current ->
             if (!current.simpleHome) return@edit current
-            val pins = current.dockFor(DockSurface.Simple)
-            val keys = visibleApps.value.map { it.key }.filterNot { it in pins || it in current.hidden }
+            val keys = current.simpleHomeGrid(visibleApps.value).tiles.map(AppEntry::key)
             current.copy(simpleOrder = SimpleAppOrder.merge(current.simpleOrder, draft, keys))
         }
+    }
+
+    fun saveSimpleFolder(
+        id: String,
+        name: String,
+        edited: Set<AppKey>,
+        selected: List<AppKey>,
+        hide: Set<AppKey>,
+    ) {
+        edit { current ->
+            if (!current.simpleHome) return@edit current
+            val pinned = current.dockFor(DockSurface.Simple)
+            val eligible = visibleApps.value.map(AppEntry::key)
+                .filterNot { it in pinned || it in current.hidden }.toSet()
+            val edits = edited.intersect(eligible)
+            val updated = current.withSimpleHomeFolder(id, name, edits, selected)
+            if (updated == current && current.simpleHomeFolders.none { it.id == id }) {
+                return@edit current
+            }
+            hide.intersect(edits).fold(updated) { result, key -> result.withHidden(key, true) }
+        }
+    }
+
+    fun dissolveSimpleFolder(id: String) {
+        edit { if (it.simpleHome) it.withoutSimpleHomeFolder(id) else it }
     }
 
     /** Hidden apps, shown on the Hidden apps screen so they can be restored. */

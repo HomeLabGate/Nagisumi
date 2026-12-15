@@ -13,6 +13,14 @@ object LauncherSettingsCodec {
     }
 
     @Serializable
+    private data class StoredFolder(
+        val id: String = "",
+        val name: String = "",
+        val members: List<String> = emptyList(),
+        val anchor: String? = null,
+    )
+
+    @Serializable
     private data class Stored(
         val dock: List<String?> = emptyList(),
         val hidden: List<String> = emptyList(),
@@ -32,6 +40,7 @@ object LauncherSettingsCodec {
         val simpleHomeLabels: Boolean = true,
         val simpleDock: List<String?>? = null,
         val simpleOrder: List<String> = emptyList(),
+        val simpleHomeFolders: List<StoredFolder> = emptyList(),
         val schemaVersion: Int = LauncherSettings.SCHEMA_VERSION,
     )
 
@@ -56,6 +65,9 @@ object LauncherSettingsCodec {
             simpleHomeLabels = settings.simpleHomeLabels,
             simpleDock = settings.simpleDock?.map { it?.serialize() },
             simpleOrder = settings.simpleOrder.map(AppKey::serialize),
+            simpleHomeFolders = settings.simpleHomeFolders.map {
+                StoredFolder(it.id, it.name, it.members.map(AppKey::serialize), it.anchor?.serialize())
+            },
             schemaVersion = settings.schemaVersion,
         ),
     )
@@ -90,6 +102,7 @@ object LauncherSettingsCodec {
             simpleHomeLabels = stored.simpleHomeLabels,
             simpleDock = simpleDock,
             simpleOrder = stored.simpleOrder.mapNotNull(AppKey::parse).distinct(),
+            simpleHomeFolders = decodeFolders(stored.simpleHomeFolders),
             dockSize = size,
             dockInitialized = stored.dockInitialized,
             homePromptDismissed = stored.homePromptDismissed,
@@ -106,5 +119,17 @@ object LauncherSettingsCodec {
             iconPackPackage = stored.iconPackPackage
                 ?.takeIf { stored.iconStyle == IconStyle.PACK.name && it.isNotBlank() },
         )
+    }
+    private fun decodeFolders(items: List<StoredFolder>): List<SimpleHomeFolder> {
+        val ids = mutableSetOf<String>()
+        val keys = mutableSetOf<AppKey>()
+        return items.mapNotNull { item ->
+            val name = item.name.trim()
+            if (!validSimpleFolder(item.id, name) || !ids.add(item.id)) return@mapNotNull null
+            val members = item.members.mapNotNull(AppKey::parse).filter(keys::add)
+            val anchor = item.anchor?.let(AppKey::parse)?.takeIf { it in members }
+                ?: members.firstOrNull()
+            if (members.isEmpty()) null else SimpleHomeFolder(item.id, name, members, anchor)
+        }
     }
 }

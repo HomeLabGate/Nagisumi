@@ -39,6 +39,7 @@ data class LauncherSettings(
     val simpleDock: List<AppKey?>? = null,
     /** Fixed Simple Home order by activity and user profile. */
     val simpleOrder: List<AppKey> = emptyList(),
+    val simpleHomeFolders: List<SimpleHomeFolder> = emptyList(),
     val schemaVersion: Int = SCHEMA_VERSION,
 ) {
     /** The label to show: the user's rename when set, else the system label. */

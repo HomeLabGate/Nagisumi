@@ -83,3 +83,19 @@ role changes are introduced.
   launcher.
 - The clean Android 17 emulator passed the same fixture after the A54. Debug build,
   lint, privacy guard and 126 unit tests also passed.
+
+## H12 folder verification (2026-12-15)
+
+- The earlier `bc4ba73` prototype informed folder membership, but the current grid
+  keeps a stable folder anchor and explicitly orders profile-aware members. Creation is
+  available from an app's long-press menu. No package or app data is moved by grouping.
+- A54 tested an editable 48-character name, rename focus, separate accessible names for
+  two identical labels in different profiles, reorder, and temporarily unavailable and
+  hidden members. The surviving members stayed reachable; restoring the fixture restored
+  the original group. Both move-out of the last member and confirmed dissolve restored
+  the original loose shortcuts. Back dismissed the open folder before leaving Edit Home.
+- The test used fictional app and profile identities. No app was launched or uninstalled
+  by the folder actions. The QA build was removed afterward; Android default was unchanged.
+- Debug build, lint, privacy guard and 130 launcher unit tests passed.
+- The final clean Android 17 emulator passed the complete same fixture after the A54.
+  Spoken names were checked through the accessibility hierarchy, not audio playback.

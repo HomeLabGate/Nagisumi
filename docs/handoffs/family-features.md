@@ -89,12 +89,13 @@ and [Home customization plan](../design/HOME_CUSTOMIZATION.md).
 
 ### H12 · Group apps into folders
 
-- [ ] After H11, review the earlier SimpleHomeFolder prototype at bc4ba73 before porting.
+- [x] After H11, review the earlier SimpleHomeFolder prototype at bc4ba73 before porting.
   Create a named folder by dropping two apps together or using a menu. Open over the page,
   rename, reorder, move out and dissolve the folder without uninstalling anything.
 - **Pass when** a long name, duplicate labels, hiding a member, disabling a profile and
   removing the last member preserve reachable apps and deterministic order. Back closes
   the folder before leaving edit mode. Verify keyboard focus and spoken names. See task 122.
+  Verified 2026-12-15 on A54 and a clean emulator; see [H12 results](../testing/simple-home.md#h12-folder-verification-2026-12-15).
 
 ### H13 · Browse the App Library
 

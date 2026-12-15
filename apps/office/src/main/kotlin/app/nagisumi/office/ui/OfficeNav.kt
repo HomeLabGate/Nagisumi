@@ -89,7 +89,7 @@ internal fun OfficeNav(
                 args.getString("mime"),
                 args.getBoolean("writable"),
             )
-            DocumentScreen(office, request, onBack = { nav.popBackStack() })
+            DocumentScreen(office, request, onBack = { nav.popBackStack() }, onOpen = openDocument)
         }
         composable(Routes.ABOUT) {
             val context = LocalContext.current

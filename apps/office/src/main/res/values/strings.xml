@@ -70,4 +70,12 @@
     <string name="licenses_gpl_summary">Tap to read the full licence text</string>
     <string name="licenses_third_party_title">Third-party notices</string>
     <string name="licenses_third_party_summary">Libraries and their licences</string>
+    <string name="office_choose_again">Choose document again</string>
+    <string name="office_find_recent">Find a recent document</string>
+    <string name="office_no_recent_matches">No recent documents match</string>
+    <string name="office_forget_recent">Remove %1$s from recents</string>
+    <string name="office_recent_slide">Slide %1$d</string>
+    <string name="office_recent_section">Section %1$d</string>
+    <string name="office_recent_sheet">%1$s, row %2$d</string>
+    <string name="office_choose_slide">Go to slide</string>
 </resources>

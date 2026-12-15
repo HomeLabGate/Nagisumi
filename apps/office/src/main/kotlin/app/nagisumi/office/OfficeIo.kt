@@ -26,7 +26,11 @@ class OfficeIo(private val context: Context, private val files: FileRepository) 
     private val _recent = MutableStateFlow(loadRecent())
     val recent: StateFlow<List<Recent>> = _recent
 
-    data class Recent(val uri: String, val name: String, val opened: Long)
+    data class Recent internal constructor(
+        val uri: String, val name: String, val opened: Long,
+        val format: OfficeFormat?,
+        internal val location: OfficeLocation?,
+    )
 
     /**
      * A seekable local copy (PdfRenderer and ZipFile need random access). Raw files are used in
@@ -121,7 +125,8 @@ class OfficeIo(private val context: Context, private val files: FileRepository) 
                 if (cursor.moveToFirst()) cursor.getString(0) else null
             }
         }.getOrNull() ?: uri.lastPathSegment?.substringAfterLast('/') ?: "document"
-        val mime = mimeHint ?: runCatching { context.contentResolver.getType(uri) }.getOrNull()
+        val provider = runCatching { context.contentResolver.getType(uri) }.getOrNull()
+        val mime = if (OfficeFormat.fromMime(mimeHint) != null) mimeHint else provider ?: mimeHint
         if (OfficeFormat.detect(name) == null) {
             OfficeFormat.fromMime(mime)?.let { name += "." + extensionFor(it) }
         }
@@ -136,7 +141,7 @@ class OfficeIo(private val context: Context, private val files: FileRepository) 
     }
 
     @Synchronized
-    fun remember(uri: Uri, name: String) {
+    fun remember(uri: Uri, name: String, format: OfficeFormat) {
         runCatching {
             context.contentResolver.takePersistableUriPermission(
                 uri,
@@ -148,9 +153,24 @@ class OfficeIo(private val context: Context, private val files: FileRepository) 
                 Intent.FLAG_GRANT_READ_URI_PERMISSION,
             )
         }
-        val entry = Recent(uri.toString(), name, System.currentTimeMillis())
+        val previous = _recent.value.firstOrNull { it.uri == uri.toString() && it.format == format }
+        val entry = Recent(uri.toString(), name, System.currentTimeMillis(), format, previous?.location)
         val list = (listOf(entry) + _recent.value.filter { it.uri != uri.toString() })
             .take(MAX_RECENT)
+        _recent.value = list
+        saveRecent(list)
+    }
+
+    internal fun lastLocation(uri: Uri, format: OfficeFormat): OfficeLocation =
+        recent.value.firstOrNull { it.uri == uri.toString() && it.format == format }?.location
+            ?: OfficeLocation()
+
+    @Synchronized
+    internal fun saveLocation(uri: Uri, format: OfficeFormat, location: OfficeLocation) {
+        val previous = _recent.value.firstOrNull { it.uri == uri.toString() && it.format == format }
+            ?: return
+        if (previous.location == location) return
+        val list = _recent.value.map { if (it.uri == previous.uri) it.copy(location = location) else it }
         _recent.value = list
         saveRecent(list)
     }
@@ -169,6 +189,10 @@ class OfficeIo(private val context: Context, private val files: FileRepository) 
                     .put("u", it.uri)
                     .put("n", it.name)
                     .put("t", it.opened)
+                    .put("kind", it.format?.name.orEmpty())
+                    .put("loc", it.location?.let { position -> JSONObject()
+                        .put("i", position.index).put("s", position.sheet.orEmpty())
+                        .put("r", position.row).put("x", position.xDp) })
             },
         )
         prefs.edit().putString("recent", json.toString()).apply()
@@ -178,7 +202,16 @@ class OfficeIo(private val context: Context, private val files: FileRepository) 
         val array = JSONArray(prefs.getString("recent", "[]"))
         (0 until array.length()).map { index ->
             array.getJSONObject(index).let {
-                Recent(it.getString("u"), it.getString("n"), it.optLong("t"))
+                val name = it.getString("n")
+                val format = OfficeFormat.entries.firstOrNull { kind -> kind.name == it.optString("kind") }
+                    ?: OfficeFormat.detect(name)
+                val location = it.optJSONObject("loc")?.let { loc ->
+                    OfficeLocation(
+                        loc.optInt("i"), loc.optString("s").ifBlank { null },
+                        loc.optInt("r"), loc.optInt("x").coerceIn(0, 500_000),
+                    )
+                }
+                Recent(it.getString("u"), name, it.optLong("t"), format, location)
             }
         }
     }.getOrDefault(emptyList())

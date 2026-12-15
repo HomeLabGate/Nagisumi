@@ -252,12 +252,18 @@ When the feature already exists in part, reproduce its gaps first and retain the
 
 ### C25 · Bunsho · Find and return to a document
 
-- [ ] Start task 106 in OfficeHomeScreen and OfficeScreens. Show type and last location
+- [x] Start task 106 in OfficeHomeScreen and OfficeScreens. Show type and last location
   for recent documents. Reopen to the last valid page, slide or sheet. Let users remove
   a recent entry without deleting its file and reselect a document after a revoked grant.
 - **Pass when** picker, generic content URI and Files open matching synthetic PDF, DOCX,
   XLSX and PPTX fixtures. Reopen slide two and the far corner of C8's wide sheet.
   Try a truncated deck and a corrupt file. Verify original hashes. Editing stays in 107.
+
+- **Verified:** Office and Files unit tests, Office lint, both debug builds, A54 with
+  synthetic picker responses and clean API 33 with DocumentsUI. PDF, DOCX, XLSX and
+  PPTX opened via the picker, generic content URI and Files handoff. Page two, slide
+  two and the far corner of the wide sheet reopened. The revoked-grant choice,
+  damaged decks and removing a recent entry all kept generated source hashes intact.
 
 ### C26 · Music · Edit playlists without disrupting playback
 

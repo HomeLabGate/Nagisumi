@@ -76,7 +76,7 @@ private class OfficeEditorModel : ViewModel() {
                         val rows = Csv.rectangular(Csv.parse(input, delimiter))
                         EditableDocument.Table(rows.ifEmpty { listOf(listOf("")) }, delimiter)
                     }
-                    office.remember(uri, node.name)
+                    office.remember(uri, node.name, format)
                     loaded
                 }
             }.onSuccess { document = it }.onFailure { failed = true }

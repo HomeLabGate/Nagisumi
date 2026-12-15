@@ -515,7 +515,10 @@ object Pptx {
             val p = Xml.parser(s)
             while (p.next() != XmlPullParser.END_DOCUMENT) {
                 if (p.eventType == XmlPullParser.START_TAG && p.local == "sldId") {
-                    p.relId()?.let { rels[it] }?.let(order::add)
+                    val relationship = p.relId()?.let(rels::get)
+                        ?: throw IOException("Presentation slide has no relationship")
+                    if (!pkg.has(relationship)) throw IOException("Presentation slide is missing")
+                    order.add(relationship)
                 }
             }
         }

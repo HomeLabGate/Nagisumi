@@ -50,6 +50,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -80,6 +82,7 @@ import app.nagisumi.core.design.theme.NgColors
 import app.nagisumi.core.design.theme.NgRadius
 import app.nagisumi.core.design.theme.NgSpace
 import app.nagisumi.office.R
+import app.nagisumi.office.OfficeLocation
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -170,6 +173,8 @@ internal fun PdfViewer(
     title: String,
     onBack: () -> Unit,
     actions: @Composable () -> Unit,
+    initial: OfficeLocation,
+    onPosition: (OfficeLocation) -> Unit,
 ) {
     val doc by produceState<Result<PdfDoc>?>(null, file) {
         var opened: PdfDoc? = null
@@ -185,7 +190,7 @@ internal fun PdfViewer(
     val result = doc
     val pdf = result?.getOrNull()
     if (pdf != null && pdf.pageCount > 0) {
-        PdfPages(pdf, title, onBack, actions)
+        PdfPages(pdf, title, onBack, actions, initial, onPosition)
     } else OfficeViewer(title, onBack, actions) {
         when {
             result == null -> ViewerLoading()
@@ -203,9 +208,15 @@ private fun PdfPages(
     title: String,
     onBack: () -> Unit,
     actions: @Composable () -> Unit,
+    initial: OfficeLocation,
+    onPosition: (OfficeLocation) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    val pager = rememberPagerState { doc.pageCount }
+    val pager = rememberPagerState(initialPage = initial.validIndex(doc.pageCount)) { doc.pageCount }
+    val record by rememberUpdatedState(onPosition)
+    LaunchedEffect(pager) {
+        snapshotFlow { pager.settledPage }.collect { record(OfficeLocation(index = it)) }
+    }
     var scale by remember { mutableFloatStateOf(1f) }
     var offset by remember { mutableStateOf(Offset.Zero) }
     var jumping by rememberSaveable { mutableStateOf(false) }

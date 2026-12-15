@@ -3,6 +3,8 @@
 package app.nagisumi.office.ui
 
 import android.content.ComponentName
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -28,18 +30,28 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -52,7 +64,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
@@ -73,6 +87,7 @@ import app.nagisumi.office.Docx
 import app.nagisumi.office.MainActivity
 import app.nagisumi.office.OfficeFormat
 import app.nagisumi.office.OfficeIo
+import app.nagisumi.office.OfficeLocation
 import app.nagisumi.office.OfficeOpenRequest
 import app.nagisumi.office.OoxmlPackage
 import app.nagisumi.office.Pptx
@@ -99,11 +114,15 @@ internal fun DocumentScreen(
     office: OfficeIo,
     request: OfficeOpenRequest,
     onBack: () -> Unit,
+    onOpen: (OfficeOpenRequest) -> Unit,
 ) {
     val fallbackTitle = stringResource(R.string.office_title)
     val openElsewhere = stringResource(R.string.office_open_elsewhere)
     val context = LocalContext.current
-    val result by produceState<Result<OpenDocument>?>(null, request.uri) {
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let { onOpen(OfficeOpenRequest(it, null, true)) }
+    }
+    val result by produceState<Result<OpenDocument>?>(null, request.uri, request.mime) {
         value = officeResult {
             withContext(Dispatchers.IO) {
                 val node = office.nodeFor(request.uri, request.mime, request.writable)
@@ -113,7 +132,6 @@ internal fun DocumentScreen(
                         office.localFile(node)
                     else -> null
                 }
-                if (file != null) office.remember(request.uri, node.name)
                 OpenDocument(node, format, file)
             }
         }
@@ -123,7 +141,12 @@ internal fun DocumentScreen(
     if (document == null) {
         OfficeViewer(fallbackTitle, onBack) {
             if (loaded == null) ViewerLoading()
-            else ViewerMessage(stringResource(R.string.office_open_error))
+            else {
+                ViewerMessage(stringResource(R.string.office_open_error))
+                TextButton(onClick = { pick.launch(OfficeFormat.PICKER_TYPES) }) {
+                    Text(stringResource(R.string.office_choose_again))
+                }
+            }
         }
         return
     }
@@ -154,12 +177,25 @@ internal fun DocumentScreen(
         }
     }
     val file = document.file
+    val initial = remember(document) {
+        document.format?.let { office.lastLocation(request.uri, it) } ?: OfficeLocation()
+    }
+    var registered by remember(document) { mutableStateOf(false) }
+    val positioned: (OfficeLocation) -> Unit = { location ->
+        document.format?.let { format ->
+            if (!registered) {
+                office.remember(request.uri, name, format)
+                registered = true
+            }
+            office.saveLocation(request.uri, format, location)
+        }
+    }
     when {
         file != null -> when (document.format) {
-            OfficeFormat.PDF -> PdfViewer(file, name, onBack, actions)
-            OfficeFormat.DOCX -> DocxScreen(file, name, onBack, actions)
-            OfficeFormat.XLSX -> XlsxScreen(file, name, onBack, actions)
-            OfficeFormat.PPTX -> PptxScreen(file, name, onBack, actions)
+            OfficeFormat.PDF -> PdfViewer(file, name, onBack, actions, initial, positioned)
+            OfficeFormat.DOCX -> DocxScreen(file, name, onBack, actions, initial, positioned)
+            OfficeFormat.XLSX -> XlsxScreen(file, name, onBack, actions, initial, positioned)
+            OfficeFormat.PPTX -> PptxScreen(file, name, onBack, actions, initial, positioned)
             else -> Unit
         }
         document.format == OfficeFormat.CSV || document.format == OfficeFormat.TSV ->
@@ -232,6 +268,8 @@ private fun DocxScreen(
     name: String,
     onBack: () -> Unit,
     actions: @Composable () -> Unit,
+    initial: OfficeLocation,
+    onPosition: (OfficeLocation) -> Unit,
 ) = ParsedViewer(file, name, onBack, actions, Docx::parse) { doc ->
     if (doc.blocks.isEmpty()) ViewerMessage(stringResource(R.string.office_empty_doc))
     val numbers = remember(doc) {
@@ -248,8 +286,10 @@ private fun DocxScreen(
             }
         }
     }
+    val list = rememberLazyListState(initial.validIndex(doc.blocks.size))
+    TrackOfficeList(list, onPosition)
     SelectionContainer {
-        LazyColumn(contentPadding = PaddingValues(NgSpace.screenH)) {
+        LazyColumn(state = list, contentPadding = PaddingValues(NgSpace.screenH)) {
             itemsIndexed(doc.blocks) { index, block -> DocBlockView(block, numbers[index]) }
         }
     }
@@ -318,9 +358,12 @@ private fun XlsxScreen(
     name: String,
     onBack: () -> Unit,
     actions: @Composable () -> Unit,
+    initial: OfficeLocation,
+    onPosition: (OfficeLocation) -> Unit,
 ) = ParsedViewer(file, name, onBack, actions, Xlsx::parse) { workbook ->
-    var selected by rememberSaveable { mutableIntStateOf(0) }
     val sheets = workbook.sheets
+    val restoredSheet = initial.sheetIndex(sheets.map { it.name })
+    var selected by rememberSaveable { mutableIntStateOf(restoredSheet) }
     if (sheets.isEmpty()) {
         ViewerMessage(stringResource(R.string.office_no_sheets))
     } else {
@@ -337,7 +380,28 @@ private fun XlsxScreen(
             stringResource(R.string.office_sheet_limit, Xlsx.MAX_ROWS, Xlsx.MAX_COLS),
         )
         if (sheet.rows.isEmpty()) ViewerMessage(stringResource(R.string.office_empty_sheet))
-        else key(selected) { ReadOnlyTableGrid(sheet.rows, sheet.columns) }
+        else key(selected) {
+            val density = LocalDensity.current
+            val sameSheet = selected == restoredSheet &&
+                (initial.sheet == null || initial.sheet == sheet.name)
+            val initialRow = if (sameSheet) initial.rowIndex(sheet.rows.size) else 0
+            val initialX = if (sameSheet) initial.xDp else 0
+            val horizontal = rememberScrollState(with(density) { initialX.dp.roundToPx() })
+            val vertical = rememberLazyListState(initialRow)
+            val report by rememberUpdatedState(onPosition)
+            LaunchedEffect(horizontal, vertical, sheet.name, density) {
+                snapshotFlow {
+                    if (horizontal.isScrollInProgress || vertical.isScrollInProgress ||
+                        vertical.layoutInfo.totalItemsCount == 0
+                    ) null
+                    else OfficeLocation(
+                        index = selected, sheet = sheet.name, row = vertical.firstVisibleItemIndex,
+                        xDp = with(density) { horizontal.value.toDp().value.toInt() },
+                    )
+                }.collect { it?.let(report) }
+            }
+            ReadOnlyTableGrid(sheet.rows, sheet.columns, horizontal, vertical)
+        }
     }
 }
 
@@ -423,10 +487,42 @@ private fun PptxScreen(
     name: String,
     onBack: () -> Unit,
     actions: @Composable () -> Unit,
+    initial: OfficeLocation,
+    onPosition: (OfficeLocation) -> Unit,
 ) = ParsedViewer(file, name, onBack, actions, Pptx::parse) { presentation ->
     val slides = presentation.slides
     if (slides.isEmpty()) ViewerMessage(stringResource(R.string.office_no_slides))
-    LazyColumn(contentPadding = PaddingValues(bottom = NgSpace.xxl)) {
+    val list = rememberLazyListState(initial.validIndex(slides.size))
+    val scope = rememberCoroutineScope()
+    var choosingSlide by rememberSaveable { mutableStateOf(false) }
+    if (slides.size > 1) {
+        TextButton(onClick = { choosingSlide = true }) {
+            Text(stringResource(R.string.office_choose_slide))
+        }
+    }
+    if (choosingSlide) AlertDialog(
+        onDismissRequest = { choosingSlide = false },
+        title = { Text(stringResource(R.string.office_choose_slide)) },
+        text = {
+            LazyColumn(Modifier.heightIn(max = NgSpace.xxl * 10)) {
+                itemsIndexed(slides) { index, slide ->
+                    TextButton(onClick = {
+                        choosingSlide = false
+                        scope.launch { list.scrollToItem(index) }
+                    }) {
+                        Text(stringResource(R.string.office_recent_slide, slide.index))
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { choosingSlide = false }) {
+                Text(stringResource(android.R.string.cancel))
+            }
+        },
+    )
+    TrackOfficeList(list, onPosition)
+    LazyColumn(state = list, contentPadding = PaddingValues(bottom = NgSpace.xxl)) {
         items(slides, key = { it.index }) { slide ->
             val title = stringResource(R.string.office_slide_number, slide.index, slides.size)
             SectionCard(title = title) {
@@ -451,6 +547,25 @@ private fun PptxScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun TrackOfficeList(list: LazyListState, onPosition: (OfficeLocation) -> Unit) {
+    val report by rememberUpdatedState(onPosition)
+    LaunchedEffect(list) {
+        snapshotFlow {
+            val info = list.layoutInfo
+            if (list.isScrollInProgress || info.totalItemsCount == 0) null
+            else {
+                // A thin sliver of the preceding slide shouldn't become the resume point.
+                val prominent = info.visibleItemsInfo.maxByOrNull { item ->
+                    (minOf(info.viewportEndOffset, item.offset + item.size) -
+                        maxOf(info.viewportStartOffset, item.offset)).coerceAtLeast(0)
+                }?.index ?: list.firstVisibleItemIndex
+                OfficeLocation(index = prominent)
+            }
+        }.collect { it?.let(report) }
     }
 }
 

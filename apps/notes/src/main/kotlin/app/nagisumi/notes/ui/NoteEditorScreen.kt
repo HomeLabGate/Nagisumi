@@ -244,6 +244,17 @@ fun NoteEditorScreen(viewModel: NoteEditorViewModel, onBack: () -> Unit) {
                 tint = if (viewModel.dirty) NgColors.TextPrimary else NgColors.TextTertiary,
             )
         }
+        if (viewModel.saveFailed && viewModel.dirty && !saveFailed) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = NgSpace.l, vertical = NgSpace.s),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(saveFailureMessage, Modifier.weight(1f), color = NgColors.TextPrimary)
+                TextButton(onClick = { scope.launch { viewModel.save() } }, enabled = !viewModel.saving) {
+                    Text(stringResource(R.string.editor_retry_save))
+                }
+            }
+        }
         CompositionLocalProvider(
             LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
         ) {

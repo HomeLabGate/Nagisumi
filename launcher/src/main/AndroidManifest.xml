@@ -117,6 +117,11 @@
                 <category android:name="android.intent.category.HOME" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Navigation only: this action cannot set a pack or change preferences. -->
+            <intent-filter>
+                <action android:name="app.nagisumi.home.action.OPEN_LOOK" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
         </activity>
 
         <!-- Shared server accounts (task 069): suite apps signed with the

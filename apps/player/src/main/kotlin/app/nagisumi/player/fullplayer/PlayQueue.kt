@@ -82,16 +82,21 @@ object FullPlayer {
     /** Reads the queue back; for ACTION_VIEW intents from other apps it builds a one-item queue. */
     fun parse(ctx: Context, intent: Intent): Pair<List<PlayItem>, Int>? {
         val uris = intent.getStringArrayExtra(EXTRA_URIS)
-        if (uris != null && uris.isNotEmpty()) {
+        if (uris != null) {
+            if (uris.size !in 1..MAX_ITEMS) return null
+            val requested = intent.getIntExtra(EXTRA_INDEX, 0)
+            val queue = AcceptedPlaybackOrder.from(uris.toList(), requested) ?: return null
             val names = intent.getStringArrayExtra(EXTRA_NAMES) ?: emptyArray()
             val ids = intent.getLongArrayExtra(EXTRA_IDS) ?: LongArray(0)
             val loop = intent.getBooleanArrayExtra(EXTRA_LOOP) ?: BooleanArray(0)
-            val items = uris.indices.map { i ->
-                PlayItem(uris[i], names.getOrNull(i) ?: Uri.parse(uris[i]).lastPathSegment.orEmpty(), ids.getOrElse(i) { -1 }, loop.getOrElse(i) { false })
+            val items = queue.indices.map { i ->
+                PlayItem(uris[i], names.getOrNull(i) ?: Uri.parse(uris[i]).lastPathSegment.orEmpty(),
+                    ids.getOrElse(i) { -1 }, loop.getOrElse(i) { false })
             }
-            return items to intent.getIntExtra(EXTRA_INDEX, 0).coerceIn(0, items.size - 1)
+            return items to queue.selected
         }
         val data = intent.data ?: return null
+        if (!isPlayableReference(data.toString())) return null
         val name = displayName(ctx, data)
         // A file:// path from another app: offer the rest of its folder as the playlist.
         if (data.scheme == "file") data.path?.let { p -> folderOf(File(p))?.let { return it } }

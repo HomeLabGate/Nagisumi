@@ -6,11 +6,15 @@ import android.text.format.DateUtils
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CornerSize
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -30,13 +34,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.material3.MaterialTheme
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -54,7 +62,9 @@ import app.nagisumi.core.design.theme.NgSpace
 import app.nagisumi.core.files.FileNode
 import app.nagisumi.core.files.NodeKind
 import app.nagisumi.notes.R
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private val NotesButtonSize = NgSpace.xxl + NgSpace.s
 
@@ -100,9 +110,42 @@ fun NotesScreen(
         }
     }
 
-    val shown = notes.orEmpty().filter { (node, folder) ->
-        query.isBlank() || node.name.contains(query.trim(), ignoreCase = true) ||
-            folder.contains(query.trim(), ignoreCase = true)
+    val index by produceState<NotesSearchIndex?>(null, notes) {
+        value = notes?.let { source -> withContext(Dispatchers.Default) { NotesSearchIndex(source) } }
+    }
+    val needle = query.trim().lowercase()
+    val filtered by produceState<NoteFilterResult?>(null, index, needle) {
+        value = index?.let { source ->
+            withContext(Dispatchers.Default) { NoteFilterResult(needle, source.find(needle)) }
+        }
+    }
+    val shown = if (notes == null) null else filtered?.rows
+    val currentResults = filtered?.query == needle
+    val rootKey = root?.key
+    LaunchedEffect(shown, currentResults, rootKey) {
+        val anchor = viewModel.returnAnchor ?: return@LaunchedEffect
+        if (shown == null || !currentResults) return@LaunchedEffect
+        viewModel.returnAnchor = null
+        if (anchor.query == needle && anchor.rootKey == rootKey) {
+            val headerCount = if (searching) 4 else 3
+            listState.requestScrollToItem(
+                noteAnchorIndex(shown.map { noteRowKey(it.first.key) }, anchor, headerCount),
+                anchor.offset,
+            )
+        }
+    }
+    fun openNote(node: FileNode) {
+        if (!currentResults) return
+        val first = listState.firstVisibleItemIndex
+        val key = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == first }?.key as? String
+        viewModel.returnAnchor = NoteListAnchor(
+            key?.takeIf { it.startsWith(NOTE_ROW_PREFIX) },
+            first,
+            listState.firstVisibleItemScrollOffset,
+            needle,
+            rootKey,
+        )
+        onOpen(node)
     }
     val rootName = root?.name ?: stringResource(R.string.notes_app_folder)
 
@@ -117,6 +160,8 @@ fun NotesScreen(
                 onClick = {
                     searching = !searching
                     query = ""
+                    viewModel.returnAnchor = null
+                    listState.requestScrollToItem(0)
                 },
                 size = NotesButtonSize,
                 hazeState = haze,
@@ -148,7 +193,11 @@ fun NotesScreen(
                 item {
                     OutlinedTextField(
                         value = query,
-                        onValueChange = { query = it },
+                        onValueChange = {
+                            query = it
+                            viewModel.returnAnchor = null
+                            listState.requestScrollToItem(0)
+                        },
                         singleLine = true,
                         shape = NgRadius.Pill,
                         placeholder = { Text(stringResource(R.string.notes_search_hint)) },
@@ -178,46 +227,47 @@ fun NotesScreen(
                 }
             }
             when {
-                notes == null -> Unit
-                shown.isEmpty() -> item {
+                shown == null -> Unit
+                shown.isEmpty() && currentResults -> item("notes-empty") {
                     EmptyState(
                         icon = Icons.AutoMirrored.Outlined.Notes,
-                        title = stringResource(
-                            if (query.isBlank()) R.string.notes_empty_title
-                            else R.string.notes_no_matches,
-                        ),
-                        body = stringResource(
-                            if (query.isBlank()) R.string.notes_empty_body
-                            else R.string.notes_no_matches_body,
-                        ),
+                        title = stringResource(if (needle.isEmpty()) R.string.notes_empty_title else R.string.notes_no_matches),
+                        body = stringResource(if (needle.isEmpty()) R.string.notes_empty_body else R.string.notes_no_matches_body),
                     )
                 }
 
-                else -> item {
-                    SectionCard(
-                        title = pluralStringResource(
-                            R.plurals.notes_count,
-                            shown.size,
-                            shown.size,
-                        ),
-                    ) {
-                        shown.forEach { (node, folder) ->
-                            val subtitle = listOfNotNull(
-                                folder.ifEmpty { null },
-                                if (node.modified > 0) {
-                                    DateUtils.getRelativeTimeSpanString(node.modified).toString()
-                                } else {
-                                    null
-                                },
-                                node.extension,
-                            ).joinToString(" · ")
-                            SettingsRow(
-                                title = node.name.substringBeforeLast('.'),
-                                subtitle = subtitle,
-                                icon = Icons.Outlined.Description,
-                                onClick = { onOpen(node) },
-                            )
-                        }
+                shown.isNotEmpty() -> {
+                    item("notes-count") {
+                        Text(
+                            pluralStringResource(R.plurals.notes_count, shown.size, shown.size).uppercase(),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = NgColors.TextTertiary,
+                            modifier = Modifier.padding(
+                                start = NgSpace.l + NgSpace.l, end = NgSpace.l,
+                                top = NgSpace.s, bottom = NgSpace.s,
+                            ),
+                        )
+                    }
+                    itemsIndexed(shown, key = { _, (node, _) -> noteRowKey(node.key) }) { i, (node, folder) ->
+                        val radius = NgRadius.Large.topStart
+                        val zero = CornerSize(0.dp)
+                        val top = if (i == 0) radius else zero
+                        val bottom = if (i == shown.lastIndex) radius else zero
+                        val subtitle = listOfNotNull(
+                            folder.ifEmpty { null },
+                            if (node.modified > 0) DateUtils.getRelativeTimeSpanString(node.modified).toString() else null,
+                            node.extension,
+                        ).joinToString(" · ")
+                        SettingsRow(
+                            title = node.name.substringBeforeLast('.'),
+                            subtitle = subtitle,
+                            icon = Icons.Outlined.Description,
+                            enabled = currentResults,
+                            modifier = Modifier.padding(horizontal = NgSpace.l)
+                                .clip(RoundedCornerShape(top, top, bottom, bottom))
+                                .background(NgColors.Surface),
+                            onClick = { openNote(node) },
+                        )
                     }
                 }
             }
@@ -280,3 +330,7 @@ fun NotesScreen(
         )
     }
 }
+
+private const val NOTE_ROW_PREFIX = "fude-note:"
+private fun noteRowKey(key: String): String = NOTE_ROW_PREFIX + key
+private data class NoteFilterResult(val query: String, val rows: List<Pair<FileNode, String>>)

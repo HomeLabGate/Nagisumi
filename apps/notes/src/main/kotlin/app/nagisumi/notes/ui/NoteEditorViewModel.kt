@@ -30,6 +30,7 @@ class NoteEditorViewModel(
     private val repository: NotesRepository,
     private val appScope: CoroutineScope,
     private val uri: Uri,
+    private val write: suspend (FileNode, String) -> Boolean = repository::writeText,
 ) : ViewModel() {
     private val saveMutex = Mutex()
     private var autosaveJob: Job? = null
@@ -47,6 +48,8 @@ class NoteEditorViewModel(
         private set
     private var saved by mutableStateOf("")
     var saving by mutableStateOf(false)
+        private set
+    var saveFailed by mutableStateOf(false)
         private set
     var preview by mutableStateOf(false)
         private set
@@ -110,10 +113,12 @@ class NoteEditorViewModel(
         try {
             // Cancelling the debounce must not lose the result of a write already on disk.
             withContext(NonCancellable) {
-                if (repository.writeText(target, text)) {
+                if (write(target, text)) {
                     saved = text
+                    saveFailed = false
                     true
                 } else {
+                    saveFailed = true
                     _saveFailures.tryEmit(Unit)
                     false
                 }
@@ -126,6 +131,7 @@ class NoteEditorViewModel(
     fun discardChanges() {
         autosaveJob?.cancel()
         value = TextFieldValue(saved)
+        saveFailed = false
     }
 
     fun cycleDirection(): String {
@@ -147,7 +153,7 @@ class NoteEditorViewModel(
             // Wait for any in-flight autosave before writing the final snapshot.
             appScope.launch {
                 saveMutex.withLock {
-                    if (latest != saved) repository.writeText(target, latest)
+                    if (latest != saved) write(target, latest)
                 }
             }
         }

@@ -111,53 +111,7 @@ fun SettingsScreen(
                 }
             }
             item {
-                SectionCard(title = stringResource(R.string.settings_section_look)) {
-                    SettingsRow(
-                        title = stringResource(R.string.settings_icon_system),
-                        subtitle = stringResource(R.string.settings_icon_system_summary),
-                        trailing = if (settings.iconStyle == IconStyle.SYSTEM) {
-                            { SelectedPill() }
-                        } else {
-                            null
-                        },
-                        onClick = { onEdit { it.withIconStyle(IconStyle.SYSTEM) } },
-                    )
-                    RowDivider()
-                    SettingsRow(
-                        title = stringResource(R.string.settings_icon_themed),
-                        subtitle = stringResource(R.string.settings_icon_themed_summary),
-                        trailing = if (settings.iconStyle == IconStyle.THEMED) {
-                            { SelectedPill() }
-                        } else {
-                            null
-                        },
-                        onClick = { onEdit { it.withIconStyle(IconStyle.THEMED) } },
-                    )
-                    for (pack in iconPacks) {
-                        RowDivider()
-                        SettingsRow(
-                            title = pack.label,
-                            subtitle = pack.packageName,
-                            trailing = if (
-                                settings.iconStyle == IconStyle.PACK &&
-                                settings.iconPackPackage == pack.packageName
-                            ) {
-                                { SelectedPill() }
-                            } else {
-                                null
-                            },
-                            onClick = {
-                                onEdit { it.withIconStyle(IconStyle.PACK, pack.packageName) }
-                            },
-                        )
-                    }
-                    if (iconPacks.isEmpty()) {
-                        RowDivider()
-                        SettingsRow(
-                            title = stringResource(R.string.settings_icon_no_packs),
-                        )
-                    }
-                }
+                IconLookSection(settings, iconPacks, onEdit)
             }
             item {
                 SectionCard(title = stringResource(R.string.settings_section_drawer)) {
@@ -303,4 +257,79 @@ private fun SelectedPill() {
         selected = true,
         onClick = {},
     )
+}
+
+
+@Composable
+internal fun LauncherLookScreen(
+    settings: LauncherSettings,
+    iconPacks: List<IconPackInfo>,
+    onEdit: ((LauncherSettings) -> LauncherSettings) -> Unit,
+    onBack: () -> Unit,
+) {
+    val list = rememberLazyListState()
+    val collapsed by list.collapsedState()
+    val title = stringResource(R.string.settings_section_look)
+    GlassScreen(title = title, collapsed = collapsed, onBack = onBack) { modifier ->
+        LazyColumn(modifier, state = list, contentPadding = PaddingValues(bottom = NgSpace.xxl)) {
+            item { LargeTitle(title) }
+            item { IconLookSection(settings, iconPacks, onEdit, showTitle = false) }
+        }
+    }
+}
+
+@Composable
+private fun IconLookSection(
+    settings: LauncherSettings,
+    iconPacks: List<IconPackInfo>,
+    onEdit: ((LauncherSettings) -> LauncherSettings) -> Unit,
+    showTitle: Boolean = true,
+) {
+    SectionCard(title = if (showTitle) stringResource(R.string.settings_section_look) else null) {
+        SettingsRow(
+            title = stringResource(R.string.settings_icon_system),
+            subtitle = stringResource(R.string.settings_icon_system_summary),
+            trailing = if (settings.iconStyle == IconStyle.SYSTEM) {
+                { SelectedPill() }
+            } else {
+                null
+            },
+            onClick = { onEdit { it.withIconStyle(IconStyle.SYSTEM) } },
+        )
+        RowDivider()
+        SettingsRow(
+            title = stringResource(R.string.settings_icon_themed),
+            subtitle = stringResource(R.string.settings_icon_themed_summary),
+            trailing = if (settings.iconStyle == IconStyle.THEMED) {
+                { SelectedPill() }
+            } else {
+                null
+            },
+            onClick = { onEdit { it.withIconStyle(IconStyle.THEMED) } },
+        )
+        for (pack in iconPacks) {
+            RowDivider()
+            SettingsRow(
+                title = pack.label,
+                subtitle = pack.packageName,
+                trailing = if (
+                    settings.iconStyle == IconStyle.PACK &&
+                    settings.iconPackPackage == pack.packageName
+                ) {
+                    { SelectedPill() }
+                } else {
+                    null
+                },
+                onClick = {
+                    onEdit { it.withIconStyle(IconStyle.PACK, pack.packageName) }
+                },
+            )
+        }
+        if (iconPacks.isEmpty()) {
+            RowDivider()
+            SettingsRow(
+                title = stringResource(R.string.settings_icon_no_packs),
+            )
+        }
+    }
 }

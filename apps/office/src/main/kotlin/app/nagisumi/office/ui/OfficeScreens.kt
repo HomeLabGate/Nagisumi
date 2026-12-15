@@ -337,7 +337,7 @@ private fun XlsxScreen(
             stringResource(R.string.office_sheet_limit, Xlsx.MAX_ROWS, Xlsx.MAX_COLS),
         )
         if (sheet.rows.isEmpty()) ViewerMessage(stringResource(R.string.office_empty_sheet))
-        else key(selected) { TableGrid(sheet.rows, sheet.columns) }
+        else key(selected) { ReadOnlyTableGrid(sheet.rows, sheet.columns) }
     }
 }
 

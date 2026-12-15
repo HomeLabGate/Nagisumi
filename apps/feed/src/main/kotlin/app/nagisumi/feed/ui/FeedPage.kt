@@ -97,6 +97,7 @@ internal fun FeedPage(
     onSheet: (FeedSheet) -> Unit,
     onHold: (Boolean) -> Unit,
     onTouch: (Boolean) -> Unit,
+    onRetry: () -> Unit,
 ) {
     val hold by rememberUpdatedState(onHold)
     val touch by rememberUpdatedState(onTouch)
@@ -194,6 +195,7 @@ internal fun FeedPage(
                 verticalArrangement = Arrangement.spacedBy(NgSpace.s),
             ) {
                 Text(stringResource(R.string.feed_playback_error))
+                GlassPill(stringResource(R.string.feed_retry_playback), selected = false, onClick = onRetry)
                 GlassPill(
                     stringResource(R.string.feed_open_player),
                     selected = false,

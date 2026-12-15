@@ -265,7 +265,8 @@ interface MediaDao {
 
     @Query(
         """SELECT * FROM media WHERE $AUDIO
-           AND (title LIKE :q OR artist LIKE :q OR album LIKE :q OR name LIKE :q)
+           AND (title LIKE :q ESCAPE '!' OR artist LIKE :q ESCAPE '!'
+                OR album LIKE :q ESCAPE '!' OR name LIKE :q ESCAPE '!')
            ORDER BY COALESCE(NULLIF(title, ''), name) COLLATE NOCASE LIMIT 300""",
     )
     fun observeSongSearch(q: String, showHidden: Boolean): Flow<List<MediaEntity>>

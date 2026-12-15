@@ -1,7 +1,7 @@
 # Nagisumi user guide
 
 Welcome! This guide walks you through Nagisumi: the launcher, the suite apps, voice typing
-and rewrite. It describes the **v0.1.0** release for **Android 13 and newer**.
+and rewrite. It describes the **v0.1.2** release for **Android 13 and newer**.
 
 > Nagisumi is young. Many features are new and still in early testing, especially the server
 > connections, Watch (Jellyfin video), Nearby Share and SMB. If something does not work the

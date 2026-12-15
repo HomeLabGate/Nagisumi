@@ -32,4 +32,6 @@
     <string name="licenses_gpl_summary">Tap to read the full licence text</string>
     <string name="licenses_third_party_title">Third-party notices</string>
     <string name="licenses_third_party_summary">Libraries and their licences</string>
+    <string name="gallery_zoom_in">Zoom in</string>
+    <string name="gallery_zoom_reset">Reset zoom</string>
 </resources>

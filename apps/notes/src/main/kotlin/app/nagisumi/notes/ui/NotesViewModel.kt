@@ -27,6 +27,7 @@ class NotesViewModel(
     val promptFolder: StateFlow<Boolean> = _promptFolder.asStateFlow()
 
     private var refreshJob: Job? = null
+    internal var returnAnchor: NoteListAnchor? = null
 
     init {
         if (askForFolder) {
@@ -41,7 +42,10 @@ class NotesViewModel(
         refreshJob?.cancel()
         refreshJob = viewModelScope.launch {
             val current = repository.currentRoot()
-            if (_root.value?.key != current.key) _notes.value = null
+            if (_root.value != null && _root.value?.key != current.key) {
+                returnAnchor = null
+                _notes.value = null
+            }
             _root.value = current
             _notes.value = repository.listNotes(current)
         }
@@ -54,6 +58,7 @@ class NotesViewModel(
     suspend fun selectFolder(uri: Uri): Boolean {
         val selected = repository.selectFolder(uri) ?: return false
         _root.value = selected
+        returnAnchor = null
         _notes.value = null
         _notes.value = repository.listNotes(selected)
         return true

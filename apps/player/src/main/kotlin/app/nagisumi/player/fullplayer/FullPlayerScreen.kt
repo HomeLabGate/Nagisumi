@@ -118,11 +118,14 @@ import kotlin.math.roundToInt
 private enum class Sheet { AUDIO, SUBS, SPEED, MORE, PLAYLIST, ASPECT }
 
 @Composable
-fun UnavailableScreen(onBack: () -> Unit) {
+fun UnavailableScreen(message: String?, onRetry: (() -> Unit)?, onBack: () -> Unit) {
     Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(32.dp)) {
-            Text("The full player isn't available on this device", color = Color.White, style = MaterialTheme.typography.titleMedium)
-            Text("Its playback engine ships for ARM phones only.", color = NgColors.TextSecondary, modifier = Modifier.padding(top = 8.dp))
+            Text(message ?: "The full player isn't available on this device", color = Color.White, style = MaterialTheme.typography.titleMedium)
+            if (message == null) {
+                Text("Its playback engine ships for ARM phones only.", color = NgColors.TextSecondary, modifier = Modifier.padding(top = 8.dp))
+            }
+            if (onRetry != null) TextButton(onClick = onRetry) { Text("Retry", color = Color.White) }
             TextButton(onClick = onBack, modifier = Modifier.padding(top = 12.dp)) { Text("Back", color = Color.White) }
         }
     }
@@ -139,7 +142,8 @@ fun FullPlayerScreen(activity: FullPlayerActivity, engine: VlcEngine) {
     val maxVol = remember { audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC) }
 
     var controls by remember { mutableStateOf(true) }
-    var locked by remember { mutableStateOf(false) }
+    val locked = activity.controlsLocked
+    val failure = activity.requestError ?: engine.error
     val haptics = app.nagisumi.core.design.components.rememberHaptics()
     // v0.15: keep the screen on only while playing (and the setting is on), not while paused.
     val settingsStore = app.nagisumi.player.ui.LocalContainer.current.settings
@@ -164,7 +168,7 @@ fun FullPlayerScreen(activity: FullPlayerActivity, engine: VlcEngine) {
 
     activity.onLayoutChanged = { l -> layout = l; activity.updatePip(); activity.applyRotation(isLandscape(l)) }
     LaunchedEffect(engine.layout) { engine.layout?.let { layout = it; activity.applyRotation(isLandscape(it)) } }
-    LaunchedEffect(engine.playing) { activity.updatePip() }
+    LaunchedEffect(engine.playing, engine.current, engine.error, activity.requestError) { activity.updatePip() }
     LaunchedEffect(engine.index) { zoom = 1f; pan = Offset.Zero }
     LaunchedEffect(engine.resumedAt, engine.index) {
         if (engine.resumedAt > 0) flash(null, "Resumed at ${PlayerMath.formatTime(engine.resumedAt)}")
@@ -223,8 +227,8 @@ fun FullPlayerScreen(activity: FullPlayerActivity, engine: VlcEngine) {
         // ---- Gestures ----
         if (!activity.inPip) Box(
             Modifier.fillMaxSize()
-                .pointerInput(locked) {
-                    if (locked) return@pointerInput
+                .pointerInput(locked, failure) {
+                    if (locked || failure != null) return@pointerInput
                     val edge = 40.dp.toPx()
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
@@ -285,16 +289,16 @@ fun FullPlayerScreen(activity: FullPlayerActivity, engine: VlcEngine) {
                         seekPreview = null
                     }
                 }
-                .pointerInput(locked) {
+                .pointerInput(locked, failure) {
                     detectTapGestures(
                         // v0.15: press and hold = 2× while held (swipes are ignored until you let go).
                         onPress = { tryAwaitRelease(); engine.hold(false) },
                         onLongPress = {
-                            if (!locked && engine.playing) { engine.hold(true); haptics.longPress() }
+                            if (!locked && failure == null && engine.playing) { engine.hold(true); haptics.longPress() }
                         },
                         onTap = { poke(); controls = !controls },
                         onDoubleTap = { o ->
-                            if (locked) return@detectTapGestures
+                            if (locked || failure != null) return@detectTapGestures
                             val t = PlayerMath.doubleTapSeek(o.x, size.width.toFloat(), engine.timeMs, engine.lengthMs)
                             if (t == null) engine.toggle() else {
                                 flash(null, if (t >= engine.timeMs) "+10 s" else "−10 s"); engine.seekTo(t)
@@ -328,22 +332,35 @@ fun FullPlayerScreen(activity: FullPlayerActivity, engine: VlcEngine) {
             }
         }
 
-        engine.error?.let { msg ->
-            Column(Modifier.align(Alignment.Center).padding(32.dp).glass(NgRadius.Card).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(msg, color = Color.White, style = MaterialTheme.typography.bodyLarge)
-                Row(Modifier.padding(top = 12.dp)) {
-                    if (engine.hasNext) TextButton(onClick = { engine.next() }) { Text("Next video", color = Color.White) }
-                    TextButton(onClick = { activity.finish() }) { Text("Close", color = NgColors.TextSecondary) }
-                }
-            }
-        }
-
         if (activity.inPip) return@Box
 
-        // ---- Lock mode: just the unlock button ----
+        val requestError = activity.requestError
+        val playbackError = requestError ?: engine.error
         if (locked) {
-            AnimatedVisibility(controls, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.CenterStart).windowInsetsPadding(WindowInsets.safeDrawing).padding(16.dp)) {
-                GlassIconButton(Icons.Outlined.Lock, "Unlock", onClick = { locked = false; controls = true; poke() })
+            if (playbackError != null) Text(
+                playbackError,
+                Modifier.align(Alignment.Center).padding(32.dp).glass(NgRadius.Card).padding(24.dp),
+                color = Color.White,
+            )
+            AnimatedVisibility(controls || playbackError != null, enter = fadeIn(), exit = fadeOut(),
+                modifier = Modifier.align(Alignment.CenterStart).windowInsetsPadding(WindowInsets.safeDrawing).padding(16.dp)) {
+                GlassIconButton(Icons.Outlined.Lock, "Unlock", onClick = { activity.controlsLocked = false; controls = true; poke() })
+            }
+            return@Box
+        }
+
+        if (playbackError != null) {
+            Column(Modifier.align(Alignment.Center).padding(32.dp).glass(NgRadius.Card).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(playbackError, color = Color.White, style = MaterialTheme.typography.bodyLarge)
+                Row(Modifier.padding(top = 12.dp)) {
+                    if (requestError == null && engine.retryAllowed && engine.current != null) {
+                        TextButton(onClick = { engine.retry() }) { Text("Retry", color = Color.White) }
+                    }
+                    if (requestError == null && engine.hasNext) {
+                        TextButton(onClick = { engine.next() }) { Text("Next video", color = Color.White) }
+                    }
+                    TextButton(onClick = { activity.finish() }) { Text("Close", color = NgColors.TextSecondary) }
+                }
             }
             return@Box
         }
@@ -410,7 +427,7 @@ fun FullPlayerScreen(activity: FullPlayerActivity, engine: VlcEngine) {
                             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            ToolPill(Icons.Outlined.Lock, "Lock") { locked = true; poke(); flash(Icons.Outlined.Lock, "Locked") }
+                            ToolPill(Icons.Outlined.Lock, "Lock") { activity.controlsLocked = true; poke(); flash(Icons.Outlined.Lock, "Locked") }
                             ToolPill(Icons.Outlined.AspectRatio, aspect.label) { sheet = Sheet.ASPECT }
                             ToolPill(Icons.Outlined.Speed, formatRate(engine.rate)) { sheet = Sheet.SPEED }
                             @Suppress("UNUSED_VARIABLE") val abv = engine.abVersion + abTick

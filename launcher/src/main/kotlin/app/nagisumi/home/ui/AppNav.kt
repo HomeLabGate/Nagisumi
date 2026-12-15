@@ -42,6 +42,7 @@ import app.nagisumi.home.ui.home.HomeViewModel
 import app.nagisumi.home.ui.onboarding.OnboardingScreen
 import app.nagisumi.home.ui.settings.DefaultAppsScreen
 import app.nagisumi.home.ui.settings.HiddenAppsScreen
+import app.nagisumi.home.ui.settings.LauncherLookScreen
 import app.nagisumi.home.ui.settings.ServersSettingsScreen
 import app.nagisumi.home.ui.settings.SettingsScreen
 import app.nagisumi.home.ui.settings.UpdatesSection
@@ -64,6 +65,7 @@ object Routes {
     const val SUITE_APPS = "settings/apps"
     const val SERVERS = "settings/servers"
     const val VOICE = "settings/voice"
+    const val LOOK = "settings/look"
 }
 
 /** Home is the start destination; every other screen is one back press away. */
@@ -99,6 +101,7 @@ internal fun AppNav(
                 desktopRequest += 1
             }
             LauncherEntry.Voice -> nav.navigate(Routes.VOICE) { launchSingleTop = true }
+            LauncherEntry.Look -> nav.navigate(Routes.LOOK) { launchSingleTop = true }
         }
         onEntryHandled(request)
     }
@@ -167,13 +170,7 @@ internal fun AppNav(
             ) { isDefault = HomeRole.isHeld(context) }
             val backupFileName = stringResource(R.string.settings_backup_file)
             val suiteAppsViewModel: SuiteAppsViewModel = viewModel(viewModelStoreOwner = suiteOwner)
-            // Installed icon packs for Settings → Look, discovered off-thread.
-            val iconPacks by produceState<List<IconPackInfo>>(emptyList()) {
-                value = withContext(Dispatchers.IO) {
-                    val container = (context.applicationContext as NagisumiApp).container
-                    container.iconPacks.installedPacks()
-                }
-            }
+            val iconPacks = rememberInstalledIconPacks(context)
             SettingsScreen(
                 settings = settings,
                 iconPacks = iconPacks,
@@ -199,6 +196,15 @@ internal fun AppNav(
                 onOpenCrashLog = { nav.navigate(Routes.CRASH) },
                 onBack = { nav.popBackStack() },
                 updatesSection = { UpdatesSection(suiteAppsViewModel) },
+            )
+        }
+        composable(Routes.LOOK) {
+            val settings by viewModel.settings.collectAsStateWithLifecycle()
+            LauncherLookScreen(
+                settings = settings,
+                iconPacks = rememberInstalledIconPacks(LocalContext.current),
+                onEdit = viewModel::edit,
+                onBack = { nav.popBackStack() },
             )
         }
         composable(Routes.SUITE_APPS) {
@@ -291,3 +297,15 @@ private fun readAsset(context: Context, path: String): String =
 private fun versionName(context: Context): String = runCatching {
     context.packageManager.getPackageInfo(context.packageName, 0).versionName
 }.getOrNull().orEmpty()
+
+
+/** Provider discovery is read-only and off the main thread. */
+@Composable
+private fun rememberInstalledIconPacks(context: Context): List<IconPackInfo> {
+    val packs by produceState<List<IconPackInfo>>(emptyList(), context) {
+        value = withContext(Dispatchers.IO) {
+            (context.applicationContext as NagisumiApp).container.iconPacks.installedPacks()
+        }
+    }
+    return packs
+}

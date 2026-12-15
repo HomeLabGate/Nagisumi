@@ -45,6 +45,11 @@ class FullPlayerActivity : ComponentActivity() {
     private val container by lazy { (application as PlayerApp).container }
     var engine: VlcEngine? = null; private set
     var inPip by mutableStateOf(false); private set
+    var requestError by mutableStateOf<String?>(null); private set
+    var hasRequest by mutableStateOf(false); private set
+    var controlsLocked by mutableStateOf(false); internal set
+    private val requests = PlaybackRevision()
+    private var pendingPermission: Long? = null
     /** Views the engine renders into; kept so they can be re-attached after onStop. */
     var videoView: SurfaceView? = null
     var subsView: SurfaceView? = null
@@ -61,22 +66,24 @@ class FullPlayerActivity : ComponentActivity() {
      */
     private val mediaPermission = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
-    ) { result ->
-        if (result.values.any { it }) {
-            val q = FullPlayer.parse(this, intent)
-            if (q != null) engine?.setQueue(q.first, q.second)
+    ) {
+        val pending = pendingPermission ?: return@registerForActivityResult
+        pendingPermission = null
+        val queue = parseRequest() ?: return@registerForActivityResult
+        if (!requests.isCurrent(pending)) {
+            applyRequest(queue, allowPrompt = true)
         } else {
-            engine?.showNoAccess()
+            applyRequest(queue, allowPrompt = false)
         }
     }
 
-    private fun maybeRequestMediaPermission(queue: Pair<List<PlayItem>, Int>?) {
+    private fun neededPermissions(queue: Pair<List<PlayItem>, Int>): List<String> {
         // Do not gate on the file existing: without media access a raw path can
         // look missing, and then the prompt would never show. A path that is
         // already readable needs no permission; anything else asks first, for
         // the permission matching the file type (audio, video, or both).
         // Only the item being opened decides: siblings share its folder and type.
-        val needed = listOfNotNull(queue?.first?.getOrNull(queue.second)).flatMap { item ->
+        return listOfNotNull(queue.first.getOrNull(queue.second)).flatMap { item ->
             val uri = android.net.Uri.parse(item.uri)
             val path = uri.path
             if ((uri.scheme != "file" && uri.scheme != null) || path == null) {
@@ -95,11 +102,55 @@ class FullPlayerActivity : ComponentActivity() {
             ContextCompat.checkSelfPermission(this, permission) !=
                 PackageManager.PERMISSION_GRANTED
         }
-        if (needed.isNotEmpty()) mediaPermission.launch(needed.toTypedArray())
     }
+
+    private fun parseRequest() = runCatching { FullPlayer.parse(this, intent) }.getOrNull()
+
+    private fun applyRequest(queue: Pair<List<PlayItem>, Int>, allowPrompt: Boolean, keepRestored: Boolean = false) {
+        hasRequest = true
+        requestError = null
+        val e = engine ?: runCatching {
+            if (VlcEngine.available()) VlcEngine.get(this, container) else null
+        }.getOrNull()?.also { engine = it } ?: return
+        if (keepRestored && e.items == queue.first && e.current != null) return
+        val needed = neededPermissions(queue)
+        if (needed.isEmpty()) {
+            e.setQueue(queue.first, queue.second)
+        } else {
+            e.clearRequest()
+            if (allowPrompt) {
+                if (pendingPermission == null) {
+                    pendingPermission = requests.current
+                    mediaPermission.launch(needed.toTypedArray())
+                }
+            } else {
+                requestError = getString(app.nagisumi.player.R.string.player_error_no_access)
+            }
+        }
+        FullPlayerService.stop(this)
+        updatePip()
+    }
+
+    private fun openRequest(keepRestored: Boolean = false) {
+        requests.advance()
+        val queue = parseRequest()
+        if (queue == null) {
+            hasRequest = false
+            requestError = getString(app.nagisumi.player.R.string.player_error_invalid_request)
+            val previous = engine ?: VlcEngine.peek()
+            previous?.clearRequest()
+            FullPlayerService.stop(this)
+            updatePip()
+            return
+        }
+        applyRequest(queue, allowPrompt = true, keepRestored = keepRestored)
+    }
+
+    fun retryEngine() { if (hasRequest) openRequest() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        controlsLocked = savedInstanceState?.getBoolean(LOCK_STATE) ?: false
         WindowCompat.setDecorFitsSystemWindows(window, false)
         // v0.15: the screen stays on while a video plays (FullPlayerScreen → KeepScreenOn), not always.
         window.attributes = window.attributes.apply {
@@ -111,26 +162,25 @@ class FullPlayerActivity : ComponentActivity() {
                 if (s.secureScreen) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
             }
         }
-        val ok = VlcEngine.available()
-        if (ok) {
-            val e = VlcEngine.get(this, container)
-            engine = e
-            if (savedInstanceState == null) {
-                val q = FullPlayer.parse(this, intent)
-                if (q != null) e.setQueue(q.first, q.second)
-                maybeRequestMediaPermission(q)
-            }
-            FullPlayerService.stop(this)
-        }
+        openRequest(keepRestored = savedInstanceState != null)
         ContextCompat.registerReceiver(this, pipReceiver, IntentFilter(ACTION_PIP_TOGGLE), ContextCompat.RECEIVER_NOT_EXPORTED)
         setContent {
             CompositionLocalProvider(LocalContainer provides container) {
                 NagisumiTheme {
                     val e = engine
-                    if (e == null) UnavailableScreen(onBack = { finish() }) else FullPlayerScreen(this, e)
+                    if (e == null) UnavailableScreen(
+                        message = requestError,
+                        onRetry = if (hasRequest) ::retryEngine else null,
+                        onBack = { finish() },
+                    ) else FullPlayerScreen(this, e)
                 }
             }
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(LOCK_STATE, controlsLocked)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -138,9 +188,7 @@ class FullPlayerActivity : ComponentActivity() {
         // singleTask: without this, getIntent() keeps the first file, and the
         // permission-grant reopen would replay it instead of the new one.
         setIntent(intent)
-        val q = FullPlayer.parse(this, intent) ?: return
-        engine?.setQueue(q.first, q.second)
-        maybeRequestMediaPermission(q)
+        openRequest()
     }
 
     fun hideSystemBars() {
@@ -186,7 +234,7 @@ class FullPlayerActivity : ComponentActivity() {
             val r = (l.visW * sar / l.visH).coerceIn(1 / 2.39, 2.39)
             Rational((r * 1000).toInt(), 1000)
         } else Rational(16, 9)
-        val playing = e?.playing == true
+        val playing = requestError == null && e?.current != null && e.error == null && e.playing
         val action = RemoteAction(
             Icon.createWithResource(this, if (playing) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play),
             if (playing) "Pause" else "Play", if (playing) "Pause" else "Play",
@@ -200,6 +248,7 @@ class FullPlayerActivity : ComponentActivity() {
     fun updatePip() { runCatching { setPictureInPictureParams(pipParams()) } }
 
     fun enterPip() {
+        if (requestError != null || engine?.current == null || engine?.error != null) return
         if (!packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_PICTURE_IN_PICTURE)) return
         runCatching { enterPictureInPictureMode(pipParams()) }
     }
@@ -252,6 +301,7 @@ class FullPlayerActivity : ComponentActivity() {
     }
 
     companion object {
+        private const val LOCK_STATE = "player.controlsLocked"
         private const val ACTION_PIP_TOGGLE = "app.nagisumi.player.fullplayer.PIP_TOGGLE"
     }
 }

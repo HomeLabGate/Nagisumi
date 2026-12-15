@@ -9,9 +9,8 @@ has two parts: install the launcher, then pick your apps.
    Most phones want the **arm64-v8a** build; pick **universal** if you are not sure.
 2. Open the APK on your phone and allow **Install unknown apps** for your browser or file
    manager when Android asks.
-3. Open Nagisumi. The first-run steps ask you to set it as your **home app** — Android shows
-   its own picker; choose Nagisumi. You can change this any time in Android
-   **Settings → Apps → Default apps → Home app**.
+3. Open Nagisumi. Choose **Continue** to try it first, or select it in Android's Home
+   picker. Change this later under **Settings → Apps → Default apps → Home app**.
 
 Your old launcher and its layout stay untouched; switching back is always possible.
 
@@ -19,7 +18,7 @@ Your old launcher and its layout stay untouched; switching back is always possib
 
 The onboarding **Choose your apps** step lists the suite apps and packs with their sizes:
 Feed, Gallery, Music, Player, Files, Notes, Office, Nearby Share, the icon pack and the
-wallpaper pack. Tick the ones you want — nothing is pre-forced — and Nagisumi downloads,
+wallpaper pack. Choose the apps you want and tap **Install selected**. Nagisumi downloads,
 verifies (SHA-256 and signing certificate) and installs them. Android asks you to confirm
 each install.
 
@@ -31,9 +30,9 @@ and "open with" choices simply use whatever Android would use.
 
 ## Optional: voice typing
 
-The onboarding offers a voice step. It links to Android's keyboard settings, where you enable
-**Nagisumi Voice**, and to **Settings → Voice**, where you download a speech model (about
-30–40 MB, SHA-256 checked, stored only on your phone). See [Voice typing](voice-typing.md).
+Download the optional voice pack during setup or later in **Settings → Voice**. Enable
+**Nagisumi Voice** in Android keyboard settings to dictate in other apps.
+See [Voice typing](voice-typing.md).
 
 ## Add your servers (optional)
 

@@ -89,6 +89,8 @@ class VlcEngine private constructor(private val app: Context, private val contai
 
     val prefs = PlayerPrefs(app)
     private val main = Handler(Looper.getMainLooper())
+    private val queueRevision = PlaybackRevision()
+    private var resolveJob: kotlinx.coroutines.Job? = null
     private var libVlc: LibVLC? = null
     private var player: MediaPlayer? = null
     /** Keeps the content:// descriptor libVLC is reading from open until the next item. */
@@ -113,6 +115,7 @@ class VlcEngine private constructor(private val app: Context, private val contai
     var lengthMs by mutableLongStateOf(0L); private set
     var ended by mutableStateOf(false); private set
     var error by mutableStateOf<String?>(null); private set
+    var retryAllowed by mutableStateOf(false); private set
     var layout by mutableStateOf<VideoLayout?>(null); private set
     var rate by mutableStateOf(1f); private set
     var audioDelayMs by mutableLongStateOf(0L); private set
@@ -151,7 +154,7 @@ class VlcEngine private constructor(private val app: Context, private val contai
         android.util.Log.d("SbPlayer", "new libVLC player")
         val lib = LibVLC(app, options()).also { libVlc = it }
         return MediaPlayer(lib).also { mp ->
-            mp.setEventListener(::onEvent)
+            mp.setEventListener { event -> if (player === mp) onEvent(event) }
             player = mp
             views?.let { (v, s) -> attachTo(mp, v, s) }
         }
@@ -279,10 +282,28 @@ class VlcEngine private constructor(private val app: Context, private val contai
     // ---- Queue ----
 
     fun setQueue(list: List<PlayItem>, start: Int) {
-        saveResume()
-        index = -1
+        clearRequest()
         items = list
         playIndex(start)
+    }
+
+    /** An invalid new request must neither show nor continue a previous video. */
+    fun clearRequest() {
+        saveResume()
+        queueRevision.advance()
+        resolveJob?.cancel()
+        resolveJob = null
+        deferredOpen = null
+        releasePlayer()
+        fdHolder?.let { runCatching { it.close() } }; fdHolder = null
+        loopback?.let { runCatching { it.stop() } }; loopback = null
+        items = emptyList()
+        index = -1
+        playing = false; buffering = false; ended = false; preparingFonts = false
+        layout = null; error = null; retryAllowed = false; pendingResume = 0L
+        holding = false; timeMs = 0; lengthMs = 0
+        codecInfo = ""; decoderLabel = ""
+        onStateChanged?.invoke()
     }
 
     fun playIndex(i: Int, startOverride: Long? = null) {
@@ -291,33 +312,50 @@ class VlcEngine private constructor(private val app: Context, private val contai
         index = i
         ab.clear(); abVersion++
         val item = items[i]
-        ended = false; error = null; timeMs = 0; lengthMs = 0; layout = null; buffering = true
+        val load = queueRevision.advance()
+        resolveJob?.cancel()
+        deferredOpen = null
+        ended = false; error = null; retryAllowed = true; timeMs = 0; lengthMs = 0; layout = null; buffering = true
+        preparingFonts = false
         sawVout = false; encounteredError = false; maxTimeMs = 0
-        container.appScope.launch {
+        resolveJob = container.appScope.launch {
             // A video opened while the font cache is still building would make
             // libVLC scan the fonts a second time on its input thread; wait for
             // the background build instead (bounded, then play regardless).
             pendingFontWarmup()?.takeIf { !it.isCompleted }?.let { warmup ->
-                withContext(Dispatchers.Main) { preparingFonts = true }
+                withContext(Dispatchers.Main) { if (queueRevision.isCurrent(load)) preparingFonts = true }
                 withTimeoutOrNull(60_000) { warmup.await() }
-                withContext(Dispatchers.Main) { preparingFonts = false }
+                withContext(Dispatchers.Main) { if (queueRevision.isCurrent(load)) preparingFonts = false }
             }
             val resume = startOverride ?: resumeFor(item)
-            val target = resolve(item)
+            val target = try {
+                resolve(item)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null
+            }
             withContext(Dispatchers.Main) {
-                if (items.getOrNull(index) != item) return@withContext
-                open(target, resume, exact = startOverride != null)
-                if (item.mediaId >= 0) container.appScope.launch { container.library.markWatched(item.mediaId) }
+                if (!queueRevision.isCurrent(load) || items.getOrNull(index) != item) return@withContext
+                if (target == null) {
+                    buffering = false
+                    error = app.getString(R.string.player_error_couldnt_open)
+                } else {
+                    open(target, resume, exact = startOverride != null)
+                    if (item.mediaId >= 0) container.appScope.launch { container.library.markWatched(item.mediaId) }
+                }
             }
         }
     }
 
     /** The user denied the media permission a raw file path needs: say so in the UI. */
     fun showNoAccess() {
-        buffering = false; playing = false; ended = false
+        buffering = false; playing = false; ended = false; retryAllowed = false
         error = app.getString(R.string.player_error_no_access)
         onStateChanged?.invoke()
     }
+
+    fun retry() { if (retryAllowed && current != null && error != null) playIndex(index) }
 
     fun next() { if (hasNext) playIndex(index + 1) }
     fun prev() { if (timeMs > 5_000 || !hasPrev) seekTo(0) else playIndex(index - 1) }
@@ -344,8 +382,12 @@ class VlcEngine private constructor(private val app: Context, private val contai
     private fun open(uri: String, resumeMs: Long, exact: Boolean = false) {
         if (views == null && !videoOff) { deferredOpen = { open(uri, resumeMs, exact) }; return }
         deferredOpen = null
-        val mp = ensure()
-        android.util.Log.d("SbPlayer", "open $uri resume=$resumeMs")
+        val mp = runCatching { ensure() }.getOrNull()
+        if (mp == null) {
+            buffering = false
+            error = app.getString(R.string.player_error_couldnt_open)
+            return
+        }
         val lib = libVlc ?: return
         fdHolder?.let { runCatching { it.close() } }; fdHolder = null
         val u = Uri.parse(uri)
@@ -378,8 +420,7 @@ class VlcEngine private constructor(private val app: Context, private val contai
                     val path = u.path ?: uri
                     val file = File(path)
                     if (file.exists() && !file.canRead()) {
-                        buffering = false
-                        error = app.getString(R.string.player_error_no_access)
+                        showNoAccess()
                         return
                     }
                     Media(lib, path)
@@ -387,8 +428,10 @@ class VlcEngine private constructor(private val app: Context, private val contai
                 else -> Media(lib, u)
             }
         } catch (e: Exception) {
-            buffering = false
-            error = app.getString(R.string.player_error_couldnt_open)
+            if (e is SecurityException) showNoAccess() else {
+                buffering = false
+                error = app.getString(R.string.player_error_couldnt_open)
+            }
             return
         }
         media.setHWDecoderEnabled(hwDecoding, false)
@@ -491,12 +534,5 @@ class VlcEngine private constructor(private val app: Context, private val contai
     }
 
     /** Stops everything (activity closed without background audio, or Stop in the notification). */
-    fun release() {
-        saveResume()
-        releasePlayer()
-        fdHolder?.let { runCatching { it.close() } }; fdHolder = null
-        loopback?.let { runCatching { it.stop() } }; loopback = null
-        items = emptyList(); playing = false
-        onStateChanged?.invoke()
-    }
+    fun release() = clearRequest()
 }

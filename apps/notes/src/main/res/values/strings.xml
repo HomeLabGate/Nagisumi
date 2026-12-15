@@ -74,4 +74,5 @@
     <string name="licenses_gpl_summary">Tap to read the full licence text</string>
     <string name="licenses_third_party_title">Third-party notices</string>
     <string name="licenses_third_party_summary">Libraries and their licences</string>
+    <string name="editor_retry_save">Retry save</string>
 </resources>

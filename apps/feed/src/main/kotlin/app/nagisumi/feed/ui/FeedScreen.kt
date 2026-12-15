@@ -59,6 +59,7 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.analytics.AnalyticsListener
 import app.nagisumi.core.design.components.EmptyState
 import app.nagisumi.core.design.components.FloatingNavReserve
 import app.nagisumi.core.design.components.GlassIconButton
@@ -75,7 +76,6 @@ import app.nagisumi.core.design.theme.NgRadius
 import app.nagisumi.core.design.theme.NgSpace
 import app.nagisumi.core.media.core.FeedOrder
 import app.nagisumi.core.media.core.FeedPos
-import app.nagisumi.core.media.core.FirstFrame
 import app.nagisumi.core.media.data.db.MediaEntity
 import app.nagisumi.core.media.data.db.MediaKind
 import app.nagisumi.core.media.data.db.isVideo
@@ -380,7 +380,9 @@ private fun FeedPager(
     // Restoring by stable ID is necessary because library changes can move an index.
     val pager = remember { PagerState(currentPage = initialPage()) { latestItems.size } }
     val player = remember { ExoPlayer.Builder(context).build() }
-    var currentId by remember { mutableStateOf<Long?>(null) }
+    val watchGate = remember(player) { FeedWatchGate() }
+    var prepared by remember { mutableStateOf<FeedWatchGate.Load?>(null) }
+    var retryNonce by remember { mutableStateOf(0) }
     var renderedId by remember { mutableStateOf<Long?>(null) }
     var endedId by remember { mutableStateOf<Long?>(null) }
     var errorId by remember { mutableStateOf<Long?>(null) }
@@ -399,29 +401,28 @@ private fun FeedPager(
     }
 
     DisposableEffect(player, owner) {
-        var firstFrame = false
         var restorePlay = true
-        fun revealFrame() {
-            if (firstFrame && player.playbackState == Player.STATE_READY) {
-                renderedId = FirstFrame.readyId(player.currentMediaItem?.mediaId, currentId)
-            }
-        }
         val listener = object : Player.Listener {
             override fun onIsPlayingChanged(isPlaying: Boolean) { playing = isPlaying }
 
-            override fun onRenderedFirstFrame() {
-                firstFrame = true
-                revealFrame()
+            override fun onPlaybackStateChanged(state: Int) {
+                if (state == Player.STATE_ENDED) endedId = prepared
+                    ?.takeIf { it.mediaId == player.currentMediaItem?.mediaId }?.itemId
+            }
+        }
+        val frames = object : AnalyticsListener {
+            override fun onRenderedFirstFrame(
+                eventTime: AnalyticsListener.EventTime, output: Any, renderTimeMs: Long,
+            ) {
+                if (watchGate.rendered(eventTime.feedMediaId())) renderedId = prepared?.itemId
             }
 
-            override fun onPlayerError(error: PlaybackException) { errorId = currentId }
-
-            override fun onPlaybackStateChanged(state: Int) {
-                when (state) {
-                    Player.STATE_IDLE -> firstFrame = false
-                    Player.STATE_READY -> revealFrame()
-                    Player.STATE_ENDED -> endedId = currentId
-                }
+            override fun onPlayerError(
+                eventTime: AnalyticsListener.EventTime, error: PlaybackException,
+            ) {
+                val failedKey = eventTime.feedMediaId() ?: player.currentMediaItem?.mediaId
+                    ?.takeIf { player.playerError === error }
+                if (watchGate.failed(failedKey)) errorId = prepared?.itemId
             }
         }
         val observer = LifecycleEventObserver { _, event ->
@@ -440,10 +441,12 @@ private fun FeedPager(
             }
         }
         player.addListener(listener)
+        player.addAnalyticsListener(frames)
         owner.lifecycle.addObserver(observer)
         onDispose {
             owner.lifecycle.removeObserver(observer)
             player.removeListener(listener)
+            player.removeAnalyticsListener(frames)
             player.release()
         }
     }
@@ -459,11 +462,12 @@ private fun FeedPager(
         player.repeatMode = if (settings.loopOne && !settings.autoScroll) Player.REPEAT_MODE_ONE
         else Player.REPEAT_MODE_OFF
     }
-    LaunchedEffect(active?.id) {
+    LaunchedEffect(active?.id, retryNonce) {
         hold(false)
+        watchGate.select(active?.id)
+        prepared = null
         player.stop()
         player.clearMediaItems()
-        currentId = null
         renderedId = null
         endedId = null
         errorId = null
@@ -472,13 +476,13 @@ private fun FeedPager(
         if (item.isVideo) {
             try {
                 val request = withContext(Dispatchers.IO) { model.library.playback(item) }
-                currentId = item.id
+                val load = watchGate.begin(item.id)
+                prepared = load
                 player.setMediaItem(
-                    MediaItem.Builder().setUri(request.uri).setMediaId(item.id.toString()).build(),
+                    MediaItem.Builder().setUri(request.uri).setMediaId(load.mediaId).build(),
                 )
                 player.prepare()
                 player.playWhenReady = resumed
-                model.update { model.library.markWatched(item.id) }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -486,6 +490,14 @@ private fun FeedPager(
             }
         }
     }
+    val pagerMoving = pager.isScrollInProgress
+    LaunchedEffect(prepared, renderedId, errorId, playing, resumed, pagerMoving, active?.id) {
+        val visible = active?.id.takeUnless { pagerMoving || errorId == active?.id }
+        val watched = watchGate.record(player.currentMediaItem?.mediaId, visible,
+            player.isPlaying, resumed)
+        if (watched != null) model.update { model.library.markWatched(watched) }
+    }
+
     suspend fun nextPage() {
         val next = pager.currentPage + 1
         if (next < pager.pageCount) {
@@ -529,6 +541,7 @@ private fun FeedPager(
                 onSheet = { sheet = it },
                 onHold = ::hold,
                 onTouch = { touching = it },
+                onRetry = { if (item.id == active?.id && errorId == item.id) retryNonce++ },
             )
         }
         if (holding) Text(
@@ -541,6 +554,7 @@ private fun FeedPager(
         if (active?.isVideo == true && errorId != active.id) SeekBar(
             player,
             active.id,
+            prepared?.mediaId,
             Modifier.align(Alignment.BottomCenter)
                 .padding(bottom = bottom, start = NgSpace.l, end = NgSpace.l),
         )
@@ -558,14 +572,14 @@ private fun FeedPager(
 
 @OptIn(UnstableApi::class)
 @Composable
-private fun SeekBar(player: Player, id: Long, modifier: Modifier = Modifier) {
-    var progress by remember(id) { mutableFloatStateOf(0f) }
-    var dragging by remember(id) { mutableStateOf<Float?>(null) }
-    var ready by remember(id) { mutableStateOf(false) }
-    LaunchedEffect(player, id) {
+private fun SeekBar(player: Player, id: Long, mediaId: String?, modifier: Modifier = Modifier) {
+    var progress by remember(id, mediaId) { mutableFloatStateOf(0f) }
+    var dragging by remember(id, mediaId) { mutableStateOf<Float?>(null) }
+    var ready by remember(id, mediaId) { mutableStateOf(false) }
+    LaunchedEffect(player, id, mediaId) {
         while (true) {
             val duration = player.duration
-            ready = duration > 0 && player.currentMediaItem?.mediaId == id.toString()
+            ready = mediaId != null && duration > 0 && player.currentMediaItem?.mediaId == mediaId
             if (ready) progress = (player.currentPosition.toFloat() / duration).coerceIn(0f, 1f)
             delay(200)
         }

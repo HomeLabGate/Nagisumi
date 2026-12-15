@@ -15,8 +15,8 @@ android {
         applicationId = "app.nagisumi.gallery"
         minSdk = 33
         targetSdk = 37
-        versionCode = 10
-        versionName = "0.1.0"
+        versionCode = 12
+        versionName = "0.1.2"
     }
 
     buildTypes {
@@ -53,6 +53,7 @@ android {
 }
 
 dependencies {
+    testImplementation(libs.junit)
     implementation(project(":core:common"))
     implementation(project(":core:contracts"))
     implementation(project(":core:crash"))

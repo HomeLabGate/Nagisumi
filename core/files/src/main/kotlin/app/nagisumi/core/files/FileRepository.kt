@@ -205,6 +205,7 @@ class FileRepository(
         dest: FileNode,
         onProgress: (PasteProgress) -> Unit = {},
     ): OpResult = withContext(Dispatchers.IO) {
+        if (!dest.canWrite) return@withContext OpResult(0, clip.nodes.size)
         var ok = 0
         var failed = 0
         val copier = FileCopier(::backend) { node ->
@@ -228,21 +229,8 @@ class FileRepository(
                 continue
             }
             val success = runCatching {
-                val native = if (clip.move && node.kind == dest.kind &&
-                    !backend(dest).exists(dest, node.name)
-                ) {
-                    backend(node).move(node, clip.fromParent, dest)
-                } else {
-                    null
-                }
-                if (native != null) {
-                    true
-                } else {
-                    val copied = copier.copy(node, dest, total) { progress ->
-                        onProgress(progress.copy(doneBytes = completed + progress.doneBytes))
-                    }
-                    ensureActive()
-                    copied && (!clip.move || backend(node).delete(node))
+                copier.transfer(node, clip.fromParent, dest, clip.move, total) { progress ->
+                    onProgress(progress.copy(doneBytes = completed + progress.doneBytes))
                 }
             }.onFailure {
                 if (it is kotlin.coroutines.cancellation.CancellationException) throw it

@@ -65,6 +65,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -73,6 +74,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -114,54 +116,48 @@ fun NearbyScreen(onBack: () -> Unit, onAbout: () -> Unit = {}) {
 
     DisposableEffect(Unit) { m.acquire(); onDispose { m.release() } }
 
-    // Android 17+: local network access is a runtime permission; notifications show transfer progress.
-    val perms = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { res ->
-        if (res[app.nagisumi.nearby.NearbyManager.LOCAL_NETWORK] == true) m.restart()
+    val challenge by m.pinChallenge.collectAsStateWithLifecycle()
+    val localNetwork = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) m.restart()
     }
-    fun askPermissions() = perms.launch(buildList {
-        if (android.os.Build.VERSION.SDK_INT >= 37) add(app.nagisumi.nearby.NearbyManager.LOCAL_NETWORK)
-        add(android.Manifest.permission.POST_NOTIFICATIONS)
-    }.toTypedArray())
+    var notificationsAllowed by remember { mutableStateOf(hasTransferNotifications(ctx)) }
+    val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        notificationsAllowed = it
+    }
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+        notificationsAllowed = hasTransferNotifications(ctx)
         if (m.state.value.needsPermission && m.hasLocalNetworkAccess()) m.restart()
     }
-    androidx.compose.runtime.LaunchedEffect(Unit) {
-        val notif = ctx.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED
-        if (!m.hasLocalNetworkAccess() || !notif) askPermissions()
-    }
+    fun askLocalNetwork() = localNetwork.launch(NearbyManager.LOCAL_NETWORK)
 
     var editAlias by remember { mutableStateOf(false) }
     var editPin by remember { mutableStateOf(false) }
     var addAddress by remember { mutableStateOf(false) }
-    var pinFor by remember { mutableStateOf<Peer?>(null) }
-    var lastTarget by remember { mutableStateOf<Peer?>(null) }
 
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris -> if (uris.isNotEmpty()) m.queueUris(uris) }
     val tree = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) m.setSaveTree(uri, Uri.decode(uri.lastPathSegment.orEmpty()).substringAfterLast(':').ifBlank { "Chosen folder" })
     }
 
-    fun sendTo(p: Peer, pin: String? = null) {
+    fun sendTo(p: Peer) {
+        if (!m.hasLocalNetworkAccess()) {
+            askLocalNetwork()
+            return
+        }
         if (pending.isEmpty()) { Toast.makeText(ctx, "Add files to send first", Toast.LENGTH_SHORT).show(); return }
-        if (outgoing?.active == true) return
-        lastTarget = p
-        m.send(p, pin)
+        if (outgoing?.active != true && challenge == null) m.send(p)
     }
-    // A 401 from the receiver: ask for its PIN, then retry.
-    val needsPin = outgoing?.state == TransferState.FAILED && outgoing?.sessionId == "pin"
 
     GlassScreen(
         title = "Nearby", collapsed = collapsed, onBack = onBack,
-        actions = { GlassIconButton(Icons.Outlined.Refresh, "Refresh", onClick = { m.refresh() }) },
+        actions = { GlassIconButton(Icons.Outlined.Refresh, "Refresh", onClick = { if (m.hasLocalNetworkAccess()) m.refresh() else askLocalNetwork() }) },
     ) { mod ->
         LazyColumn(modifier = mod, state = list, contentPadding = PaddingValues(bottom = bottomPad)) {
             item { LargeTitle("Nearby", "Send and receive files on the same Wi-Fi. Works with LocalSend and RSend.") }
 
             if (state.needsPermission && !m.hasLocalNetworkAccess()) item {
                 SectionCard {
-                    ListRow("Allow local network access", subtitle = "Android needs this permission to find and talk to devices on your Wi-Fi. Tap to allow.",
-                        leading = { Icon(Icons.Outlined.Lock, null, tint = NgColors.Accent) },
-                        onClick = { askPermissions() })
+                    NearbyLocalNetworkAction(::askLocalNetwork)
                     ListRow("Open app settings", subtitle = "If the prompt doesn't appear: Permissions → Nearby devices",
                         leading = { Icon(Icons.Outlined.Badge, null, tint = NgColors.TextSecondary) },
                         onClick = { ctx.startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) })
@@ -171,6 +167,7 @@ fun NearbyScreen(onBack: () -> Unit, onAbout: () -> Unit = {}) {
                 SectionCard {
                     val sub = when {
                         state.error != null -> state.error.orEmpty()
+                        state.needsPermission -> "Allow local network access to turn on Nearby."
                         !state.running -> "Starting…"
                         else -> buildString {
                             append("Visible as “${settings.alias}”")
@@ -179,7 +176,7 @@ fun NearbyScreen(onBack: () -> Unit, onAbout: () -> Unit = {}) {
                             if (settings.quickSave) append(" · Quick save")
                         }
                     }
-                    ListRow(if (state.running) "Ready to receive" else if (state.error != null) "Not available" else "Starting", subtitle = sub,
+                    ListRow(if (state.running) "Ready to receive" else if (state.needsPermission || state.error != null) "Not available" else "Starting", subtitle = sub,
                         leading = { Icon(Icons.Outlined.WifiTethering, null, tint = if (state.running) NgColors.Accent else NgColors.TextSecondary) })
                 }
             }
@@ -220,7 +217,8 @@ fun NearbyScreen(onBack: () -> Unit, onAbout: () -> Unit = {}) {
                         LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = NgSpace.s, vertical = NgSpace.s).height(2.dp), color = NgColors.TextPrimary, trackColor = NgColors.GlassFillStrong)
                     }
                     ListRow("Add by address…", subtitle = "If a device doesn't show up (e.g. 192.168.1.20)",
-                        leading = { Icon(Icons.Outlined.Add, null, tint = NgColors.TextSecondary) }, onClick = { addAddress = true })
+                        leading = { Icon(Icons.Outlined.Add, null, tint = NgColors.TextSecondary) },
+                        onClick = { if (m.hasLocalNetworkAccess()) addAddress = true else askLocalNetwork() })
                 }
             }
 
@@ -236,6 +234,9 @@ fun NearbyScreen(onBack: () -> Unit, onAbout: () -> Unit = {}) {
 
             item {
                 SectionCard(title = "Settings") {
+                    if (!notificationsAllowed) NearbyNotificationAction {
+                        notifications.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                    }
                     ListRow("Device name", subtitle = settings.alias, leading = { Icon(Icons.Outlined.Badge, null, tint = NgColors.TextPrimary) }, onClick = { editAlias = true })
                     ListRow("Receive PIN", subtitle = if (settings.hasPin) "On: senders must enter it" else "Off", leading = { Icon(Icons.Outlined.Lock, null, tint = NgColors.TextPrimary) }, onClick = { editPin = true })
                     ListRow("Quick save", subtitle = "Accept incoming files without asking", leading = { Icon(Icons.Outlined.Bolt, null, tint = NgColors.TextPrimary) },
@@ -297,15 +298,12 @@ fun NearbyScreen(onBack: () -> Unit, onAbout: () -> Unit = {}) {
         )
     }
 
-    if (needsPin && lastTarget != null && pinFor == null) pinFor = lastTarget
-    pinFor?.let { p ->
-        var pin by remember { mutableStateOf("") }
-        AlertDialog(
-            onDismissRequest = { pinFor = null; m.dismissOutgoing() }, containerColor = NgColors.SurfaceHigh, shape = NgRadius.Large,
-            title = { Text("PIN for ${p.info.alias}") },
-            text = { OutlinedTextField(pin, { pin = it }, singleLine = true, label = { Text("PIN") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword)) },
-            confirmButton = { TextButton(onClick = { pinFor = null; m.dismissOutgoing(); sendTo(p, pin) }, enabled = pin.isNotBlank()) { Text("Send") } },
-            dismissButton = { TextButton(onClick = { pinFor = null; m.dismissOutgoing() }) { Text("Cancel", color = NgColors.TextSecondary) } },
+    challenge?.let { request ->
+        NearbyPinDialog(
+            request.token,
+            request.label,
+            retry = { m.retryPin(request.token, it) },
+            cancel = { m.cancelPin(request.token) },
         )
     }
 
@@ -412,4 +410,57 @@ private fun openReceived(ctx: Context, uri: Uri, mime: String) {
     val i = Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime.ifBlank { "*/*" }).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
     runCatching { ctx.startActivity(Intent.createChooser(i, "Open with").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
         .onFailure { Toast.makeText(ctx, "No app can open this file", Toast.LENGTH_SHORT).show() }
+}
+
+private fun hasTransferNotifications(context: Context): Boolean =
+    context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) ==
+        android.content.pm.PackageManager.PERMISSION_GRANTED
+
+@Composable
+internal fun NearbyLocalNetworkAction(onRequest: () -> Unit) {
+    ListRow(
+        "Allow local network access",
+        subtitle = "Needed to find and talk to devices on your Wi-Fi.",
+        leading = { Icon(Icons.Outlined.Lock, null, tint = NgColors.Accent) },
+        onClick = onRequest,
+    )
+}
+
+@Composable
+internal fun NearbyNotificationAction(onRequest: () -> Unit) {
+    ListRow(
+        "Show transfer notifications",
+        subtitle = "Optional: show progress while you use other apps.",
+        onClick = onRequest,
+    )
+}
+
+@Composable
+internal fun NearbyPinDialog(token: Long, peer: String, retry: (String) -> Unit, cancel: () -> Unit) {
+    key(token) {
+        // Deliberately not saveable. Rotation keeps the challenge, not the typed secret.
+        var pin by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { pin = ""; cancel() },
+            containerColor = NgColors.SurfaceHigh,
+            shape = NgRadius.Large,
+            title = { Text("PIN for $peer") },
+            text = {
+                OutlinedTextField(
+                    pin, { pin = it }, singleLine = true, label = { Text("PIN") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                    visualTransformation = PasswordVisualTransformation(),
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = { val entered = pin; pin = ""; retry(entered) },
+                    enabled = pin.isNotBlank(),
+                ) { Text("Send") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pin = ""; cancel() }) { Text("Cancel", color = NgColors.TextSecondary) }
+            },
+        )
+    }
 }

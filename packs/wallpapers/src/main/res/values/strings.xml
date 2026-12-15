@@ -2,8 +2,15 @@
 <resources>
     <string name="app_name">Nagisumi Wallpapers</string>
     <string name="gallery_title">Nagisumi Wallpapers</string>
-    <string name="gallery_intro">True-black wallpapers in two collections. Tap one, then Apply.</string>
-    <string name="apply">Apply</string>
+    <string name="gallery_intro">True-black wallpapers in two collections. Choose one, then pick where it goes.</string>
+    <string name="apply">Apply…</string>
     <string name="applied">Wallpaper applied</string>
-    <string name="apply_failed">Could not apply wallpaper</string>
+    <string name="apply_failed">Could not apply wallpaper. Try again.</string>
+    <string name="apply_busy">A wallpaper is still being applied. Try again in a moment.</string>
+    <string name="applying">Applying…</string>
+    <string name="retry_apply">Try again…</string>
+    <string name="apply_target_title">Apply wallpaper to</string>
+    <string name="apply_home">Home screen</string>
+    <string name="apply_lock">Lock screen</string>
+    <string name="apply_both">Both screens</string>
 </resources>

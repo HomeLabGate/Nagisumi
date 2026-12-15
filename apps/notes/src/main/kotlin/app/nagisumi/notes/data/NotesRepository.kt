@@ -24,6 +24,8 @@ import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 
 /** Local and SAF-only note storage. Remote accounts belong to the Files app, not this editor. */
 class NotesRepository(private val context: Context) {
@@ -93,16 +95,20 @@ class NotesRepository(private val context: Context) {
     suspend fun listNotes(
         root: FileNode,
         depth: Int = 4,
-        limit: Int = 1000,
+        limit: Int = 5000,
     ): List<Pair<FileNode, String>> = withContext(Dispatchers.IO) {
         val out = mutableListOf<Pair<FileNode, String>>()
+        val operation = currentCoroutineContext()
+        var visited = 0
 
         fun walk(directory: FileNode, relative: String, currentDepth: Int) {
-            if (out.size >= limit) return
+            operation.ensureActive()
+            if (out.size >= limit || visited >= 50_000) return
             val children = runCatching { backend(directory).list(directory) }
                 .getOrDefault(emptyList())
             for (child in children) {
-                if (out.size >= limit) break
+                operation.ensureActive()
+                if (out.size >= limit || visited++ >= 50_000) break
                 if (child.isDir) {
                     if (currentDepth < depth && !child.name.startsWith('.')) {
                         val path = if (relative.isEmpty()) child.name else "$relative/${child.name}"

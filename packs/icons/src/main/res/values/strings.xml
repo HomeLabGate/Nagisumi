@@ -2,5 +2,9 @@
 <resources>
     <string name="app_name">Nagisumi Icons</string>
     <string name="preview_title">Nagisumi Ink</string>
-    <string name="preview_intro">Warm ivory brushwork on true black. Choose this pack in your launcher’s Look settings.</string>
+    <string name="preview_intro">Warm ivory brushwork on true black.</string>
+    <string name="preview_open_look">Open Nagisumi Look</string>
+    <string name="preview_nagisumi_help">Choose Nagisumi Ink in Look to apply it. Opening Look won’t change your icons.</string>
+    <string name="preview_manual_help">Open your launcher’s settings, then look for Appearance, Look, or Icon pack. Choose Nagisumi Ink if your launcher supports icon packs.</string>
+    <string name="preview_monochrome">Monochrome preview</string>
 </resources>

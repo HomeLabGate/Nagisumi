@@ -55,7 +55,9 @@
     <string name="music_shuffle">Shuffle</string>
     <string name="music_song_count">%1$d songs</string>
     <string name="music_songs">Songs</string>
-    <string name="music_songs_artists_albums">Songs, artists, albums</string>
+    <string name="music_search_song_scope">Find songs by title, artist, or album</string>
+    <string name="music_no_matching_songs">No matching songs</string>
+    <string name="music_clear_search">Clear search</string>
     <string name="music_songs_duration">%1$d songs · %2$s</string>
     <string name="music_source_count">%1$d sources</string>
     <string name="music_source_description">%1$d sources have this song</string>

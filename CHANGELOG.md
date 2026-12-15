@@ -5,6 +5,17 @@ match the `versionName` shipped in every APK (launcher, suite apps and
 packs share one version). Release notes for each version also live in
 [`docs/releases/`](docs/releases/).
 
+## v0.1.2
+
+See the [release notes](docs/releases/v0.1.2.md) for APK selection and upgrade instructions.
+
+- Home returns to the desktop, keeps widget scrolling separate from the drawer and
+  makes search, dock changes and optional setup easier on small screens.
+- Gallery, Files, Nearby Share, Feed and Player handle missing content, interruptions
+  and failed operations more reliably.
+- Notes, Office and Music keep context while navigating large collections.
+- Wallpapers offers an explicit target. Icons links to Look settings.
+
 ## v0.1.0
 
 First public build. See [release notes](docs/releases/v0.1.0.md) for tested flows and limits.

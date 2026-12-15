@@ -19,6 +19,7 @@ import app.nagisumi.core.files.NodeKind
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -51,6 +52,8 @@ data class Transfer(
     val fraction: Float get() = if (total <= 0) 0f else (done.toFloat() / total).coerceIn(0f, 1f)
     val active: Boolean get() = state == TransferState.WAITING || state == TransferState.RUNNING
 }
+
+internal data class NearbySendOperation(val peer: Peer, val items: List<Outgoing>)
 
 /** An offer waiting for Accept/Decline in the UI. */
 data class IncomingOffer(val sessionId: String, val sender: Peer, val files: List<FileOffer>, internal val answer: CompletableFuture<Set<String>?>)
@@ -101,6 +104,8 @@ class NearbyManager(
     private var lock: WifiManager.MulticastLock? = null
     private var holders = 0
     private var sendJob: Job? = null
+    private val pinGate = PinChallengeGate<NearbySendOperation>()
+    internal val pinChallenge = pinGate.current
     @Volatile private var sendCancelled = false
 
     val active: Boolean get() = _outgoing.value?.active == true || _incoming.value?.active == true
@@ -161,7 +166,9 @@ class NearbyManager(
 
     @Synchronized private fun startNow() {
         if (server != null || holders == 0 && !active) return
-        _state.update { it.copy(needsPermission = !hasLocalNetworkAccess()) }
+        val permitted = hasLocalNetworkAccess()
+        _state.update { it.copy(needsPermission = !permitted, error = null) }
+        if (!permitted) return
         try {
             val wifi = context.applicationContext.getSystemService(WifiManager::class.java)
             lock = wifi?.createMulticastLock("nagisumi-nearby")?.apply { setReferenceCounted(false); acquire() }
@@ -178,7 +185,7 @@ class NearbyManager(
     }
 
     @Synchronized private fun stopIfIdle() {
-        if (holders > 0 || active) return
+        if (holders > 0 || active || pinChallenge.value != null) return
         discovery?.shutdown(); discovery = null
         server?.stop(); server = null
         runCatching { lock?.release() }; lock = null
@@ -193,6 +200,10 @@ class NearbyManager(
 
     /** Re-announce and (optionally) scan the subnet over HTTP. */
     fun refresh(scan: Boolean = true) {
+        if (!hasLocalNetworkAccess()) {
+            _state.update { it.copy(needsPermission = true) }
+            return
+        }
         val d = discovery ?: return startIfNeeded()
         _state.update { it.copy(peers = emptyList(), addresses = Discovery.localAddresses()) }
         d.announce()
@@ -204,6 +215,7 @@ class NearbyManager(
     }
 
     suspend fun addByAddress(host: String): Peer? = kotlinx.coroutines.withContext(Dispatchers.IO) {
+        if (!hasLocalNetworkAccess()) return@withContext null
         val (h, port) = host.trim().let { s -> if (s.count { it == ':' } == 1) s.substringBefore(':') to (s.substringAfter(':').toIntOrNull() ?: LocalSend.PORT) else s to LocalSend.PORT }
         val d = discovery ?: Discovery(::selfInfo, client) { addPeer(it) }
         d.probe(h, port)
@@ -247,29 +259,77 @@ class NearbyManager(
         return SendItem(o.name, tmp.length(), o.mime) { FileInputStream(tmp) }
     }
 
-    /** Sends the queue to [peer]. [pin] after a 401. Returns immediately; observe [outgoing]. */
-    fun send(peer: Peer, pin: String? = null) {
-        val items = _pending.value
-        if (items.isEmpty() || _outgoing.value?.active == true) return
+    /** Sends a snapshot of the queue; a retry cannot silently send newer selections. */
+    @Synchronized fun send(peer: Peer) {
+        val items = _pending.value.toList()
+        if (items.isEmpty() || _outgoing.value?.active == true || pinChallenge.value != null) return
+        if (!hasLocalNetworkAccess()) {
+            _state.update { it.copy(needsPermission = true) }
+            return
+        }
+        startSend(NearbySendOperation(peer, items), pin = null, mayChallenge = true)
+    }
+
+    @Synchronized fun retryPin(token: Long, pin: String) {
+        if (pin.isBlank()) return
+        val operation = pinGate.take(token)?.operation ?: return
+        if (!hasLocalNetworkAccess()) {
+            _state.update { it.copy(needsPermission = true) }
+            finishPin("Local network access is off")
+        } else if (_state.value.peers.none { operation.peer.sameSendEndpoint(it) }) {
+            finishPin("Device is no longer available. Find it again and retry.")
+        } else {
+            startSend(operation, pin, mayChallenge = false)
+        }
+    }
+
+    @Synchronized fun cancelPin(token: Long) {
+        if (pinGate.take(token) == null) return
+        _outgoing.value = null
+        transferEnded()
+    }
+
+    @Synchronized private fun expirePin(token: Long) {
+        if (pinGate.take(token) != null) finishPin("PIN request timed out. Select the device again.")
+    }
+
+    private fun finishPin(message: String) {
+        _outgoing.update { it?.copy(state = TransferState.FAILED, message = message) }
+        transferEnded()
+    }
+
+    private fun startSend(operation: NearbySendOperation, pin: String?, mayChallenge: Boolean) {
+        val (peer, items) = operation
         sendCancelled = false
-        _outgoing.value = Transfer(false, peer.info.alias, items.map { TransferFile(it.name, it.size.coerceAtLeast(0), mime = it.mime) }, TransferState.WAITING, "Waiting for ${peer.info.alias} to accept…")
+        _outgoing.value = Transfer(false, peer.info.alias,
+            items.map { TransferFile(it.name, it.size.coerceAtLeast(0), mime = it.mime) },
+            TransferState.WAITING, "Waiting for ${peer.info.alias} to accept…")
         NearbyService.start(context)
         sendJob = scope.launch(Dispatchers.IO) {
             try {
                 val prepared = items.map { toSendItem(it) }
                 _outgoing.update { t -> t?.copy(files = prepared.map { TransferFile(it.name, it.size, mime = it.mime) }) }
-                var started = false
                 val sent = client.send(selfInfo(), peer, prepared, pin,
                     onSession = { sid -> _outgoing.update { it?.copy(sessionId = sid, state = TransferState.RUNNING, message = null) } },
                     onProgress = { i, n ->
-                        if (!started) started = true
                         _outgoing.update { t -> t?.copy(files = t.files.mapIndexed { j, f -> if (j == i) f.copy(done = n) else f }) }
                     },
                     isCancelled = { sendCancelled })
                 _outgoing.update { it?.copy(state = TransferState.DONE, message = if (sent) "Sent to ${peer.info.alias}" else "${peer.info.alias} didn't need any files") }
-                _pending.value = emptyList()
+                _pending.update { it - items.toSet() }
             } catch (e: SendException) {
-                _outgoing.update { it?.copy(state = TransferState.FAILED, message = Status.message(e.code), sessionId = if (e.code == 401) "pin" else it.sessionId) }
+                synchronized(this@NearbyManager) {
+                    if (!sendCancelled) {
+                        _outgoing.update { it?.copy(state = TransferState.FAILED, message = Status.message(e.code)) }
+                        if (e.code == 401 && mayChallenge) {
+                            val token = pinGate.offer(peer.info.alias, operation).token
+                            scope.launch {
+                                delay(60_000)
+                                expirePin(token)
+                            }
+                        }
+                    }
+                }
             } catch (e: Exception) {
                 _outgoing.update { it?.copy(state = if (sendCancelled) TransferState.CANCELLED else TransferState.FAILED, message = if (sendCancelled) "Cancelled" else friendly(e)) }
             } finally {
@@ -278,8 +338,23 @@ class NearbyManager(
         }
     }
 
-    fun cancelSend() { sendCancelled = true; sendJob?.cancel(); _outgoing.update { if (it?.active == true) it.copy(state = TransferState.CANCELLED, message = "Cancelled") else it }; transferEnded() }
-    fun dismissOutgoing() { if (_outgoing.value?.active != true) _outgoing.value = null }
+    @Synchronized fun cancelSend() {
+        val challenge = pinChallenge.value
+        if (challenge != null) {
+            cancelPin(challenge.token)
+            return
+        }
+        sendCancelled = true
+        sendJob?.cancel()
+        _outgoing.update { if (it?.active == true) it.copy(state = TransferState.CANCELLED, message = "Cancelled") else it }
+        transferEnded()
+    }
+
+    @Synchronized fun dismissOutgoing() {
+        val challenge = pinChallenge.value
+        if (challenge != null) cancelPin(challenge.token)
+        else if (_outgoing.value?.active != true) _outgoing.value = null
+    }
 
     private fun friendly(e: Exception): String = when {
         e is java.net.ConnectException || e is java.net.NoRouteToHostException -> "Can't reach the device. Is it on the same Wi-Fi?"

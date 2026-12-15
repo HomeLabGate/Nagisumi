@@ -20,6 +20,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) openImage(intent)
+        else image = savedInstanceState.getString(IMAGE_STATE)?.let(Uri::parse)
         val container = (application as GalleryApp).container
         enableEdgeToEdge()
         setContent {
@@ -29,10 +30,19 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(IMAGE_STATE, image?.toString())
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         openImage(intent)
+    }
+
+    private companion object {
+        const val IMAGE_STATE = "gallery.externalImage"
     }
 
     private fun openImage(intent: Intent) {

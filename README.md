@@ -5,7 +5,7 @@
 <p align="center"><strong>A quieter Android home, with the apps to match.</strong></p>
 <p align="center">
   <a href="https://homelabgate.github.io/Nagisumi/"><strong>Website</strong></a> ·
-  <a href="https://github.com/HomeLabGate/Nagisumi/releases/tag/v0.1.0"><strong>Get v0.1.0</strong></a> ·
+  <a href="https://github.com/HomeLabGate/Nagisumi/releases/tag/v0.1.2"><strong>Get v0.1.2</strong></a> ·
   <a href="docs/guide/README.md">User guide</a> ·
   <a href="docs/APP_REPOSITORIES.md">App repositories</a> ·
   <a href="tasks/PROGRESS.md">Roadmap</a> ·
@@ -20,8 +20,8 @@ without the companion apps.
 ## Get started
 
 **Requires Android 13 or later.** On most recent ARM phones, begin with the
-[Home APK for arm64](https://github.com/HomeLabGate/Nagisumi/releases/download/v0.1.0/nagisumi-home-0.1.0-arm64-v8a-release.apk).
-See [all release files](https://github.com/HomeLabGate/Nagisumi/releases/tag/v0.1.0) if you need
+[Home APK for arm64](https://github.com/HomeLabGate/Nagisumi/releases/download/v0.1.2/nagisumi-home-0.1.2-arm64-v8a-release.apk).
+See [all release files](https://github.com/HomeLabGate/Nagisumi/releases/tag/v0.1.2) if you need
 a different ARM build or want to check the SHA-256 sums. On-device dictation in this release
 requires the ARM64 build or an ARM64 device running the universal build.
 
@@ -53,20 +53,20 @@ The images below are actual release artwork, not screenshots.
 </p>
 <p align="center"><img src="design/icon-packs/ink/preview.webp" width="620" alt="Preview of the Nagisumi Ink icon pack"></p>
 
-## What v0.1.0 covers
+## What v0.1.2 covers
 
-This is the **first public build**, not the end of the roadmap. The signed launcher was tested on
-a Galaxy A54: in-place update, drawer search with trailing punctuation, and the Simple Home
-swipe-up panel. The companion APKs are built and signed; not every app flow or server combination
-has been tested. **Grid spacing, widget resizing, and folders** are in follow-up work. **Browser,
-standalone Downloads, and a custom ROM** are not in v0.1.0.
+Update Home and the companions you use without uninstalling the signed apps. This
+release improves drawer navigation, widget scrolling, dock changes and optional setup.
+It also updates all eight companion apps and both packs. Standard Home remains the
+default. Simple Home keeps its existing grid. The Web and Downloads previews and
+a custom ROM remain separate projects.
 
 ## Build or contribute
 
 - [Build from source and sign](docs/RELEASING.md)
 - [Architecture](docs/ARCHITECTURE.md) · [Design signature](docs/design/POURYA_DESIGN_SIGNATURE.md)
 - [Project roadmap and task progress](tasks/PROGRESS.md)
-- [What's in v0.1.0](docs/releases/v0.1.0.md) · [Privacy](docs/guide/privacy.md)
+- [What's in v0.1.2](docs/releases/v0.1.2.md) · [Privacy](docs/guide/privacy.md)
 
 ```sh
 scripts/build-apk.sh --no-release

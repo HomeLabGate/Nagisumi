@@ -9,11 +9,12 @@
   Long-press a dock icon to change or clear its slot.
 - **Glance cards and clock**: at-a-glance information on the first page. Tap the clock for
   your clock app, the gear for Nagisumi settings.
-- **Widgets**: long-press → Widgets, then drag one onto a page. Long-press a placed widget to
-  resize or remove it.
-- **Folders**: drag one icon onto another. Long-press a folder to rename it.
-- **Gestures**: swipe up opens the drawer, swipe down opens notifications. More gestures can
-  be assigned in settings.
+- **Widgets** appear on the widget page. Scroll to **Add widget** to choose a provider.
+  Long-press a widget to remove it.
+- **Gestures** on the desktop open the drawer with a swipe up or notifications with a
+  swipe down. Press Home to close temporary panels and return to the first page.
+- **Simple Home** is optional under **Settings → Home screen**. Tap or swipe up on
+  the bottom handle to open the Quick panel for widgets and settings.
 
 ## App drawer and search
 
@@ -21,8 +22,8 @@ Swipe up from home. The drawer lists every app alphabetically:
 
 - **Search pill** at the top filters as you type; results rank exact and recent matches
   first. The **mic** starts voice search (see [Voice typing](voice-typing.md)).
-- **Letter scrubber** on the side jumps through the alphabet; with TalkBack it is one node
-  with per-letter actions.
+- **Letter scrubber** on the side jumps through the alphabet; hold it to open the
+  letter picker. The grid adapts when the keyboard is open.
 - **Long-press** an app for shortcuts, app info, hide, and add-to-home.
 - **Hidden apps** stay out of the drawer and search until you unhide them in settings.
 - **Work profile** apps appear with their badge and keep it everywhere, including with icon

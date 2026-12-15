@@ -10,6 +10,11 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class LauncherEntryRequestTest {
+    @Test fun lookActionIgnoresAnUnrelatedRouteExtra() {
+        assertEquals(LauncherEntry.Look, launcherEntry(ACTION_OPEN_LOOK, false, Routes.VOICE))
+        assertNull(launcherEntry(Intent.ACTION_MAIN, false, Routes.LOOK))
+    }
+
     @Test fun homeRequiresMainAndHomeCategory() {
         assertEquals(LauncherEntry.Desktop, launcherEntry(Intent.ACTION_MAIN, true, null))
         assertNull(launcherEntry(Intent.ACTION_MAIN, false, null))

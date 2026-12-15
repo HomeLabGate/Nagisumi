@@ -15,8 +15,8 @@ android {
         applicationId = "app.nagisumi.wallpapers"
         minSdk = 33
         targetSdk = 37
-        versionCode = 10
-        versionName = "0.1.0"
+        versionCode = 12
+        versionName = "0.1.2"
     }
 
     buildTypes {
@@ -39,6 +39,7 @@ android {
 dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.ktx)
+    implementation(libs.lifecycle.viewmodel)
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.foundation)

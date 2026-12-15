@@ -45,6 +45,27 @@ class FileCopier(
         return copyNode(src, destDir)
     }
 
+    /** Transfer one item; a denied or unverified copy can never remove its source. */
+    suspend fun transfer(
+        source: FileNode,
+        fromParent: FileNode,
+        target: FileNode,
+        move: Boolean,
+        totalBytes: Long,
+        onProgress: (PasteProgress) -> Unit,
+    ): Boolean {
+        currentCoroutineContext().ensureActive()
+        if (!target.canWrite || insideSource(source, target)) return false
+        val origin = backendFor(source)
+        val native = if (move && source.kind == target.kind &&
+            !backendFor(target).exists(target, source.name)
+        ) origin.move(source, fromParent, target) else null
+        if (native != null) return true
+        if (!copy(source, target, totalBytes, onProgress)) return false
+        currentCoroutineContext().ensureActive()
+        return !move || origin.delete(source)
+    }
+
     private suspend fun copyNode(src: FileNode, destDir: FileNode): Boolean {
         currentCoroutineContext().ensureActive()
         if (!FileNames.isValid(src.name)) return false

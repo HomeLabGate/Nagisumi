@@ -41,6 +41,7 @@ import app.nagisumi.core.design.components.collapsedState
 import app.nagisumi.core.design.theme.NgSpace
 import app.nagisumi.home.R
 import app.nagisumi.voice.asr.AuthType
+import app.nagisumi.voice.asr.TinyAsrSpeechEngine
 import app.nagisumi.voice.asr.ProfileSecrets
 import app.nagisumi.voice.asr.UrlPolicy
 import app.nagisumi.voice.ime.CustomRewriteStyle
@@ -147,6 +148,13 @@ fun VoiceSettingsScreen(
             contentPadding = PaddingValues(bottom = NgSpace.xxl),
         ) {
             item { LargeTitle(title = title) }
+            item {
+                val selectedPack = settings.packId
+                VoicePracticeCard(
+                    packReady = packStatus[selectedPack] == PackStatus.Installed,
+                    engineProvider = { TinyAsrSpeechEngine(packStore, selectedPack) },
+                )
+            }
             item {
                 SectionCard(title = stringResource(R.string.voice_section_keyboard)) {
                     SettingsRow(

@@ -130,13 +130,18 @@ and [Home customization plan](../design/HOME_CUSTOMIZATION.md).
 
 ### H16 · Try Voice before switching keyboards
 
-- [ ] In VoiceSettingsScreen, offer a small on-device practice field using DictationSession
+- [x] In VoiceSettingsScreen, offer a small on-device practice field using DictationSession
   with a temporary sink. Make the local pack and microphone requirements clear. Give
   explicit Start, Stop and Clear controls. Keep the existing engine and keyboard choices.
 - **Pass when** a synthetic phrase appears once, mic denial and missing packs have clear
   next steps and Back or backgrounding stops capture. No server fallback, saved recording,
   transcript history or changes to another app. Exercise the fake engine first and report
   real native recognition separately. Leave the benchmark decisions in 083 and 090.
+  Verified on A54 and a clean Android 13 emulator with a fake engine and synthetic
+  frames: missing pack blocks Start, denied permission offers recovery, the final
+  phrase appears once, Clear discards it, and Back/background cancel the session.
+  Keyboard selection and the public Home role were unchanged. Native recognition
+  and actual microphone capture were not tested; 083 and 090 are unchanged.
 
 ## Standalone apps and packs
 

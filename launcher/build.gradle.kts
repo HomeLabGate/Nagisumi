@@ -88,4 +88,5 @@ dependencies {
     // Rewrite Bench (task 086) is debug-only; release never links the LLM engine.
     debugImplementation(project(":voice:rewrite"))
     testImplementation(libs.junit)
+    testImplementation(libs.coroutines.test)
 }

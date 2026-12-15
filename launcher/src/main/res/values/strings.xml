@@ -340,4 +340,16 @@
     <string name="simple_home_use_standard">Use standard Home</string>
     <string name="simple_home_remove_widget_prompt">Remove this widget from Nagisumi?</string>
     <string name="settings_simple_home_labels">Show app names</string>
+    <string name="voice_practice_title">Practice dictation</string>
+    <string name="voice_practice_summary">Try your on-device voice pack here. This needs microphone access. Nothing is sent or saved, and your keyboard and engine settings stay the same.</string>
+    <string name="voice_practice_no_pack">Choose and download an on-device voice pack below to start.</string>
+    <string name="voice_practice_denied">Microphone access was not granted. Try again or allow it in app settings.</string>
+    <string name="voice_practice_permissions">Open app settings</string>
+    <string name="voice_practice_failed">Could not finish dictation. Check your microphone and selected voice pack.</string>
+    <string name="voice_practice_result">Practice result</string>
+    <string name="voice_practice_listening">Listening</string>
+    <string name="voice_practice_finishing">Finishing</string>
+    <string name="voice_practice_start">Start practice</string>
+    <string name="voice_practice_stop">Stop practice</string>
+    <string name="voice_practice_clear">Clear practice</string>
 </resources>

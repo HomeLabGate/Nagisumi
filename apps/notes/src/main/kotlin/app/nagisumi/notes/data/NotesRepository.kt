@@ -20,10 +20,16 @@ import app.nagisumi.core.files.RawFileBackend
 import app.nagisumi.core.files.SafFileBackend
 import app.nagisumi.notes.R
 import app.nagisumi.notes.notes.NoteText
+import app.nagisumi.notes.notes.NoteSave
+import app.nagisumi.notes.notes.VaultIndex
+import app.nagisumi.notes.notes.VaultNote
+import app.nagisumi.notes.notes.noteSaveDecision
+import app.nagisumi.notes.notes.wikiTargets
 import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 
@@ -33,6 +39,11 @@ class NotesRepository(private val context: Context) {
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     private val raw = RawFileBackend()
     private val saf = SafFileBackend(resolver)
+    private val indexMutex = kotlinx.coroutines.sync.Mutex()
+    private val writeMutex = kotlinx.coroutines.sync.Mutex()
+    private data class IndexedNote(val modified: Long, val size: Long, val links: Set<String>)
+    private var cachedRoot: String? = null
+    private var cachedLinks = emptyMap<String, IndexedNote>()
 
     private fun backend(node: FileNode): FileBackend =
         if (node.kind == NodeKind.RAW) raw else saf
@@ -100,6 +111,10 @@ class NotesRepository(private val context: Context) {
         val out = mutableListOf<Pair<FileNode, String>>()
         val operation = currentCoroutineContext()
         var visited = 0
+        val rawRoot = if (root.kind == NodeKind.RAW)
+            File(root.id).absoluteFile.toPath().normalize() else null
+        val rootPath = if (rawRoot != null)
+            runCatching { File(root.id).canonicalFile.toPath() }.getOrNull() else null
 
         fun walk(directory: FileNode, relative: String, currentDepth: Int) {
             operation.ensureActive()
@@ -109,6 +124,13 @@ class NotesRepository(private val context: Context) {
             for (child in children) {
                 operation.ensureActive()
                 if (out.size >= limit || visited++ >= 50_000) break
+                if (rawRoot != null && rootPath != null && child.kind == NodeKind.RAW) {
+                    val path = File(child.id).absoluteFile.toPath().normalize()
+                    if (!path.startsWith(rawRoot)) continue
+                    val intended = rootPath.resolve(rawRoot.relativize(path))
+                    val resolved = runCatching { File(child.id).canonicalFile.toPath() }.getOrNull()
+                    if (resolved != intended) continue
+                }
                 if (child.isDir) {
                     if (currentDepth < depth && !child.name.startsWith('.')) {
                         val path = if (relative.isEmpty()) child.name else "$relative/${child.name}"
@@ -123,6 +145,83 @@ class NotesRepository(private val context: Context) {
         walk(root, "", 0)
         out.sortedByDescending { it.first.modified }
     }
+
+    internal suspend fun vaultIndex(force: Boolean = false): VaultIndex = indexMutex.withLock {
+        withContext(Dispatchers.IO) {
+            val root = currentRoot()
+            val previous = if (!force && root.key == cachedRoot) cachedLinks else emptyMap()
+            val next = mutableMapOf<String, IndexedNote>()
+            val notes = listNotes(root).filter { NoteText.isMarkdown(it.first.name) }
+            var byteBudget = 16_000_000L
+            val result = ArrayList<VaultNote>(notes.size)
+            for ((node, folder) in notes) {
+                currentCoroutineContext().ensureActive()
+                val id = node.uri.toString()
+                val prior = previous[id]?.takeIf {
+                    it.modified == node.modified && it.modified > 0 && it.size == node.size
+                }
+                val indexed = prior ?: if (byteBudget > 0 && node.size <= byteBudget) {
+                    val text = readText(node)
+                    if (text == null) null else {
+                        byteBudget -= maxOf(node.size, text.length.toLong())
+                        IndexedNote(node.modified, node.size, wikiTargets(text))
+                    }
+                } else null
+                if (indexed != null) next[id] = indexed
+                val path = if (folder.isEmpty()) node.name else "$folder/${node.name}"
+                result += VaultNote(id, path, indexed?.links.orEmpty())
+            }
+            cachedRoot = root.key
+            cachedLinks = next
+            VaultIndex(result)
+        }
+    }
+
+    internal suspend fun writeIfUnchanged(
+        node: FileNode,
+        expected: String,
+        draft: String,
+    ): NoteSave = writeMutex.withLock {
+        withContext(Dispatchers.IO) {
+            val decision = noteSaveDecision(expected, readText(node))
+            if (decision != NoteSave.SAVED) return@withContext decision
+            if (writeText(node, draft, expected)) NoteSave.SAVED
+            else if (noteSaveDecision(expected, readText(node)) == NoteSave.CONFLICT) {
+                NoteSave.CONFLICT
+            } else NoteSave.FAILED
+        }
+    }
+
+    internal suspend fun saveDraftCopy(original: FileNode, text: String): FileNode? =
+        withContext(Dispatchers.IO) {
+            val root = currentRoot()
+            val bytes = text.toByteArray(Charsets.UTF_8)
+            if (bytes.size > MAX_TEXT_BYTES) return@withContext null
+            val backend = backend(root)
+            val copy = try {
+                val names = backend.list(root).map { it.name.lowercase(java.util.Locale.ROOT) }
+                    .toHashSet()
+                val base = original.name.substringBeforeLast('.')
+                val ext = original.extension.ifBlank { "md" }
+                val label = context.getString(R.string.editor_draft_copy_name, base, ext)
+                val unique = FileNames.unique(label, false) {
+                    it.lowercase(java.util.Locale.ROOT) in names
+                }
+                val created = backend.createFile(root, unique, Mime.guess(unique))
+                    ?: return@withContext null
+                try {
+                    created.second.use { it.write(bytes) }
+                    created.first
+                } catch (failure: Exception) {
+                    runCatching { backend.delete(created.first) }
+                    throw failure
+                }
+            } catch (error: Exception) {
+                if (error is CancellationException) throw error
+                null
+            }
+            copy
+        }
 
     suspend fun createNote(root: FileNode, title: String): FileNode? =
         withContext(Dispatchers.IO) {
@@ -162,7 +261,11 @@ class NotesRepository(private val context: Context) {
         }
     }
 
-    suspend fun writeText(node: FileNode, text: String): Boolean =
+    suspend fun writeText(
+        node: FileNode,
+        text: String,
+        expected: String? = null,
+    ): Boolean =
         withContext(Dispatchers.IO) {
             try {
                 val bytes = text.toByteArray(Charsets.UTF_8)
@@ -173,6 +276,11 @@ class NotesRepository(private val context: Context) {
                     val output = file.startWrite()
                     try {
                         output.write(bytes)
+                        // The draft is staged; recheck the original just before the atomic swap.
+                        if (expected != null && readText(node) != expected) {
+                            file.failWrite(output)
+                            return@withContext false
+                        }
                         file.finishWrite(output)
                     } catch (error: Exception) {
                         file.failWrite(output)
@@ -182,6 +290,7 @@ class NotesRepository(private val context: Context) {
                         MediaScannerConnection.scanFile(context, arrayOf(node.id), null, null)
                     }
                 } else {
+                    if (expected != null && readText(node) != expected) return@withContext false
                     val output = backend(node).openOutput(node) ?: return@withContext false
                     output.use { it.write(bytes) }
                 }

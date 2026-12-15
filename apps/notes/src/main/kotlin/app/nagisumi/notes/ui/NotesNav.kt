@@ -67,7 +67,13 @@ fun NotesNav(incomingUri: Uri?, onIncomingHandled: () -> Unit) {
             if (uri == null) {
                 LaunchedEffect(Unit) { nav.popBackStack() }
             } else {
-                NoteEditorRoute(uri = uri, onBack = { nav.popBackStack() })
+                NoteEditorRoute(
+                    uri = uri,
+                    onBack = { nav.popBackStack() },
+                    onOpenNote = { target ->
+                        if (target != uri) nav.navigate(Routes.editor(target))
+                    },
+                )
             }
         }
         composable(Routes.ABOUT) {

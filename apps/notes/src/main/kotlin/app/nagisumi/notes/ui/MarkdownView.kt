@@ -38,7 +38,7 @@ import app.nagisumi.notes.notes.MdBlock
 
 private val CodeBg = NgColors.SurfaceHigh
 
-fun inlineAnnotated(text: String): AnnotatedString = buildAnnotatedString {
+fun inlineAnnotated(text: String, onWikiLink: ((String) -> Unit)? = null): AnnotatedString = buildAnnotatedString {
     for (span in Markdown.inline(text)) {
         val style = SpanStyle(
             fontWeight = if (span.bold) FontWeight.SemiBold else null,
@@ -60,7 +60,15 @@ fun inlineAnnotated(text: String): AnnotatedString = buildAnnotatedString {
             !span.wiki &&
                 (it.startsWith("http://") || it.startsWith("https://") || it.startsWith("mailto:"))
         }
-        if (url != null) {
+        val target = span.link?.takeIf { span.wiki && it.isNotBlank() }
+        if (target != null && onWikiLink != null) {
+            val linkStyle = TextLinkStyles(
+                SpanStyle(color = NgColors.Accent, textDecoration = TextDecoration.Underline),
+            )
+            withLink(LinkAnnotation.Clickable("wiki:$target", linkStyle) { onWikiLink(target) }) {
+                withStyle(style) { append(span.text) }
+            }
+        } else if (url != null) {
             val linkStyle = TextLinkStyles(
                 SpanStyle(color = NgColors.Accent, textDecoration = TextDecoration.Underline),
             )
@@ -75,7 +83,11 @@ fun inlineAnnotated(text: String): AnnotatedString = buildAnnotatedString {
 
 /** Read-only Markdown preview. Plain-text notes render as one paragraph per line. */
 @Composable
-fun MarkdownView(text: String, modifier: Modifier = Modifier) {
+fun MarkdownView(
+    text: String,
+    modifier: Modifier = Modifier,
+    onWikiLink: ((String) -> Unit)? = null,
+) {
     val body = MaterialTheme.typography.bodyLarge.copy(color = NgColors.TextPrimary)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(NgSpace.s)) {
         for (block in Markdown.parse(text)) {
@@ -93,7 +105,7 @@ fun MarkdownView(text: String, modifier: Modifier = Modifier) {
                 )
 
                 is MdBlock.Heading -> Text(
-                    text = inlineAnnotated(block.text),
+                    text = inlineAnnotated(block.text, onWikiLink),
                     style = when (block.level) {
                         1 -> MaterialTheme.typography.headlineMedium
                         2 -> MaterialTheme.typography.headlineSmall
@@ -105,7 +117,7 @@ fun MarkdownView(text: String, modifier: Modifier = Modifier) {
                     ),
                 )
 
-                is MdBlock.Paragraph -> Text(inlineAnnotated(block.text), style = body)
+                is MdBlock.Paragraph -> Text(inlineAnnotated(block.text, onWikiLink), style = body)
 
                 is MdBlock.ListItem -> Row(Modifier.padding(start = NgSpace.l * block.indent)) {
                     val mark = when {
@@ -121,7 +133,7 @@ fun MarkdownView(text: String, modifier: Modifier = Modifier) {
                         modifier = Modifier.widthIn(min = NgSpace.xl),
                     )
                     Text(
-                        text = inlineAnnotated(block.text),
+                        text = inlineAnnotated(block.text, onWikiLink),
                         style = if (block.checked == true) {
                             body.copy(
                                 color = NgColors.TextSecondary,
@@ -142,7 +154,7 @@ fun MarkdownView(text: String, modifier: Modifier = Modifier) {
                             .padding(vertical = NgSpace.m),
                     )
                     Text(
-                        text = inlineAnnotated(block.text),
+                        text = inlineAnnotated(block.text, onWikiLink),
                         style = body.copy(color = NgColors.TextSecondary),
                         modifier = Modifier.padding(start = NgSpace.m),
                     )
@@ -176,7 +188,7 @@ fun MarkdownView(text: String, modifier: Modifier = Modifier) {
                         Row {
                             for (column in 0 until columns) {
                                 Text(
-                                    text = inlineAnnotated(row.getOrElse(column) { "" }),
+                                    text = inlineAnnotated(row.getOrElse(column) { "" }, onWikiLink),
                                     style = MaterialTheme.typography.bodyMedium.copy(
                                         color = NgColors.TextPrimary,
                                         fontWeight = if (index == 0) FontWeight.SemiBold else null,

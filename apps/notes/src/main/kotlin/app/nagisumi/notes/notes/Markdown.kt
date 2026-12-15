@@ -176,7 +176,6 @@ object Markdown {
         var i = 0
         while (i < text.length) {
             val c = text[i]
-            val rest = text.substring(i)
             when {
                 c == '\\' && i + 1 < text.length &&
                     text[i + 1] in "\\`*_{}[]()#+-.!~|<>" -> {
@@ -194,7 +193,7 @@ object Markdown {
                     }
                 }
 
-                rest.startsWith("[[") -> {
+                text.startsWith("[[", i) -> {
                     val end = text.indexOf("]]", i + 2)
                     if (end > i) {
                         val inner = text.substring(i + 2, end)
@@ -231,7 +230,7 @@ object Markdown {
                     }
                 }
 
-                c == '<' && (rest.startsWith("<http://") || rest.startsWith("<https://")) -> {
+                c == '<' && (text.startsWith("<http://", i) || text.startsWith("<https://", i)) -> {
                     val end = text.indexOf('>', i)
                     if (end > 0) {
                         val url = text.substring(i + 1, end)
@@ -241,14 +240,14 @@ object Markdown {
                     }
                 }
 
-                rest.startsWith("**") || rest.startsWith("__") -> {
+                text.startsWith("**", i) || text.startsWith("__", i) -> {
                     emit()
                     bold = !bold
                     i += 2
                     continue
                 }
 
-                rest.startsWith("~~") -> {
+                text.startsWith("~~", i) -> {
                     emit()
                     strike = !strike
                     i += 2

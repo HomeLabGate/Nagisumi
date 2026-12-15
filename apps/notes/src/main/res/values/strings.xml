@@ -75,4 +75,13 @@
     <string name="licenses_third_party_title">Third-party notices</string>
     <string name="licenses_third_party_summary">Libraries and their licences</string>
     <string name="editor_retry_save">Retry save</string>
+    <string name="editor_link_choose">Choose the linked note</string>
+    <string name="editor_link_missing">Linked note not found</string>
+    <string name="editor_link_missing_body">%1$s isn’t in this vault. No file was created.</string>
+    <string name="editor_backlinks">Backlinks</string>
+    <string name="editor_backlinks_empty">No notes in this vault link here yet.</string>
+    <string name="editor_refresh_links">Refresh links</string>
+    <string name="editor_external_change">This file changed outside Fude. Your draft hasn’t overwritten it.</string>
+    <string name="editor_save_draft_copy">Save draft as a copy</string>
+    <string name="editor_draft_copy_name">%1$s (draft).%2$s</string>
 </resources>

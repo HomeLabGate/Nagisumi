@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -77,22 +78,27 @@ import app.nagisumi.notes.NotesApp
 import app.nagisumi.notes.R
 import app.nagisumi.notes.notes.MdEdit
 import app.nagisumi.notes.notes.NoteText
+import app.nagisumi.notes.notes.VaultNote
 import kotlinx.coroutines.launch
 
 private val EditorButtonSize = NgSpace.xxl + NgSpace.s
 
 @Composable
-fun NoteEditorRoute(uri: Uri, onBack: () -> Unit) {
+fun NoteEditorRoute(uri: Uri, onBack: () -> Unit, onOpenNote: (Uri) -> Unit = {}) {
     val application = LocalContext.current.applicationContext as NotesApp
     val editorViewModel: NoteEditorViewModel = viewModel(key = uri.toString()) {
         NoteEditorViewModel(application.container.notes, application.container.scope, uri)
     }
-    NoteEditorScreen(viewModel = editorViewModel, onBack = onBack)
+    NoteEditorScreen(viewModel = editorViewModel, onBack = onBack, onOpenNote = onOpenNote)
 }
 
 /** Markdown/plain-text editor with live preview and autosave. */
 @Composable
-fun NoteEditorScreen(viewModel: NoteEditorViewModel, onBack: () -> Unit) {
+fun NoteEditorScreen(
+    viewModel: NoteEditorViewModel,
+    onBack: () -> Unit,
+    onOpenNote: (Uri) -> Unit = {},
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val fileName = viewModel.file?.name ?: stringResource(R.string.notes_title)
@@ -110,6 +116,37 @@ fun NoteEditorScreen(viewModel: NoteEditorViewModel, onBack: () -> Unit) {
 
     var closing by remember(viewModel) { mutableStateOf(false) }
     var saveFailed by remember(viewModel) { mutableStateOf(false) }
+    var targetChoices by remember(viewModel) { mutableStateOf<List<VaultNote>?>(null) }
+    var missingTarget by remember(viewModel) { mutableStateOf<String?>(null) }
+    var resolving by remember(viewModel) { mutableStateOf(false) }
+
+    fun follow(noteId: String) {
+        scope.launch {
+            if (viewModel.save() && !viewModel.dirty) onOpenNote(Uri.parse(noteId))
+        }
+    }
+
+    fun resolveLink(target: String) {
+        if (resolving) return
+        resolving = true
+        scope.launch {
+            try {
+                val result = viewModel.link(target)
+                when (result.size) {
+                    0 -> missingTarget = target
+                    1 -> follow(result.single().id)
+                    else -> targetChoices = result.sortedBy { it.path.lowercase() }
+                }
+            } finally {
+                resolving = false
+            }
+        }
+    }
+
+    LaunchedEffect(viewModel, viewModel.preview, viewModel.file?.key) {
+        if (viewModel.preview) viewModel.refreshLinks()
+    }
+
     fun close() {
         if (closing) return
         closing = true
@@ -119,7 +156,7 @@ fun NoteEditorScreen(viewModel: NoteEditorViewModel, onBack: () -> Unit) {
                 onBack()
             } else {
                 closing = false
-                saveFailed = !success
+                saveFailed = !success && !viewModel.conflict
             }
         }
     }
@@ -140,6 +177,40 @@ fun NoteEditorScreen(viewModel: NoteEditorViewModel, onBack: () -> Unit) {
                 }) {
                     Text(stringResource(R.string.editor_discard))
                 }
+            },
+        )
+    }
+
+    targetChoices?.let { choices ->
+        AlertDialog(
+            onDismissRequest = { targetChoices = null },
+            title = { Text(stringResource(R.string.editor_link_choose)) },
+            text = {
+                androidx.compose.foundation.lazy.LazyColumn(
+                    Modifier.heightIn(max = NgSpace.xxl * 8),
+                ) {
+                    items(choices.size) { index ->
+                        val note = choices[index]
+                        TextButton(onClick = { targetChoices = null; follow(note.id) }) {
+                            Text(note.path)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { targetChoices = null }) {
+                    Text(stringResource(android.R.string.cancel))
+                }
+            },
+        )
+    }
+    missingTarget?.let { link ->
+        AlertDialog(
+            onDismissRequest = { missingTarget = null },
+            title = { Text(stringResource(R.string.editor_link_missing)) },
+            text = { Text(stringResource(R.string.editor_link_missing_body, link)) },
+            confirmButton = {
+                TextButton(onClick = { missingTarget = null }) { Text(stringResource(android.R.string.ok)) }
             },
         )
     }
@@ -244,6 +315,15 @@ fun NoteEditorScreen(viewModel: NoteEditorViewModel, onBack: () -> Unit) {
                 tint = if (viewModel.dirty) NgColors.TextPrimary else NgColors.TextTertiary,
             )
         }
+        if (viewModel.conflict && viewModel.dirty) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = NgSpace.l, vertical = NgSpace.s)) {
+                Text(stringResource(R.string.editor_external_change), color = NgColors.TextPrimary)
+                TextButton(
+                    enabled = !viewModel.saving,
+                    onClick = { scope.launch { viewModel.saveDraftCopy()?.let(onOpenNote) } },
+                ) { Text(stringResource(R.string.editor_save_draft_copy)) }
+            }
+        }
         if (viewModel.saveFailed && viewModel.dirty && !saveFailed) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = NgSpace.l, vertical = NgSpace.s),
@@ -276,12 +356,28 @@ fun NoteEditorScreen(viewModel: NoteEditorViewModel, onBack: () -> Unit) {
                 viewModel.preview -> Box(
                     Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
                 ) {
-                    MarkdownView(
-                        text = viewModel.value.text,
-                        modifier = Modifier
-                            .padding(horizontal = NgSpace.l, vertical = NgSpace.m)
+                    Column(
+                        Modifier.padding(horizontal = NgSpace.l, vertical = NgSpace.m)
                             .navigationBarsPadding(),
-                    )
+                        verticalArrangement = Arrangement.spacedBy(NgSpace.m),
+                    ) {
+                        MarkdownView(text = viewModel.value.text, onWikiLink = ::resolveLink)
+                        if (viewModel.markdown) {
+                            Text(stringResource(R.string.editor_backlinks),
+                                style = MaterialTheme.typography.titleSmall)
+                            TextButton(
+                                enabled = !viewModel.indexing,
+                                onClick = { viewModel.refreshLinks(force = true) },
+                            ) { Text(stringResource(R.string.editor_refresh_links)) }
+                            if (viewModel.backlinks.isEmpty() && !viewModel.indexing) {
+                                Text(stringResource(R.string.editor_backlinks_empty),
+                                    color = NgColors.TextSecondary)
+                            }
+                            viewModel.backlinks.forEach { note ->
+                                TextButton(onClick = { follow(note.id) }) { Text(note.path) }
+                            }
+                        }
+                    }
                 }
 
                 else -> {

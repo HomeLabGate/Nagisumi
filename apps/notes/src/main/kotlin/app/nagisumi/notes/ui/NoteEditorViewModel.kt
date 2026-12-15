@@ -14,6 +14,11 @@ import app.nagisumi.core.files.FileNode
 import app.nagisumi.notes.data.NotesRepository
 import app.nagisumi.notes.notes.MdEdit
 import app.nagisumi.notes.notes.NoteText
+import app.nagisumi.notes.notes.NoteSave
+import app.nagisumi.notes.notes.VaultIndex
+import app.nagisumi.notes.notes.VaultNote
+import app.nagisumi.notes.notes.noteSaveDecision
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -30,10 +35,11 @@ class NoteEditorViewModel(
     private val repository: NotesRepository,
     private val appScope: CoroutineScope,
     private val uri: Uri,
-    private val write: suspend (FileNode, String) -> Boolean = repository::writeText,
+    private val write: (suspend (FileNode, String) -> Boolean)? = null,
 ) : ViewModel() {
     private val saveMutex = Mutex()
     private var autosaveJob: Job? = null
+    private var linksJob: Job? = null
 
     private val _saveFailures = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val saveFailures: SharedFlow<Unit> = _saveFailures.asSharedFlow()
@@ -51,6 +57,78 @@ class NoteEditorViewModel(
         private set
     var saveFailed by mutableStateOf(false)
         private set
+    var conflict by mutableStateOf(false)
+        private set
+    internal var vault by mutableStateOf<VaultIndex?>(null)
+        private set
+    internal var backlinks by mutableStateOf<List<VaultNote>>(emptyList())
+        private set
+    var indexing by mutableStateOf(false)
+        private set
+
+    internal fun refreshLinks(force: Boolean = false) {
+        if (!markdown) return
+        linksJob?.cancel()
+        linksJob = viewModelScope.launch {
+            indexing = true
+            try {
+                updateVault(repository.vaultIndex(force))
+            } finally {
+                indexing = false
+            }
+        }
+    }
+
+    private suspend fun updateVault(index: VaultIndex) {
+        val source = uri.toString()
+        vault = index
+        backlinks = withContext(Dispatchers.Default) { index.backlinks(source) }
+    }
+
+    internal suspend fun link(target: String): List<VaultNote> {
+        var index = vault ?: repository.vaultIndex()
+        var result = index.resolve(uri.toString(), target)
+        if (result.isEmpty()) {
+            index = repository.vaultIndex(force = true)
+            result = index.resolve(uri.toString(), target)
+        }
+        updateVault(index)
+        return result
+    }
+
+    suspend fun saveDraftCopy(): Uri? = saveMutex.withLock {
+        val original = file ?: return@withLock null
+        if (!conflict || !dirty) return@withLock null
+        val draft = value.text
+        saving = true
+        try {
+            withContext(NonCancellable) {
+                val copy = repository.saveDraftCopy(original, draft)
+                if (copy == null) {
+                    saveFailed = true
+                    _saveFailures.tryEmit(Unit)
+                    return@withContext null
+                }
+                if (value.text != draft) return@withContext null
+                val external = repository.readText(original) ?: saved
+                saved = external
+                value = TextFieldValue(external)
+                conflict = false
+                saveFailed = false
+                copy.uri
+            }
+        } finally {
+            saving = false
+        }
+    }
+
+    private suspend fun checkedWrite(target: FileNode, expected: String, draft: String): NoteSave {
+        val customWrite = write ?: return repository.writeIfUnchanged(target, expected, draft)
+        val check = noteSaveDecision(expected, repository.readText(target))
+        if (check != NoteSave.SAVED) return check
+        return if (customWrite(target, draft)) NoteSave.SAVED else NoteSave.FAILED
+    }
+
     var preview by mutableStateOf(false)
         private set
     var direction by mutableStateOf(AUTO)
@@ -113,14 +191,23 @@ class NoteEditorViewModel(
         try {
             // Cancelling the debounce must not lose the result of a write already on disk.
             withContext(NonCancellable) {
-                if (write(target, text)) {
-                    saved = text
-                    saveFailed = false
-                    true
-                } else {
-                    saveFailed = true
-                    _saveFailures.tryEmit(Unit)
-                    false
+                when (checkedWrite(target, saved, text)) {
+                    NoteSave.SAVED -> {
+                        saved = text
+                        conflict = false
+                        saveFailed = false
+                        true
+                    }
+                    NoteSave.CONFLICT -> {
+                        conflict = true
+                        saveFailed = false
+                        false
+                    }
+                    NoteSave.FAILED -> {
+                        saveFailed = true
+                        _saveFailures.tryEmit(Unit)
+                        false
+                    }
                 }
             }
         } finally {
@@ -131,6 +218,7 @@ class NoteEditorViewModel(
     fun discardChanges() {
         autosaveJob?.cancel()
         value = TextFieldValue(saved)
+        conflict = false
         saveFailed = false
     }
 
@@ -153,7 +241,7 @@ class NoteEditorViewModel(
             // Wait for any in-flight autosave before writing the final snapshot.
             appScope.launch {
                 saveMutex.withLock {
-                    if (latest != saved) write(target, latest)
+                    if (latest != saved) checkedWrite(target, saved, latest)
                 }
             }
         }

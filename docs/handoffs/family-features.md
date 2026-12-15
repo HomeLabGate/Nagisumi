@@ -237,12 +237,18 @@ When the feature already exists in part, reproduce its gaps first and retain the
 
 ### C24 · Fude · Follow links between Markdown notes
 
-- [ ] Start task 109 in a selected local folder. Index ordinary Markdown off the UI thread.
+- [x] Start task 109 in a selected local folder. Index ordinary Markdown off the UI thread.
   Follow a wikilink from preview, show backlinks, disambiguate duplicate basenames by path
   and show a missing target without silently creating files. Preserve external edits.
 - **Pass when** a three-note loop works offline. Rename one file externally, then edit a
   second in another editor. Re-index safely and preserve both versions on conflict. Return
   to the original query and row in the 2,000-note C7 fixture. Exercise failed save and retry.
+
+- **Verified:** 11 unit tests, lint, A54 and clean API 33. The synthetic three-note
+  loop and backlinks resolved offline; duplicate titles required a path choice and an
+  external rename left a missing-target message without creating files. An independent
+  write stayed intact while Fude saved the draft as a copy. Failed save and retry, and
+  returning to the same query and row in 2,000 generated notes, passed.
 
 ### C25 · Bunsho · Find and return to a document
 

@@ -57,6 +57,7 @@ class AppMenuActions(
     val isSystemApp: (AppKey) -> Boolean,
     val canAddToDock: Boolean,
     val onReplaceDock: ((MenuTarget) -> Unit)? = null,
+    val onEditHome: (() -> Unit)? = null,
 )
 
 /** Glass context menu anchored under (or over) the long-pressed icon. */
@@ -88,6 +89,9 @@ fun AppMenu(
                 MenuRow(shortcut.shortLabel?.toString() ?: shortcut.id) {
                     done { actions.onShortcut(shortcut, target.bounds) }()
                 }
+            }
+            actions.onEditHome?.let { edit ->
+                MenuRow(stringResource(R.string.simple_edit_home), done(edit))
             }
             MenuRow(stringResource(R.string.menu_app_info), done { actions.onAppInfo(target) })
             if (!actions.isSystemApp(target.key)) {

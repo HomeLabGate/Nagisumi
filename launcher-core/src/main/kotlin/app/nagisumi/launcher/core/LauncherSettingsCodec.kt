@@ -31,6 +31,7 @@ object LauncherSettingsCodec {
         val simpleHome: Boolean = false,
         val simpleHomeLabels: Boolean = true,
         val simpleDock: List<String?>? = null,
+        val simpleOrder: List<String> = emptyList(),
         val schemaVersion: Int = LauncherSettings.SCHEMA_VERSION,
     )
 
@@ -54,6 +55,7 @@ object LauncherSettingsCodec {
             simpleHome = settings.simpleHome,
             simpleHomeLabels = settings.simpleHomeLabels,
             simpleDock = settings.simpleDock?.map { it?.serialize() },
+            simpleOrder = settings.simpleOrder.map(AppKey::serialize),
             schemaVersion = settings.schemaVersion,
         ),
     )
@@ -87,6 +89,7 @@ object LauncherSettingsCodec {
             simpleHome = stored.simpleHome,
             simpleHomeLabels = stored.simpleHomeLabels,
             simpleDock = simpleDock,
+            simpleOrder = stored.simpleOrder.mapNotNull(AppKey::parse).distinct(),
             dockSize = size,
             dockInitialized = stored.dockInitialized,
             homePromptDismissed = stored.homePromptDismissed,

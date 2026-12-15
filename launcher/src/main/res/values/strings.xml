@@ -291,6 +291,12 @@
     <string name="voice_section_rewrite_model">Rewrite model</string>
     <string name="settings_simple_home">Simple Home</string>
     <string name="settings_simple_home_summary">Show apps on Home. Swipe up from the bottom panel to see widgets and settings.</string>
+    <string name="simple_edit_home">Edit Home</string>
+    <string name="simple_edit_done">Done</string>
+    <string name="simple_undo">Undo</string>
+    <string name="simple_move_before">Move before</string>
+    <string name="simple_move_after">Move after</string>
+    <string name="simple_move_page">Move to page</string>
     <string name="simple_home_page_count">Page %1$d of %2$d</string>
     <string name="simple_home_previous_page">Previous page</string>
     <string name="simple_home_next_page">Next page</string>

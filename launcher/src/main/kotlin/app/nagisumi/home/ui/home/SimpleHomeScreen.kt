@@ -35,11 +35,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -93,6 +95,8 @@ internal fun SimpleHomeScreen(
     dock: (@Composable () -> Unit)? = null,
     onOpenSearch: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
+    editor: SimpleOrderEditor? = null,
+    editToolbar: (@Composable () -> Unit)? = null,
 ) {
     val openPanel by rememberUpdatedState(onOpenPanel)
     Column(
@@ -110,8 +114,13 @@ internal fun SimpleHomeScreen(
             apps, desktopRequest, showLabels, iconLoader, onLaunch, onLongPress,
             modifier = Modifier.weight(1f),
             onOpenSearch = onOpenSearch,
+            editor = editor,
         )
         dock?.invoke()
+        if (editToolbar != null) {
+            editToolbar()
+            return@Column
+        }
         Column(
             Modifier
                 .padding(vertical = NgSpace.s)
@@ -151,6 +160,7 @@ private fun SimpleHomePages(
     onLongPress: (AppEntry, Rect) -> Unit,
     modifier: Modifier = Modifier,
     onOpenSearch: (() -> Unit)? = null,
+    editor: SimpleOrderEditor? = null,
 ) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val keys = remember(apps) { apps.map { it.key } }
@@ -166,13 +176,20 @@ private fun SimpleHomePages(
         val gridHeight = maxHeight - PageControlsHeight - NgSpace.m
         val rows = (gridHeight / rowHeight).toInt().coerceAtLeast(1)
         val layout = remember(keys, columns, rows) { SimplePageLayout(keys, columns * rows) }
+        var lastCapacity by rememberSaveable { mutableIntStateOf(layout.capacity) }
+        SideEffect { editor?.capacity = layout.capacity }
         val pager = rememberPagerState(
             initialPage = layout.pageFor(anchor?.let { AppKey.parse(it) }, 0),
         ) { layout.pageCount }
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             LaunchedEffect(layout, desktopRequest) {
-                val target = if (anchor == null) 0
-                else layout.pageFor(anchor?.let { AppKey.parse(it) }, pager.settledPage)
+                val target = when {
+                    editor?.editing == true && lastCapacity == layout.capacity ->
+                        pager.settledPage.coerceIn(0, layout.pageCount - 1)
+                    anchor == null -> 0
+                    else -> layout.pageFor(anchor?.let { AppKey.parse(it) }, pager.settledPage)
+                }
+                lastCapacity = layout.capacity
                 pager.scrollToPage(target)
                 snapshotFlow { pager.settledPage }.collect { page ->
                     val pageKeys = layout.keysOn(page)
@@ -198,7 +215,12 @@ private fun SimpleHomePages(
                             }
                         }
                     },
+                ).then(
+                    if (editor?.editing == true) {
+                        Modifier.simpleReorderGesture(editor, pager, layout, columns, rowHeight)
+                    } else Modifier,
                 ),
+                userScrollEnabled = editor?.dragged == null,
                 verticalAlignment = Alignment.Top,
             ) { page ->
                 Column(Modifier.fillMaxWidth().padding(top = NgSpace.m)) {
@@ -210,14 +232,30 @@ private fun SimpleHomePages(
                         )
                     }
                     for (row in 0 until rows) {
-                        Row(Modifier.fillMaxWidth().padding(bottom = NgSpace.m)) {
+                        Row(Modifier.fillMaxWidth().height(rowHeight)) {
                             for (column in 0 until columns) {
                                 val app = apps.getOrNull(start + row * columns + column)
-                                Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
+                                val held = app != null && editor?.dragged == app.key
+                                Box(
+                                    Modifier.weight(1f).then(
+                                        if (held) Modifier.background(
+                                            NgColors.ChromeHighlight, NgRadius.Small,
+                                        ) else Modifier,
+                                    ),
+                                    contentAlignment = Alignment.TopCenter,
+                                ) {
                                     if (app != null) {
                                         key(app.key) {
                                             AppCell(
-                                                app, iconLoader, onLaunch, onLongPress,
+                                                app,
+                                                iconLoader,
+                                                onLaunch = { key, bounds ->
+                                                    if (editor?.editing == true) editor.select(key)
+                                                    else onLaunch(key, bounds)
+                                                },
+                                                onLongPress = onLongPress.takeUnless {
+                                                    editor?.editing == true
+                                                },
                                                 showLabel = showLabels,
                                             )
                                         }

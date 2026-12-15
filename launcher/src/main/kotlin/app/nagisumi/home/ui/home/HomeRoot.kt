@@ -59,6 +59,7 @@ import app.nagisumi.home.ui.widgets.WidgetsPage
 import app.nagisumi.launcher.core.AppKey
 import app.nagisumi.launcher.core.DockAssignment
 import app.nagisumi.launcher.core.DockSurface
+import app.nagisumi.launcher.core.SimpleAppOrder
 import app.nagisumi.launcher.core.planDockAssignment
 import java.io.IOException
 import kotlinx.coroutines.launch
@@ -87,6 +88,7 @@ fun HomeRoot(
     val roleDefaults by viewModel.roleDefaults.collectAsStateWithLifecycle()
     var quickPanelOpen by rememberSaveable { mutableStateOf(false) }
     var simpleSearchOpen by rememberSaveable { mutableStateOf(false) }
+    val editor = rememberSimpleOrderEditor()
     var openSaved by rememberSaveable { mutableStateOf(false) }
     val drawer = rememberDrawerState(initiallyOpen = openSaved)
     val scope = rememberCoroutineScope()
@@ -126,6 +128,7 @@ fun HomeRoot(
         handledDesktopRequest = desktopRequest
         quickPanelOpen = false
         simpleSearchOpen = false
+        editor.cancel()
         pickSlot = null
         pendingDockApp = null
         pickingWidget = false
@@ -150,6 +153,17 @@ fun HomeRoot(
 
     val dockSurface = if (settings.simpleHome) DockSurface.Simple else DockSurface.Standard
     val activeDock = settings.dockFor(dockSurface)
+    val gridApps = remember(apps, activeDock) {
+        apps.filterNot { it.key in activeDock }
+    }
+    val availableKeys = remember(gridApps) { gridApps.map { it.key } }
+    val orderedKeys = remember(settings.simpleOrder, availableKeys) {
+        SimpleAppOrder.visible(settings.simpleOrder, availableKeys)
+    }
+    LaunchedEffect(availableKeys) { editor.sync(availableKeys) }
+    BackHandler(enabled = settings.simpleHome && editor.editing && editor.selected == null) {
+        editor.cancel()
+    }
     val dockLabels = remember(apps, settings.renamed) {
         apps.associate { it.key to it.label } + settings.renamed
     }
@@ -226,7 +240,7 @@ fun HomeRoot(
     }
 
     val canAddToDock = activeDock.any { it == null }
-    val menuActions = remember(viewModel, dockSurface, activeDock, canAddToDock) {
+    val menuActions = remember(viewModel, dockSurface, activeDock, canAddToDock, orderedKeys) {
         AppMenuActions(
             shortcuts = viewModel::shortcuts,
             onShortcut = viewModel::startShortcut,
@@ -249,6 +263,8 @@ fun HomeRoot(
             onHiddenApps = onOpenHiddenApps,
             isSystemApp = viewModel::isSystemApp,
             canAddToDock = canAddToDock,
+            onEditHome = if (dockSurface == DockSurface.Simple) ({ editor.begin(orderedKeys) })
+            else null,
             onReplaceDock = if (dockSurface == DockSurface.Simple) ({ target ->
                 activeDock.indexOf(target.key).takeIf { it >= 0 }?.let { chooseDockSlot(it, true) }
             }) else null,
@@ -276,6 +292,7 @@ fun HomeRoot(
         if (!settings.simpleHome) {
             quickPanelOpen = false
             simpleSearchOpen = false
+            editor.cancel()
         }
     }
     LaunchedEffect(settings.simpleHome, settings.dockInitialized) {
@@ -312,8 +329,10 @@ fun HomeRoot(
         ),
     ) {
         if (settings.simpleHome) {
-            val pageApps = remember(apps, activeDock) {
-                apps.filterNot { it.key in activeDock }
+            val draft = if (editor.editing) editor.order else orderedKeys
+            val pageApps = remember(gridApps, draft) {
+                val entries = gridApps.associateBy { it.key }
+                SimpleAppOrder.visible(draft, entries.keys.toList()).mapNotNull(entries::get)
             }
             SimpleHomeScreen(
                 showLabels = settings.simpleHomeLabels,
@@ -326,7 +345,20 @@ fun HomeRoot(
                 },
                 onOpenPanel = { quickPanelOpen = true },
                 banner = banner,
-                onOpenSearch = { simpleSearchOpen = true },
+                onOpenSearch = if (editor.editing) null else ({ simpleSearchOpen = true }),
+                editor = editor,
+                editToolbar = if (editor.editing) ({
+                    SimpleOrderToolbar(
+                        canUndo = editor.canUndo,
+                        undo = { editor.undo(availableKeys) },
+                        cancel = editor::cancel,
+                        done = {
+                            editor.endDrag(commit = true)
+                            viewModel.saveSimpleAppOrder(editor.order)
+                            editor.cancel()
+                        },
+                    )
+                }) else null,
                 modifier = Modifier.semantics {
                     if (simpleSearchOpen) hideFromAccessibility()
                 },
@@ -336,18 +368,26 @@ fun HomeRoot(
                         labels = dockLabels,
                         availability = dockAvailability,
                         icon = { key -> AppIcon(key, viewModel.iconLoader) },
-                        onClick = { key, bounds -> launchApp(key, bounds) },
-                        onLongClick = { key, bounds ->
-                            menu = MenuTarget(
-                                key, dockLabels[key] ?: key.packageName, bounds, inDock = true,
-                            )
+                        onClick = { key, bounds ->
+                            if (!editor.editing) launchApp(key, bounds)
                         },
-                        onEmptyClick = { chooseDockSlot(it, true) },
+                        onLongClick = { key, bounds ->
+                            if (!editor.editing) {
+                                menu = MenuTarget(
+                                    key, dockLabels[key] ?: key.packageName, bounds, inDock = true,
+                                )
+                            }
+                        },
+                        onEmptyClick = { if (!editor.editing) chooseDockSlot(it, true) },
+                        modifier = Modifier.semantics {
+                            if (editor.editing) hideFromAccessibility()
+                        },
                         opaque = !blurEnabled,
                         replaceUnavailable = true,
                     )
                 },
             )
+            if (editor.editing) SimpleMoveSheet(editor, pageApps)
             pickSlot?.takeIf { pickForSimple && dockPreview == null }?.let { slot ->
                 SimpleDockPicker(
                     slot = slot,

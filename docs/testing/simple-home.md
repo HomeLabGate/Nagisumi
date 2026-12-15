@@ -67,3 +67,19 @@ role changes are introduced.
 - The clean Android 17 emulator passed the same search, keyboard, permission, and
   fictional voice cases after the physical A54. The A54 QA app was removed and its Android
   default stayed the public launcher.
+
+## H11 app order verification (2026-12-15)
+
+- Long-press an app to open **Edit Home**. Tap a tile for Move before, Move after or
+  Move to page. For a cross-page drag, hold a tile, move it to the edge, then pause there
+  before continuing. Cancel discards the draft; Done saves it; Undo reverses the last
+  preview. Standard Home does not use this order.
+- The A54 tested a 45-app synthetic grid, including paired profile identities. Accessible
+  moves, cross-page insertion, rotation and a cold relaunch retained the intended order.
+  An edge hold advanced one page; Undo and Cancel made no unwanted changes. Simulated
+  removal during a drag neither duplicated the source nor triggered a launch.
+- A fixture-only app received the simulated removal; no real package was removed.
+  The fixture was uninstalled afterward and the Android default stayed the public
+  launcher.
+- The clean Android 17 emulator passed the same fixture after the A54. Debug build,
+  lint, privacy guard and 126 unit tests also passed.

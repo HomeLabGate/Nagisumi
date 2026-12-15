@@ -529,7 +529,7 @@ internal fun AppCell(
     app: AppEntry,
     iconLoader: IconLoader,
     onLaunch: (AppKey, Rect?) -> Unit,
-    onLongPress: (AppEntry, Rect) -> Unit,
+    onLongPress: ((AppEntry, Rect) -> Unit)?,
     showLabel: Boolean = true,
 ) {
     val bounds = remember { AppBounds() }
@@ -541,7 +541,7 @@ internal fun AppCell(
                 role = Role.Button
             }
             .combinedClickable(
-                onLongClick = { onLongPress(app, bounds.read()) },
+                onLongClick = onLongPress?.let { action -> { action(app, bounds.read()) } },
                 onClick = { onLaunch(app.key, bounds.read()) },
             ),
         horizontalAlignment = Alignment.CenterHorizontally,

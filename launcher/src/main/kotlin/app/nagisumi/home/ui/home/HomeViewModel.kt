@@ -25,6 +25,7 @@ import app.nagisumi.launcher.core.BackupError
 import app.nagisumi.launcher.core.LauncherSettings
 import app.nagisumi.launcher.core.Outcome
 import app.nagisumi.launcher.core.SettingsBackup
+import app.nagisumi.launcher.core.SimpleAppOrder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -92,6 +93,29 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 container.defaultApps.resolve(container.appRepository.apps.value, choices)
             }
             container.settingsRepository.update { it.withDefaultDock(defaults) }
+        }
+    }
+
+    init {
+        viewModelScope.launch {
+            combine(visibleApps, storedSettings.map { it.simpleHome }.distinctUntilChanged()) {
+                entries, simple -> if (simple) entries.map { it.key } else emptyList()
+            }.distinctUntilChanged().collect { keys ->
+                if (keys.isNotEmpty()) settingsRepo.update { current ->
+                    if (current.simpleHome) {
+                        current.copy(simpleOrder = SimpleAppOrder.append(current.simpleOrder, keys))
+                    } else current
+                }
+            }
+        }
+    }
+
+    fun saveSimpleAppOrder(draft: List<AppKey>) {
+        edit { current ->
+            if (!current.simpleHome) return@edit current
+            val pins = current.dockFor(DockSurface.Simple)
+            val keys = visibleApps.value.map { it.key }.filterNot { it in pins || it in current.hidden }
+            current.copy(simpleOrder = SimpleAppOrder.merge(current.simpleOrder, draft, keys))
         }
     }
 

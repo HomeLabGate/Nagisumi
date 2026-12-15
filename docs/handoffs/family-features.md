@@ -78,13 +78,14 @@ and [Home customization plan](../design/HOME_CUSTOMIZATION.md).
 
 ### H11 · Arrange icons and undo a move
 
-- [ ] After H9, add Edit Home to the existing long-press menu. Preview insertion, shift
+- [x] After H9, add Edit Home to the existing long-press menu. Preview insertion, shift
   neighbors and let a deliberate edge hold cross one page. Offer Move before, Move after
   and Move to page without dragging. Include Done, Cancel and Undo. Respect reduced motion.
 - Store order by profile-aware key. Install appends to the next free slot. Rename and
   temporary profile unavailability preserve placement. A cancelled move makes no write.
 - **Pass when** moving across a full page survives rotation and restart, Undo restores the
   original order and an uninstall during drag cannot duplicate or launch a neighbor.
+  Verified 2026-12-15 on A54 and a clean emulator; see [H11 results](../testing/simple-home.md#h11-app-order-verification-2026-12-15).
 
 ### H12 · Group apps into folders
 

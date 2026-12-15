@@ -209,3 +209,9 @@ was not selected. Broader tasks 119 and 121 remain open.
 - [x] 133 [H4: Keep the app grid usable with the keyboard open](../docs/testing/h4-drawer-ime.md) — 2026-12-15 — unit tests (A54 QA details in note)
 - [x] 134 [H5: Explain moves between dock slots](../docs/testing/h5-dock-assignment.md) — 2026-12-15 — unit tests (A54 QA details in note)
 - [x] 135 [H6: Simplify setup and Settings](../docs/testing/h6-setup-and-install-queue.md) — 2026-12-15 — unit tests (A54 setup and queue QA details and limits in note)
+- [x] 136 [Check H1–C17 builds and plan family features](../docs/testing/family-final.md)
+  (C15 patch local, C17 lint findings open) — 2026-12-15 — unit tests
+
+The [next family requests](../docs/handoffs/family-features.md) are selectable by ID.
+Start with H8 for iOS-inspired Simple Home. Standard Home remains the Android default.
+These follow-ups are separate from the numbered phase queue.

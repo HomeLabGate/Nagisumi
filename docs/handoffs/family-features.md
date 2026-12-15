@@ -125,6 +125,8 @@ and [Home customization plan](../design/HOME_CUSTOMIZATION.md).
 - **Pass when** three alternating warm runs per build and separate cold opens are recorded.
   Investigate repeatable regressions before accepting motion. Check interrupted gestures,
   reduced motion, opaque fallback and spoken TalkBack. Record any limits for 119 and 121.
+  A54 timing and clean reduced-motion/opaque checks are recorded in
+  [H15 measurements](../testing/h15-motion-a54.md). Spoken TalkBack remains unverified.
 
 ### H16 · Try Voice before switching keyboards
 

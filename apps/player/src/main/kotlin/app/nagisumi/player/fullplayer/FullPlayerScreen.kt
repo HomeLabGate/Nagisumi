@@ -53,6 +53,7 @@ import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.AspectRatio
 import androidx.compose.material.icons.outlined.Audiotrack
 import androidx.compose.material.icons.outlined.BrightnessMedium
+import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.CameraAlt
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.LockOpen
@@ -96,6 +97,8 @@ import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.res.stringResource
+import app.nagisumi.player.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -115,7 +118,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
-private enum class Sheet { AUDIO, SUBS, SPEED, MORE, PLAYLIST, ASPECT }
+private enum class Sheet { AUDIO, SUBS, SPEED, MORE, PLAYLIST, ASPECT, BOOKMARKS }
 
 @Composable
 fun UnavailableScreen(message: String?, onRetry: (() -> Unit)?, onBack: () -> Unit) {
@@ -159,6 +162,13 @@ fun FullPlayerScreen(activity: FullPlayerActivity, engine: VlcEngine) {
     var seekPreview by remember { mutableStateOf<Long?>(null) }
     var scrubbing by remember { mutableStateOf<Float?>(null) }
     var sheet by remember { mutableStateOf<Sheet?>(null) }
+    var bookmarkTicket by remember { mutableStateOf<VlcEngine.BookmarkTicket?>(null) }
+    fun openBookmarks() {
+        val ticket = engine.bookmarkTicket ?: return
+        if (activity.controlsLocked || activity.inPip || !engine.acceptsBookmark(ticket)) return
+        bookmarkTicket = ticket
+        sheet = Sheet.BOOKMARKS
+    }
     var layout by remember { mutableStateOf(engine.layout) }
     var screen by remember { mutableStateOf(0 to 0) }
     var abTick by remember { mutableIntStateOf(0) }
@@ -456,6 +466,9 @@ fun FullPlayerScreen(activity: FullPlayerActivity, engine: VlcEngine) {
     }
 
     when (sheet) {
+        Sheet.BOOKMARKS -> bookmarkTicket?.let { ticket ->
+            VideoBookmarkSheet(activity, engine, ticket) { sheet = null; bookmarkTicket = null }
+        }
         Sheet.AUDIO -> AudioSheet(engine) { sheet = null }
         Sheet.SUBS -> SubtitleSheet(engine) { sheet = null }
         Sheet.SPEED -> GlassSheet({ sheet = null }) { close ->
@@ -486,6 +499,14 @@ fun FullPlayerScreen(activity: FullPlayerActivity, engine: VlcEngine) {
         }
         Sheet.MORE -> GlassSheet({ sheet = null }) { _ ->
             SheetTitle("Player")
+            if (engine.bookmarkTicket?.let(engine::acceptsBookmark) == true) {
+                SettingsRow(
+                    stringResource(R.string.player_bookmarks),
+                    icon = Icons.Outlined.BookmarkBorder,
+                    onClick = ::openBookmarks,
+                )
+            }
+
             var hw by remember { mutableStateOf(engine.hwDecoding) }
             var bg by remember { mutableStateOf(engine.prefs.backgroundAudio) }
             var pip by remember { mutableStateOf(engine.prefs.autoPip) }

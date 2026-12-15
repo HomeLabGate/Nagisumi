@@ -27,6 +27,17 @@ internal fun isPlayableReference(raw: String): Boolean {
     }
 }
 
+internal fun isLocalBookmarkReference(raw: String): Boolean {
+    if (raw.isBlank() || raw.any(Char::isISOControl)) return false
+    if (raw.startsWith('/')) return true
+    val uri = runCatching { URI(raw) }.getOrNull() ?: return false
+    return when (uri.scheme?.lowercase()) {
+        "file" -> uri.path?.startsWith('/') == true
+        "content" -> uri.authority == "com.android.externalstorage.documents"
+        else -> false
+    }
+}
+
 /** In-flight resolve and permission callbacks must belong to the current request. */
 internal class PlaybackRevision {
     var current: Long = 0L

@@ -88,6 +88,14 @@ class VlcEngine private constructor(private val app: Context, private val contai
     }
 
     val prefs = PlayerPrefs(app)
+    internal val bookmarks = VideoBookmarkStore(app)
+    internal data class BookmarkTicket(val revision: Long, val source: BookmarkSource)
+    internal var bookmarkTicket by mutableStateOf<BookmarkTicket?>(null)
+        private set
+
+    internal fun acceptsBookmark(ticket: BookmarkTicket): Boolean =
+        bookmarkTicket == ticket && queueRevision.isCurrent(ticket.revision) &&
+            error == null && !buffering && lengthMs > 0 && player?.isSeekable == true
     private val main = Handler(Looper.getMainLooper())
     private val queueRevision = PlaybackRevision()
     private var resolveJob: kotlinx.coroutines.Job? = null
@@ -291,6 +299,7 @@ class VlcEngine private constructor(private val app: Context, private val contai
     fun clearRequest() {
         saveResume()
         queueRevision.advance()
+        bookmarkTicket = null
         resolveJob?.cancel()
         resolveJob = null
         deferredOpen = null
@@ -313,6 +322,7 @@ class VlcEngine private constructor(private val app: Context, private val contai
         ab.clear(); abVersion++
         val item = items[i]
         val load = queueRevision.advance()
+        bookmarkTicket = null
         resolveJob?.cancel()
         deferredOpen = null
         ended = false; error = null; retryAllowed = true; timeMs = 0; lengthMs = 0; layout = null; buffering = true
@@ -335,6 +345,10 @@ class VlcEngine private constructor(private val app: Context, private val contai
             } catch (_: Exception) {
                 null
             }
+            // Remote/cache copies never become bookmark sources just because VLC reads local bytes.
+            val bookmarkSource = if (target != null && !item.viaLoopback &&
+                FullPlayer.isVideoName(item.name) && isLocalBookmarkReference(item.uri)
+            ) withContext(Dispatchers.IO) { BookmarkSource.capture(app, target) } else null
             withContext(Dispatchers.Main) {
                 if (!queueRevision.isCurrent(load) || items.getOrNull(index) != item) return@withContext
                 if (target == null) {
@@ -342,6 +356,7 @@ class VlcEngine private constructor(private val app: Context, private val contai
                     error = app.getString(R.string.player_error_couldnt_open)
                 } else {
                     open(target, resume, exact = startOverride != null)
+                    bookmarkTicket = bookmarkSource?.let { BookmarkTicket(load, it) }
                     if (item.mediaId >= 0) container.appScope.launch { container.library.markWatched(item.mediaId) }
                 }
             }

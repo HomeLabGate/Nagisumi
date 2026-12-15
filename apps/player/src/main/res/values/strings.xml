@@ -22,4 +22,17 @@
     <string name="player_error_no_access">Nagisumi Player doesn\'t have access to this file. Allow media access, or open it from an app that shares it.</string>
     <string name="player_preparing_fonts">Preparing fonts for the first playback. This can take a few seconds.</string>
     <string name="player_error_invalid_request">No playable video was provided. Choose a video and try again.</string>
+    <string name="player_bookmarks">Bookmarks</string>
+    <string name="player_bookmark_intro">Named moments in this video. Bookmarks are separate from resume and A–B repeat.</string>
+    <string name="player_bookmark_add">Add bookmark</string>
+    <string name="player_bookmark_empty">No bookmarks for this version of the video.</string>
+    <string name="player_bookmark_name">Bookmark name</string>
+    <string name="player_bookmark_jump">Jump</string>
+    <string name="player_bookmark_rename">Rename bookmark</string>
+    <string name="player_bookmark_remove">Remove bookmark</string>
+    <string name="player_bookmark_remove_question">Remove this bookmark?</string>
+    <string name="player_bookmark_save">Save bookmark</string>
+    <string name="player_bookmark_unavailable">This video changed or is no longer accessible. Reopen it to use bookmarks.</string>
+    <string name="player_bookmark_save_error">Couldn’t save the bookmark. Try again.</string>
+    <string name="player_bookmark_repeat">Turn off A–B repeat to jump outside the loop.</string>
 </resources>

@@ -221,12 +221,19 @@ When the feature already exists in part, reproduce its gaps first and retain the
 
 ### C23 · Utsuroi · Bookmark moments in local videos
 
-- [ ] Extend FullPlayerScreen with named timestamps, jump, rename and remove. Distinguish
+- [x] Extend FullPlayerScreen with named timestamps, jump, rename and remove. Distinguish
   bookmarks from the automatic resume point and A–B repeat. Limit this slice to stable
   local sources. Keep remote and temporary requests out of bookmark storage.
 - **Pass when** two clips with identical names retain different marks after relaunch.
   Test a shorter replacement, an expired grant, lock, PiP and C6's valid → invalid → valid
   sequence. A stale mark must never seek a different clip.
+
+- **Verified:** 31 unit tests, lint, A54 and clean API 33 with an x86_64 QA build.
+  Generated same-name videos kept different bookmarks after relaunch. Jump, rename,
+  removal, lock, native PiP, valid → invalid → valid, and shorter replacement passed.
+  A document without a persisted grant showed an access denial and no stale controls.
+  Fixed the sheet to keep actions reachable when asynchronous content loads on a
+  small screen. The fixture did not change anyone’s document grants.
 
 ### C24 · Fude · Follow links between Markdown notes
 

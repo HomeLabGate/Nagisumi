@@ -267,12 +267,19 @@ When the feature already exists in part, reproduce its gaps first and retain the
 
 ### C26 · Music · Edit playlists without disrupting playback
 
-- [ ] Extend MusicScreens with playlist rename, reorder, multi-select removal and Undo.
+- [x] Extend MusicScreens with playlist rename, reorder, multi-select removal and Undo.
   Distinguish editing a saved playlist from moving a track in the live queue. Preserve
   scoped C9 search and local playback without a configured server. See task 110.
 - **Pass when** duplicate tracks can be moved independently. Shuffle 80 generated tracks,
   edit the source playlist during a scan of 1,200 more, then reopen. Current song, position,
   queue and saved order stay consistent. Test a removed source and media controls.
+
+- **Verified:** Music and playback unit tests, Music lint/build, A54 and clean API 33.
+  Shuffling 80 generated tracks with one repeated occurrence produced an 81-slot queue.
+  While scanning 1,200 more tracks, moving only the duplicate, removing two entries with
+  Undo, and renaming preserved the active song, playback progress, and exact queue.
+  Reopen kept saved order, media-session controls paused/resumed the same queue, and a
+  removed source left unavailable placeholders at their original queue indexes.
 
 ### C27 · Icons · Search the pack
 

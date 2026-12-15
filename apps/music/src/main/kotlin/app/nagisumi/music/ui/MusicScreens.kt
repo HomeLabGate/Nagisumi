@@ -189,7 +189,7 @@ fun MusicScreen(
         rows
     } else null
     val playlists = if (activeTab == MusicTab.PLAYLISTS) {
-        val rows by remember(repo) { repo.playlists(false) }.collectAsStateWithLifecycle(initialValue = null)
+        val rows by remember(container.playlists) { container.playlists.lists() }.collectAsStateWithLifecycle(initialValue = null)
         rows
     } else null
     val resultCount = when (activeTab) {

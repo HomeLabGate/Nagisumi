@@ -601,6 +601,8 @@ class LibraryRepository(
     fun playlist(id: Long) = playlistDao.observe(id)
     fun playlistItems(id: Long, showHidden: Boolean) = playlistDao.observeItems(id, showHidden)
     fun membership(mediaId: Long) = playlistDao.observeMembership(mediaId)
+    fun playlistEntryIds(id: Long) = playlistDao.observeEntryIds(id)
+    fun rawPlaylistSongs() = mediaDao.observeSongs(false)
 
     suspend fun createPlaylist(name: String): Long {
         val now = System.currentTimeMillis()

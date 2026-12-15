@@ -442,6 +442,9 @@ interface PlaylistDao {
     )
     suspend fun orderedMediaIds(playlistId: Long): List<Long>
 
+    @Query("SELECT mediaId FROM playlist_entries WHERE playlistId = :playlistId ORDER BY position")
+    fun observeEntryIds(playlistId: Long): Flow<List<Long>>
+
     @Query("UPDATE playlists SET updatedAt = :now WHERE id = :id")
     suspend fun touch(id: Long, now: Long = System.currentTimeMillis())
 

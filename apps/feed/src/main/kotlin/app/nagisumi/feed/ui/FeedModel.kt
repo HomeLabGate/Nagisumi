@@ -7,6 +7,14 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import android.os.SystemClock
 import androidx.lifecycle.ViewModel
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringSetPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import app.nagisumi.core.media.data.db.MediaEntity
+import app.nagisumi.core.media.data.db.isVideo
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import app.nagisumi.core.media.data.prefs.FeedStateStore
 import androidx.lifecycle.viewModelScope
 import app.nagisumi.core.servers.accounts.SharedAccountsClient
@@ -20,6 +28,13 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+internal val Context.watchLaterPreferences by preferencesDataStore(name = "watch_later")
+private val savedClips = stringSetPreferencesKey("saved_clip_ids")
+private val folderUnwatched = booleanPreferencesKey("unwatched_folders")
+private val playlistUnwatched = booleanPreferencesKey("unwatched_playlists")
+
+internal data class WatchLaterChange(val id: Long, val saved: Boolean)
+
 internal data class FeedSession(
     val appUnlocked: Boolean = false,
     val hiddenRevealed: Boolean = false,
@@ -31,6 +46,50 @@ internal class FeedModel(private val container: AppContainer) : ViewModel() {
     val trash = container.trash
     val duplicates = container.duplicates
     val preferences = container.settings
+
+    private val watchLater = container.watchLater
+    val savedIds = watchLater.data.map { prefs ->
+        prefs[savedClips].orEmpty().mapNotNull(String::toLongOrNull).toSet()
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
+    val folderFilter = watchLater.data.map { it[folderUnwatched] ?: false }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    val playlistFilter = watchLater.data.map { it[playlistUnwatched] ?: false }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    private val changes = MutableStateFlow<WatchLaterChange?>(null)
+    val watchLaterChange = changes.asStateFlow()
+
+    fun setUnwatched(playlist: Boolean, value: Boolean) = update {
+        watchLater.edit { it[if (playlist) playlistUnwatched else folderUnwatched] = value }
+    }
+
+    fun toggleWatchLater(item: MediaEntity) = update {
+        if (item.id <= 0 || item.missing || !item.isVideo) return@update
+        val session = _session.value
+        val guard = privacy.value ?: return@update
+        if (guard.requirePinOnLaunch && guard.hasPin && !session.appUnlocked) return@update
+        if (item.hidden && guard.hasPin && !session.hiddenRevealed) return@update
+        val key = item.id.toString()
+        val result = watchLater.edit { prefs ->
+            val previous = prefs[savedClips].orEmpty()
+            prefs[savedClips] = if (key in previous) previous - key else previous + key
+        }
+        changes.value = WatchLaterChange(item.id, key in result[savedClips].orEmpty())
+    }
+
+    fun finishWatchLaterChange(change: WatchLaterChange, undo: Boolean) = update {
+        if (!changes.compareAndSet(change, null) || !undo) return@update
+        val key = change.id.toString()
+        watchLater.edit { prefs ->
+            val ids = prefs[savedClips].orEmpty()
+            if ((key in ids) == change.saved) {
+                prefs[savedClips] = if (change.saved) ids - key else ids + key
+            }
+        }
+    }
+
+    fun items(spec: FeedSpec, showHidden: Boolean) = if (spec == FeedSpec.WatchLater) {
+        library.videos(showHidden).combine(savedIds) { clips, ids -> clips.filter { it.id in ids } }
+    } else spec.items(library, showHidden)
 
     private val _tab = MutableStateFlow<FeedStateStore.Tab?>(null)
     val tab = _tab.asStateFlow()

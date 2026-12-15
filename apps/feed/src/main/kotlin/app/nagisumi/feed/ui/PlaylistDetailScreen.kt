@@ -56,13 +56,15 @@ internal fun PlaylistDetailScreen(
     val repo = model.library
     val playlist by remember(repo, id) { repo.playlist(id) }.collectAsStateWithLifecycle(null)
     val showHidden = showHiddenItems(model)
-    val media = key(showHidden) {
+    val unwatched by model.playlistFilter.collectAsStateWithLifecycle()
+    val rows = key(showHidden) {
         remember(repo, id, showHidden) {
             repo.playlistItems(id, showHidden).map { items ->
                 items.filterNot { it.kind == MediaKind.AUDIO.id }
             }
         }.collectAsStateWithLifecycle(emptyList()).value
     }
+    val media = if (unwatched) rows.unwatchedClips() else rows
     val name = playlist?.name ?: stringResource(R.string.feed_playlist)
     val state = rememberLazyListState()
     val collapsed by state.collapsedState()
@@ -71,7 +73,7 @@ internal fun PlaylistDetailScreen(
         NgSpace.xl
     var renaming by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
-    val spec = FeedSpec.Playlist(id)
+    val spec = FeedSpec.Playlist(id, unwatched)
 
     GlassScreen(name, collapsed, onBack = onBack) { modifier ->
         LazyColumn(
@@ -103,6 +105,11 @@ internal fun PlaylistDetailScreen(
                         onClick = { media.firstOrNull()?.let { onOpen(spec, it.id) } },
                     )
                     GlassPill(
+                        stringResource(R.string.feed_unwatched),
+                        selected = unwatched,
+                        onClick = { model.setUnwatched(true, !unwatched) },
+                    )
+                    GlassPill(
                         stringResource(R.string.feed_rename),
                         selected = false,
                         icon = Icons.Outlined.DriveFileRenameOutline,
@@ -119,8 +126,9 @@ internal fun PlaylistDetailScreen(
             if (media.isEmpty()) item {
                 EmptyState(
                     Icons.AutoMirrored.Outlined.PlaylistPlay,
-                    stringResource(R.string.feed_empty_playlist),
-                    stringResource(R.string.feed_empty_playlist_body),
+                    stringResource(if (unwatched) R.string.feed_no_unwatched
+                        else R.string.feed_empty_playlist),
+                    if (unwatched) "" else stringResource(R.string.feed_empty_playlist_body),
                 )
             }
             itemsIndexed(media, key = { _, item -> item.id }) { index, item ->
@@ -134,7 +142,7 @@ internal fun PlaylistDetailScreen(
                     modifier = Modifier.animateItem(),
                     trailing = {
                         Row {
-                            IconButton(enabled = index > 0, onClick = {
+                            IconButton(enabled = !unwatched && index > 0, onClick = {
                                 haptics.tick()
                                 model.update { repo.moveInPlaylist(id, item.id, -1) }
                             }) {
@@ -143,7 +151,7 @@ internal fun PlaylistDetailScreen(
                                     stringResource(R.string.feed_move_up),
                                 )
                             }
-                            IconButton(enabled = index < media.lastIndex, onClick = {
+                            IconButton(enabled = !unwatched && index < media.lastIndex, onClick = {
                                 haptics.tick()
                                 model.update { repo.moveInPlaylist(id, item.id, 1) }
                             }) {

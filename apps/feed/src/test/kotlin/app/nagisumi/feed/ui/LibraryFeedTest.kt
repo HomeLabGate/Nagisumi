@@ -3,6 +3,7 @@
 package app.nagisumi.feed.ui
 
 import app.nagisumi.core.media.core.FeedPos
+import app.nagisumi.core.media.data.db.MediaEntity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -43,5 +44,16 @@ class LibraryFeedTest {
         assertFalse(matchesTaggedQuery("Clip", "Orange cat", "dogs", hasTags = true))
         // A text-only search is already filtered in Room, which also searches folder and tag names.
         assertTrue(matchesTaggedQuery("Clip", "", "animals", hasTags = false))
+    }
+    @Test fun unwatchedUsesActualHistoryForVideosOnly() {
+        val video = MediaEntity(id = 1L, sourceId = 1L, uri = "fixture:1", name = "Synthetic",
+            relativePath = "", mime = "video/mp4", kind = "video", size = 1L,
+            dateModified = 0L, dateAdded = 0L)
+        val finished = video.copy(id = 2L, lastWatchedAt = 7L)
+        val skipped = video.copy(id = 3L, lastPositionMs = 580L)
+        val cleared = video.copy(id = 4L, watchCount = 5)
+        val photo = video.copy(id = 5L, kind = "image")
+        assertEquals(listOf(1L, 3L, 4L),
+            listOf(video, finished, skipped, cleared, photo).unwatchedClips().map { it.id })
     }
 }

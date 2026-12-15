@@ -6,6 +6,17 @@ import android.content.Context
 import android.net.Uri
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.nagisumi.core.design.components.FloatingNavReserve
+import app.nagisumi.core.design.theme.NgSpace
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.VideoLibrary
@@ -37,7 +48,7 @@ private object Routes {
     const val LIBRARY = "library"
     const val SETTINGS = "settings"
     const val PLAYLIST = "playlist/{id}"
-    const val WATCH = "watch/{kind}/{start}?playlist={playlist}&query={query}&tags={tags}"
+    const val WATCH = "watch/{kind}/{start}?playlist={playlist}&query={query}&tags={tags}&only={only}&newest={newest}"
     const val FOLDERS = "folders"
     const val DUPLICATES = "duplicates"
     const val ABOUT = "about"
@@ -56,12 +67,31 @@ internal fun FeedNav(model: FeedModel) {
         ),
         NavItem(Routes.SETTINGS, stringResource(R.string.feed_settings), Icons.Outlined.Settings),
     )
+    val feedback = remember { SnackbarHostState() }
+    val change by model.watchLaterChange.collectAsStateWithLifecycle()
+    val saved = stringResource(R.string.feed_watch_later_saved)
+    val removed = stringResource(R.string.feed_watch_later_removed)
+    val undo = stringResource(R.string.feed_watch_later_undo)
+    LaunchedEffect(change) {
+        change?.let {
+            val result = feedback.showSnackbar(
+                if (it.saved) saved else removed,
+                actionLabel = undo,
+                withDismissAction = true,
+                duration = SnackbarDuration.Long,
+            )
+            model.finishWatchLaterChange(it, result == SnackbarResult.ActionPerformed)
+        }
+    }
     val onOpen: (FeedSpec, Long) -> Unit = { spec, start ->
         val destination = when (spec) {
             FeedSpec.Liked -> "watch/liked/$start"
             FeedSpec.History -> "watch/history/$start"
+            FeedSpec.WatchLater -> "watch/later/$start"
+            is FeedSpec.Saved -> "watch/folder/$start?query=${Uri.encode(spec.folder)}" +
+                "&only=${spec.unwatched}&newest=${spec.newestFirst}"
             FeedSpec.Hidden -> "watch/hidden/$start"
-            is FeedSpec.Playlist -> "watch/playlist/$start?playlist=${spec.id}"
+            is FeedSpec.Playlist -> "watch/playlist/$start?playlist=${spec.id}&only=${spec.unwatched}"
             is FeedSpec.Search -> {
                 val query = Uri.encode(spec.query)
                 "watch/search/$start?query=$query&tags=${spec.tagIds.joinToString(",")}"
@@ -122,6 +152,8 @@ internal fun FeedNav(model: FeedModel) {
                     },
                     navArgument("query") { defaultValue = "" },
                     navArgument("tags") { defaultValue = "" },
+                    navArgument("only") { type = NavType.BoolType; defaultValue = false },
+                    navArgument("newest") { type = NavType.BoolType; defaultValue = true },
                 ),
             ) { screen ->
                 val args = screen.arguments ?: return@composable
@@ -129,7 +161,10 @@ internal fun FeedNav(model: FeedModel) {
                     "liked" -> FeedSpec.Liked
                     "history" -> FeedSpec.History
                     "hidden" -> FeedSpec.Hidden
-                    "playlist" -> FeedSpec.Playlist(args.getLong("playlist"))
+                    "later" -> FeedSpec.WatchLater
+                    "folder" -> FeedSpec.Saved(args.getBoolean("newest"),
+                        args.getString("query").orEmpty(), args.getBoolean("only"))
+                    "playlist" -> FeedSpec.Playlist(args.getLong("playlist"), args.getBoolean("only"))
                     "search" -> FeedSpec.Search(
                         args.getString("query").orEmpty(),
                         args.getString("tags").orEmpty().split(',')
@@ -168,6 +203,8 @@ internal fun FeedNav(model: FeedModel) {
                 },
             )
         }
+        SnackbarHost(feedback, Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
+            .padding(bottom = if (tabs.any { it.key == selected }) FloatingNavReserve else NgSpace.s))
     }
 }
 

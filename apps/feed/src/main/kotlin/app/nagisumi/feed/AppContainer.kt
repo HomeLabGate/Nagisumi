@@ -19,12 +19,14 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import okhttp3.OkHttpClient
+import app.nagisumi.feed.ui.watchLaterPreferences
 
 class AppContainer(context: Context) {
     val crashLog = CrashLogStore(File(context.filesDir, "crash-logs"))
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     val accounts = AccountStore(context, CredentialStore(context))
     private val sources = MediaSourceRegistry(context, accounts, WebDavClient(OkHttpClient()))
+    internal val watchLater = context.applicationContext.watchLaterPreferences
     val feedState = FeedStateStore(context)
     val settings = SettingsStore(context)
     private val database = MediaDatabase.build(context)

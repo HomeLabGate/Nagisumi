@@ -13,12 +13,15 @@ import kotlinx.coroutines.flow.map
 /** What a feed shows. Saved folders include their descendants. */
 internal sealed interface FeedSpec {
     data class Random(val seed: Long) : FeedSpec
-    data class Saved(val newestFirst: Boolean, val folder: String = "") : FeedSpec
+    data class Saved(
+        val newestFirst: Boolean, val folder: String = "", val unwatched: Boolean = false,
+    ) : FeedSpec
     data class Pictures(val newestFirst: Boolean) : FeedSpec
     data object Liked : FeedSpec
     data object History : FeedSpec
     data object Hidden : FeedSpec
-    data class Playlist(val id: Long) : FeedSpec
+    data object WatchLater : FeedSpec
+    data class Playlist(val id: Long, val unwatched: Boolean = false) : FeedSpec
     data class Search(val query: String, val tagIds: List<Long>) : FeedSpec
 
     fun items(repo: LibraryRepository, showHidden: Boolean = false): Flow<List<MediaEntity>> =
@@ -34,6 +37,7 @@ internal sealed interface FeedSpec {
             is Pictures -> repo.images(newestFirst, showHidden)
             Liked -> repo.liked(showHidden)
             History -> repo.history(showHidden)
+            WatchLater -> flowOf(emptyList()) // Resolved with app-local saved IDs by FeedModel.
             Hidden -> if (showHidden) repo.hidden() else flowOf(emptyList())
             is Playlist -> repo.playlistItems(id, showHidden)
             is Search -> repo.search(query, tagIds, showHidden).map { results ->
@@ -42,6 +46,13 @@ internal sealed interface FeedSpec {
                         matchesTaggedQuery(it.name, it.note, query, tagIds.isNotEmpty())
                 }
             }
+        }
+
+    val onlyUnwatched: Boolean
+        get() = when (this) {
+            is Saved -> unwatched
+            is Playlist -> unwatched
+            else -> false
         }
 
     val positionKey: String?
@@ -62,4 +73,8 @@ internal fun matchesTaggedQuery(
     val text = query.trim()
     return !hasTags || text.isEmpty() ||
         name.contains(text, ignoreCase = true) || note.contains(text, ignoreCase = true)
+}
+
+internal fun List<MediaEntity>.unwatchedClips() = filter {
+    it.kind == MediaKind.VIDEO.id && it.lastWatchedAt == 0L
 }

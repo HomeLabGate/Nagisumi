@@ -208,11 +208,16 @@ When the feature already exists in part, reproduce its gaps first and retain the
 
 ### C22 · Nagare · Watch later and unwatched filters
 
-- [ ] Build on LibraryScreen, existing playlists and C5 playback history. Add a one-tap
+- [x] Build on LibraryScreen, existing playlists and C5 playback history. Add a one-tap
   Watch later action with Undo and an Unwatched filter inside a chosen folder or playlist.
   Keep the saved list separate from history. Respect the lock and hidden-item rules.
 - **Pass when** a corrupt clip, a fast skip and an actual first frame update only the right
   rows. Reopen the filter after restart. Clearing history keeps saved items and files intact.
+
+- **Verified:** seven unit tests, lint, A54 and clean API 33. Synthetic corrupt and
+  fast-skipped clips remained unwatched; a rendered clip did not. Watch later Undo,
+  a scoped folder and playlist, restart, and clearing history without deleting saved
+  clips or changing the original file hashes all passed. Hidden clips stayed hidden.
 
 ### C23 · Utsuroi · Bookmark moments in local videos
 

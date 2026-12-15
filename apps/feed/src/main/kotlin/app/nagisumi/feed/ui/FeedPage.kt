@@ -26,6 +26,8 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.Bookmark
 import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.automirrored.outlined.PlaylistAdd
+import androidx.compose.material.icons.automirrored.outlined.PlaylistPlay
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Info
@@ -253,8 +255,19 @@ private fun ActionRail(
             tint = if (item.liked) NgColors.Like else NgColors.TextPrimary,
             size = size,
         )
+        val savedIds by model.savedIds.collectAsStateWithLifecycle()
+        if (item.isVideo) {
+            val saved = item.id in savedIds
+            GlassIconButton(
+                if (saved) Icons.Outlined.Bookmark else Icons.Outlined.BookmarkBorder,
+                stringResource(if (saved) R.string.feed_watch_later_remove else R.string.feed_watch_later_save),
+                onClick = { haptics.tick(); model.toggleWatchLater(item) },
+                size = size,
+            )
+        }
         GlassIconButton(
-            if (membership.isNotEmpty()) Icons.Outlined.Bookmark else Icons.Outlined.BookmarkBorder,
+            if (membership.isNotEmpty()) Icons.AutoMirrored.Outlined.PlaylistPlay
+            else Icons.AutoMirrored.Outlined.PlaylistAdd,
             stringResource(R.string.feed_save_playlist),
             onClick = { haptics.tick(); onSheet(FeedSheet.Playlists(item.id)) },
             size = size,

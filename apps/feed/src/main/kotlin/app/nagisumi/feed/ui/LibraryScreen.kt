@@ -35,6 +35,7 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.PlaylistAdd
 import androidx.compose.material.icons.automirrored.outlined.PlaylistPlay
 import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.LockOpen
@@ -90,6 +91,8 @@ private const val LIKED = 0
 private const val PLAYLISTS = 1
 private const val HISTORY = 2
 private const val SEARCH = 3
+private const val WATCH_LATER = 4
+private const val FOLDERS = 5
 
 @Composable
 internal fun LibraryScreen(
@@ -110,11 +113,15 @@ internal fun LibraryScreen(
     var requestHidden by remember { mutableStateOf(false) }
     var openHiddenAfterPin by remember { mutableStateOf(false) }
     val title = stringResource(R.string.feed_library)
+    val preferences by model.settings.collectAsStateWithLifecycle(Settings())
+    val folderOnly by model.folderFilter.collectAsStateWithLifecycle()
     val labels = listOf(
         R.string.feed_liked,
         R.string.feed_playlists,
         R.string.feed_history,
         R.string.feed_search,
+        R.string.feed_watch_later,
+        R.string.feed_folders,
     )
     val state = rememberLazyGridState()
     val collapsed by state.collapsedState()
@@ -132,15 +139,18 @@ internal fun LibraryScreen(
         LIKED -> FeedSpec.Liked
         HISTORY -> FeedSpec.History
         SEARCH -> search
+        WATCH_LATER -> FeedSpec.WatchLater
+        FOLDERS -> FeedSpec.Saved(preferences.savedNewestFirst, preferences.savedFolder, folderOnly)
         else -> null
     }
     val offered = key(source, showHidden) {
         val flow = remember(repo, source, showHidden) {
-            source?.items(repo, showHidden) ?: flowOf(emptyList())
+            source?.let { model.items(it, showHidden) } ?: flowOf(emptyList())
         }
         flow.collectAsStateWithLifecycle(null).value
     }
-    val media = offered.orEmpty()
+    val media = if (source?.onlyUnwatched == true) offered.orEmpty().unwatchedClips()
+        else offered.orEmpty()
     val playlists = key(showHidden) {
         remember(repo, showHidden) { repo.playlists(showHidden) }
             .collectAsStateWithLifecycle(emptyList()).value
@@ -264,6 +274,40 @@ internal fun LibraryScreen(
                             onOpen = { onOpen(FeedSpec.History, item.id) },
                         )
                     }
+                }
+                WATCH_LATER -> {
+                    if (offered?.isEmpty() == true) full {
+                        Text(stringResource(R.string.feed_watch_later_empty),
+                            Modifier.padding(NgSpace.l), color = NgColors.TextSecondary)
+                    }
+                    items(media, key = { "saved-${it.id}" }, span = { GridItemSpan(3) }) { clip ->
+                        MediaListRow(clip, clip.relativePath, onOpen = {
+                            onOpen(FeedSpec.WatchLater, clip.id)
+                        }, trailing = {
+                            GlassIconButton(
+                                Icons.Outlined.Delete,
+                                stringResource(R.string.feed_watch_later_remove),
+                                onClick = { model.toggleWatchLater(clip) },
+                            )
+                        })
+                    }
+                }
+                FOLDERS -> {
+                    full {
+                        Row(horizontalArrangement = Arrangement.spacedBy(NgSpace.s)) {
+                            SavedFolderChooser(model, preferences.savedFolder)
+                            GlassPill(
+                                stringResource(R.string.feed_unwatched),
+                                selected = folderOnly,
+                                onClick = { model.setUnwatched(false, !folderOnly) },
+                            )
+                        }
+                    }
+                    if (offered != null && media.isEmpty()) full {
+                        Text(stringResource(if (folderOnly) R.string.feed_no_unwatched
+                            else R.string.feed_no_videos), Modifier.padding(NgSpace.l))
+                    }
+                    thumbs(media) { id -> source?.let { onOpen(it, id) } }
                 }
                 SEARCH -> {
                     full {
@@ -391,6 +435,8 @@ internal fun LibraryFeed(model: FeedModel, spec: FeedSpec, startId: Long, onBack
         when (spec) {
             FeedSpec.Liked -> R.string.feed_liked
             FeedSpec.History -> R.string.feed_history
+            FeedSpec.WatchLater -> R.string.feed_watch_later
+            is FeedSpec.Saved -> if (spec.unwatched) R.string.feed_unwatched else R.string.feed_folders
             FeedSpec.Hidden -> R.string.feed_hidden_items
             is FeedSpec.Playlist -> R.string.feed_playlist
             is FeedSpec.Search -> R.string.feed_search

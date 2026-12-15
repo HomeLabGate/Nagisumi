@@ -155,4 +155,13 @@
     <string name="feed_shared_servers_imported">Imported %1$d server(s) from Nagisumi</string>
     <string name="feed_shared_servers_none">No servers found in Nagisumi</string>
     <string name="feed_retry_playback">Retry playback</string>
+    <string name="feed_watch_later">Watch later</string>
+    <string name="feed_watch_later_save">Save to Watch later</string>
+    <string name="feed_watch_later_remove">Remove from Watch later</string>
+    <string name="feed_watch_later_saved">Saved to Watch later</string>
+    <string name="feed_watch_later_removed">Removed from Watch later</string>
+    <string name="feed_watch_later_empty">Save a video to find it here later.</string>
+    <string name="feed_watch_later_undo">Undo</string>
+    <string name="feed_unwatched">Unwatched</string>
+    <string name="feed_no_unwatched">No unwatched videos here</string>
 </resources>

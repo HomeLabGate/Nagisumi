@@ -160,9 +160,23 @@ internal fun FeedContent(
     showHidden: Boolean = false,
     navReserve: Dp = 0.dp,
 ) {
-    val raw by remember(model, spec, showHidden) { spec.items(model.library, showHidden) }
+    val raw by remember(model, spec, showHidden) { model.items(spec, showHidden) }
         .collectAsStateWithLifecycle(null)
-    val list = remember(raw) { raw?.filterNot { it.kind == MediaKind.AUDIO.id } }
+    var unwatchedIds by remember(spec, showHidden) { mutableStateOf<Set<Long>?>(null) }
+    LaunchedEffect(raw, spec) {
+        // Keep the selected clip on screen when its first frame updates history.
+        if (spec.onlyUnwatched && unwatchedIds == null) {
+            unwatchedIds = raw?.unwatchedClips()?.map { it.id }?.toSet()?.let {
+                if (startId > 0) it + startId else it
+            }
+        }
+    }
+    val list = remember(raw, unwatchedIds, spec) {
+        raw?.let { rows ->
+            if (spec.onlyUnwatched) unwatchedIds?.let { ids -> rows.filter { it.id in ids } }
+            else rows.filterNot { it.kind == MediaKind.AUDIO.id }
+        }
+    }
     val byId = remember(list) { list.orEmpty().associateBy { it.id } }
     val seed = (spec as? FeedSpec.Random)?.seed ?: 0L
     var order by remember(spec) { mutableStateOf<List<Long>?>(null) }

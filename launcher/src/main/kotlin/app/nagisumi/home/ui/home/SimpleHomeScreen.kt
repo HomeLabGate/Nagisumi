@@ -7,24 +7,35 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
@@ -33,32 +44,43 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.nagisumi.core.design.components.GlassSheet
 import app.nagisumi.core.design.components.SettingsRow
 import app.nagisumi.core.design.components.chromeGlass
 import app.nagisumi.core.design.theme.NgColors
+import app.nagisumi.core.design.theme.NgMotion
 import app.nagisumi.core.design.theme.NgRadius
 import app.nagisumi.core.design.theme.NgSpace
 import app.nagisumi.core.design.theme.NgType
 import app.nagisumi.home.R
 import app.nagisumi.home.data.IconLoader
+import app.nagisumi.home.ui.common.AppIconSize
 import app.nagisumi.home.ui.drawer.AppCell
 import app.nagisumi.home.ui.widgets.WidgetsPage
 import app.nagisumi.home.widgets.WidgetController
 import app.nagisumi.launcher.core.AppEntry
 import app.nagisumi.launcher.core.AppKey
+import app.nagisumi.launcher.core.SimplePageLayout
+import kotlinx.coroutines.launch
 
 private val PanelTriggerMinHeight = 48.dp
-private val SimpleHomeCellMinWidth = 72.dp
+private val SimpleHomeCellMinWidth = 64.dp
+private val PageControlsHeight = 48.dp
 
 /** Optional app-first layout using the same app data and launch path as the normal drawer. */
 @Composable
 internal fun SimpleHomeScreen(
     apps: List<AppEntry>,
+    desktopRequest: Long,
     showLabels: Boolean,
     iconLoader: IconLoader,
     onLaunch: (AppKey, Rect?) -> Unit,
@@ -70,36 +92,18 @@ internal fun SimpleHomeScreen(
     Column(
         Modifier
             .fillMaxSize()
-            .background(NgColors.HomeScrimBottom)
+            .background(
+                Brush.verticalGradient(listOf(NgColors.HomeScrimTop, NgColors.HomeScrimBottom)),
+            )
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .padding(horizontal = NgSpace.l),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         banner?.invoke()
-        LazyVerticalGrid(
-            columns = GridCells.Adaptive(SimpleHomeCellMinWidth),
+        SimpleHomePages(
+            apps, desktopRequest, showLabels, iconLoader, onLaunch, onLongPress,
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(NgSpace.l),
-            contentPadding = PaddingValues(vertical = NgSpace.l),
-        ) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                BasicText(
-                    text = stringResource(R.string.simple_home_apps),
-                    style = NgType.title.copy(color = NgColors.TextPrimary),
-                )
-            }
-            if (apps.isEmpty()) {
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    BasicText(
-                        text = stringResource(R.string.simple_home_empty),
-                        style = NgType.body.copy(color = NgColors.TextPrimary),
-                    )
-                }
-            }
-            items(apps, key = { it.key.serialize() }) { app ->
-                AppCell(app, iconLoader, onLaunch, onLongPress, showLabel = showLabels)
-            }
-        }
+        )
         Column(
             Modifier
                 .padding(vertical = NgSpace.s)
@@ -107,7 +111,7 @@ internal fun SimpleHomeScreen(
                 .heightIn(min = PanelTriggerMinHeight)
                 .chromeGlass(NgRadius.Pill)
                 .clip(NgRadius.Pill)
-                // Only the bottom handle opens the panel; swipes in the grid keep scrolling.
+                // Only the bottom handle opens the panel.
                 .pointerInput(Unit) {
                     val threshold = NgSpace.xl.toPx()
                     var displacement = 0f
@@ -125,6 +129,108 @@ internal fun SimpleHomeScreen(
                 text = stringResource(R.string.simple_home_quick_panel),
                 style = NgType.label.copy(color = NgColors.TextPrimary),
             )
+        }
+    }
+}
+
+@Composable
+private fun SimpleHomePages(
+    apps: List<AppEntry>,
+    desktopRequest: Long,
+    showLabels: Boolean,
+    iconLoader: IconLoader,
+    onLaunch: (AppKey, Rect?) -> Unit,
+    onLongPress: (AppEntry, Rect) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val keys = remember(apps) { apps.map { it.key } }
+        var anchor by rememberSaveable(desktopRequest) { mutableStateOf<String?>(null) }
+        val reduced = NgMotion.rememberReduced()
+        val scope = rememberCoroutineScope()
+        val columns = (maxWidth / SimpleHomeCellMinWidth).toInt().coerceIn(1, 4)
+        val labelHeight = if (showLabels) {
+            with(LocalDensity.current) { NgType.label.lineHeight.toDp() } + NgSpace.xs
+        } else 0.dp
+        val rowHeight = AppIconSize + labelHeight + NgSpace.m
+        val gridHeight = maxHeight - PageControlsHeight - NgSpace.m
+        val rows = (gridHeight / rowHeight).toInt().coerceAtLeast(1)
+        val layout = remember(keys, columns, rows) { SimplePageLayout(keys, columns * rows) }
+        val pager = rememberPagerState(
+            initialPage = layout.pageFor(anchor?.let { AppKey.parse(it) }, 0),
+        ) { layout.pageCount }
+        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+            LaunchedEffect(layout, desktopRequest) {
+                val target = if (anchor == null) 0
+                else layout.pageFor(anchor?.let { AppKey.parse(it) }, pager.settledPage)
+                pager.scrollToPage(target)
+                snapshotFlow { pager.settledPage }.collect { page ->
+                    val pageKeys = layout.keysOn(page)
+                    if (pageKeys.none { it.serialize() == anchor }) {
+                        anchor = pageKeys.firstOrNull()?.serialize()
+                    }
+                }
+            }
+            HorizontalPager(
+                state = pager,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                verticalAlignment = Alignment.Top,
+            ) { page ->
+                Column(Modifier.fillMaxWidth().padding(top = NgSpace.m)) {
+                    val start = page * layout.capacity
+                    if (apps.isEmpty()) {
+                        BasicText(
+                            text = stringResource(R.string.simple_home_empty),
+                            style = NgType.body.copy(color = NgColors.TextPrimary),
+                        )
+                    }
+                    for (row in 0 until rows) {
+                        Row(Modifier.fillMaxWidth().padding(bottom = NgSpace.m)) {
+                            for (column in 0 until columns) {
+                                val app = apps.getOrNull(start + row * columns + column)
+                                Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
+                                    if (app != null) {
+                                        key(app.key) {
+                                            AppCell(
+                                                app, iconLoader, onLaunch, onLongPress,
+                                                showLabel = showLabels,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            val page = pager.currentPage.coerceIn(0, layout.pageCount - 1)
+            fun moveTo(target: Int) {
+                scope.launch {
+                    if (reduced) pager.scrollToPage(target) else pager.animateScrollToPage(target)
+                }
+            }
+            Row(
+                Modifier.height(PageControlsHeight),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconButton(onClick = { moveTo(page - 1) }, enabled = page > 0) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.simple_home_previous_page),
+                    )
+                }
+                BasicText(
+                    stringResource(R.string.simple_home_page_count, page + 1, layout.pageCount),
+                    style = NgType.label.copy(color = NgColors.TextPrimary),
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+                IconButton(onClick = { moveTo(page + 1) }, enabled = page < layout.pageCount - 1) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowForward,
+                        contentDescription = stringResource(R.string.simple_home_next_page),
+                    )
+                }
+            }
         }
     }
 }

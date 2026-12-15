@@ -3,10 +3,10 @@
 **Standard Home stays the Android default.** Keep the wallpaper-first desktop, clock, dock,
 swipe-up drawer and widget page. Switching modes must preserve the existing layout.
 
-**Simple Home is opt-in and should feel like iOS.** The current preview puts apps in a
-vertical grid. The [next steps](../handoffs/family-features.md#home-and-voice) replace it
-with horizontal pages, a stationary glass dock, pull-down search, editable folders and
-an App Library. Preserve Nagisumi artwork, the tappable Quick panel and Android navigation.
+**Simple Home is opt-in and should feel like iOS.** Its app grid uses horizontal pages.
+The [next steps](../handoffs/family-features.md#home-and-voice) add a stationary glass dock,
+pull-down search, editable folders and an App Library. Preserve Nagisumi artwork, the
+tappable Quick panel and Android navigation.
 
 ## Home Up-inspired work
 

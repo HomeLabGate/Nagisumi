@@ -40,7 +40,7 @@ and [Home customization plan](../design/HOME_CUSTOMIZATION.md).
 
 ### H8 · Swipe between app pages
 
-- [ ] In SimpleHomeScreen and HomeRoot, replace the continuous vertical app list and Apps
+- [x] In SimpleHomeScreen and HomeRoot, replace the continuous vertical app list and Apps
   heading with wallpaper-backed horizontal pages. Start with four columns on a typical
   portrait phone. Fit rows to the usable height and labels. Provide a visible page indicator
   with a spoken page count and a way to change pages without swiping.
@@ -50,6 +50,7 @@ and [Home customization plan](../design/HOME_CUSTOMIZATION.md).
 - **Pass when** zero, one, exactly one page, one extra and 150 synthetic apps are reachable
   exactly once in the grid. Remove the only item on the last page. Check RTL, landscape,
   large text, labels off and returning to the original standard layout. See H1–H4 and task 121.
+  Verified 2026-12-15 on A54 and a clean emulator; see [H8 results](../testing/simple-home.md#h8-paging-verification-2026-12-15).
 
 ### H9 · Keep favorites within thumb reach
 

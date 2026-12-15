@@ -251,6 +251,7 @@ fun HomeRoot(
             SimpleHomeScreen(
                 showLabels = settings.simpleHomeLabels,
                 apps = apps,
+                desktopRequest = desktopRequest,
                 iconLoader = viewModel.iconLoader,
                 onLaunch = { key, bounds -> launchApp(key, bounds) },
                 onLongPress = { app, bounds ->

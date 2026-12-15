@@ -1,12 +1,13 @@
 # Simple Home preview
 
 Simple Home is opt-in in **Settings → Home screen**. This mode puts installed, visible apps
-directly on Home in a scrollable grid. Hidden apps stay hidden, custom names and the icon pack
+directly on wallpaper-backed, horizontal pages. The page count and previous/next buttons
+are accessible alternatives to swiping. Hidden apps stay hidden, custom names and the icon pack
 apply, and the grid reuses the same launch and long-press actions as the drawer. The standard
 Home layout, its dock choices, and the hosted widget list are unchanged when switching modes.
 
 The bottom **Quick panel** handle opens on an upward swipe or tap, above the Android gesture
-area. Swiping the apps grid scrolls the grid instead. The panel opens launcher settings,
+area. Horizontal swipes on the grid change pages instead. The panel opens launcher settings,
 offers **Use standard Home**, and shows the same hosted widgets as the standard Home widget
 page. Adding a widget opens the Android provider picker/bind workflow; long-press on a hosted
 widget to remove it from Nagisumi. No separate widget hosting, permissions, or default-home
@@ -15,10 +16,26 @@ role changes are introduced.
 ## Phone acceptance checklist
 
 - [ ] Settings → Home screen → Simple Home; Back shows the apps without another gesture.
-- [ ] Scroll the grid, then swipe the far-bottom in-app handle. Panel opens; Back returns to the grid.
+- [ ] Swipe between app pages, then swipe up on the far-bottom in-app handle. Panel opens; Back returns to the grid.
 - [ ] Tap the handle with display/font scaling enabled; controls remain reachable.
 - [ ] Add a nonpersonal widget (e.g., clock). Cancel a bind once, then allow it; verify the widget
   appears and can be removed without affecting its underlying app.
 - [ ] **Use standard Home** brings clock/dock/drawer back with the old layout intact.
 - [ ] Enable the mode again and relaunch. Mode persists; check that existing renamed/hidden app
   states are honored in both modes. Check reduced motion and RTL.
+
+## H8 paging verification (2026-12-15)
+
+- The A54 ran a separate synthetic fixture with no Home category before the emulator.
+  It covered zero apps, one app, exact and overflow page capacity, removal of the last
+  page, and all 150 profile-aware identities without duplication. Page buttons, horizontal
+  swipes, both Quick panel triggers, long press and the Home reset callback passed.
+- Rotation retained the prior page's first app. RTL, simulated 320 dp and 200% text, and
+  labels-off accessibility nodes were checked. Spoken output was not auditioned.
+- The daily Home package and default were not changed by the fixture. It was uninstalled
+  immediately after the A54 run.
+- The normal debug build passed lint, 117 unit tests and the privacy guard. The temporary
+  fixture activity, manifest changes and QA app ID were not part of the reviewed source.
+- The clean Android 17 emulator passed the same synthetic paging cases, then the actual
+  launcher started in Standard, switched to Simple Home in Settings and returned to Standard
+  through the Quick panel. The physical A54 covered the panel swipe.

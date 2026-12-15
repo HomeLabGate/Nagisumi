@@ -63,6 +63,12 @@ interface MediaDao {
     )
     fun observeImages(newestFirst: Boolean, showHidden: Boolean): Flow<List<MediaEntity>>
 
+    @Query(
+        """SELECT * FROM media WHERE kind IN ('image', 'video') AND $VISIBLE
+           ORDER BY CASE WHEN :newestFirst THEN -dateModified ELSE dateModified END, id""",
+    )
+    fun observeGallery(newestFirst: Boolean, showHidden: Boolean): Flow<List<MediaEntity>>
+
     @Query("SELECT * FROM media WHERE liked = 1 AND $VISIBLE ORDER BY likedAt DESC")
     fun observeLiked(showHidden: Boolean): Flow<List<MediaEntity>>
 

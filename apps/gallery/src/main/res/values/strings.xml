@@ -34,4 +34,26 @@
     <string name="licenses_third_party_summary">Libraries and their licences</string>
     <string name="gallery_zoom_in">Zoom in</string>
     <string name="gallery_zoom_reset">Reset zoom</string>
+    <string name="gallery_all_albums">All albums</string>
+    <string name="gallery_album">Album</string>
+    <string name="gallery_unknown_date">Unknown date</string>
+    <string name="gallery_video">Video</string>
+    <string name="gallery_range">Select range</string>
+    <string name="gallery_range_cancel">Cancel range</string>
+    <string name="gallery_range_hint">Tap the last item to select everything between it and the last selected item.</string>
+    <string name="gallery_preview_selected">Preview selected</string>
+    <string name="gallery_share">Share selection</string>
+    <string name="gallery_checking_share">Checking access…</string>
+    <string name="gallery_clear_selection">Clear selection</string>
+    <string name="gallery_review_title">Review unavailable items</string>
+    <string name="gallery_review_body">These items can no longer be opened. Nothing was shared.</string>
+    <string name="gallery_remove_unavailable">Remove unavailable</string>
+    <string name="gallery_cannot_share">Could not open the share chooser.</string>
+    <string name="gallery_no_video_player">No video player could open this item.</string>
+    <string name="gallery_viewer_select">Select this image</string>
+    <string name="gallery_viewer_deselect">Remove this image from selection</string>
+    <plurals name="gallery_selected">
+        <item quantity="one">%d selected</item>
+        <item quantity="other">%d selected</item>
+    </plurals>
 </resources>

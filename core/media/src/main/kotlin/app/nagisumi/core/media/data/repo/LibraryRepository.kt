@@ -408,6 +408,9 @@ class LibraryRepository(
     fun images(newestFirst: Boolean, showHidden: Boolean) =
         mediaDao.observeImages(newestFirst, showHidden)
 
+    fun gallery(newestFirst: Boolean, showHidden: Boolean) =
+        mediaDao.observeGallery(newestFirst, showHidden)
+
     fun liked(showHidden: Boolean) = mediaDao.observeLiked(showHidden)
     fun history(showHidden: Boolean) = mediaDao.observeHistory(showHidden)
     fun hidden() = mediaDao.observeHidden()

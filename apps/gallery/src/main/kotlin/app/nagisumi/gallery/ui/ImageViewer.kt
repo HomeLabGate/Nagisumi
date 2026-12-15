@@ -92,7 +92,18 @@ internal fun IndexedImageViewer(
         val pages = remember(indexed) {
             indexed.map { ViewerImage(Uri.parse(it.uri), it.name, stableKey = it.id.toString()) }
         }
-        ImageViewer(pages, requestedKey = id.toString(), onBack = onBack)
+        val selection by model.selection.collectAsStateWithLifecycle()
+        ImageViewer(pages, requestedKey = id.toString(), onBack = onBack) { current ->
+            val entry = remember(indexed, current) { indexed.firstOrNull { it.id.toString() == current } }
+            if (entry != null) {
+                androidx.compose.material3.TextButton(onClick = { model.toggleSelection(entry) }) {
+                    Text(stringResource(
+                        if (entry.id in selection.chosen) R.string.gallery_viewer_deselect
+                        else R.string.gallery_viewer_select,
+                    ))
+                }
+            }
+        }
     }
 }
 
@@ -101,6 +112,7 @@ internal fun ImageViewer(
     images: List<ViewerImage>,
     requestedKey: String? = images.firstOrNull()?.stableKey,
     onBack: () -> Unit,
+    selectionAction: (@Composable (String) -> Unit)? = null,
 ) {
     val pageKeys = remember(images) { images.map(ViewerImage::stableKey) }
     var selectedKey by rememberSaveable(requestedKey) { mutableStateOf(requestedKey) }
@@ -127,7 +139,10 @@ internal fun ImageViewer(
     // An index is valid only for this exact ordering. On a replacement list, start
     // at the saved media key before composing any page from the new list.
     key(requestedKey, pageKeys) {
-        ViewerPages(images, selectedIndex, showControls, { showControls = !showControls }, onBack) { page ->
+        ViewerPages(
+            images, selectedIndex, showControls, { showControls = !showControls }, onBack,
+            selectionAction,
+        ) { page ->
             pageKeys.getOrNull(page)?.let { selectedKey = it }
         }
     }
@@ -140,6 +155,7 @@ private fun ViewerPages(
     showControls: Boolean,
     toggleControls: () -> Unit,
     onBack: () -> Unit,
+    selectionAction: (@Composable (String) -> Unit)?,
     onSettledPage: (Int) -> Unit,
 ) {
     val pager = rememberPagerState(initialPage = initialPage) { images.size }
@@ -175,7 +191,11 @@ private fun ViewerPages(
                 },
             )
         }
-        if (showControls) ViewerToolbar(Modifier.align(Alignment.TopCenter), title, onBack)
+        if (showControls) {
+            ViewerToolbar(Modifier.align(Alignment.TopCenter), title, onBack) {
+                if (current != null) selectionAction?.invoke(current.stableKey)
+            }
+        }
         if (showControls && images.size > 1 && current != null) Text(
             stringResource(R.string.gallery_image_position, pager.currentPage + 1, images.size),
             Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
@@ -296,7 +316,12 @@ private fun ZoomableViewerPage(
 }
 
 @Composable
-private fun ViewerToolbar(modifier: Modifier, title: String, onBack: () -> Unit) {
+private fun ViewerToolbar(
+    modifier: Modifier,
+    title: String,
+    onBack: () -> Unit,
+    action: @Composable () -> Unit = {},
+) {
     Row(
         modifier.statusBarsPadding().fillMaxWidth().padding(NgSpace.m).chromeGlass(NgRadius.Pill),
         verticalAlignment = Alignment.CenterVertically,
@@ -314,5 +339,6 @@ private fun ViewerToolbar(modifier: Modifier, title: String, onBack: () -> Unit)
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+        action()
     }
 }

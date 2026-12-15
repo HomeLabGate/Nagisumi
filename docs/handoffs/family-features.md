@@ -164,12 +164,17 @@ When the feature already exists in part, reproduce its gaps first and retain the
 
 ### C19 · Ema · Select across a photo timeline
 
-- [ ] Extend PicturesScreen and the C2 viewer with date groups, range selection and a count.
+- [x] Extend PicturesScreen and the C2 viewer with date groups, range selection and a count.
   Share just the selected items through the system chooser. Preserve selection by media ID
   when returning from a viewer or when the album reorders. See task 111.
 - **Pass when** 500 fictional photos and videos span two albums and three dates. Revoke one
   grant mid-selection. Show the missing item, require review and never substitute a neighbor.
   Verify partial access, cancelled sharing and a missing video player with a stub.
+  Verified on A54, then on a clean Android 13 emulator with 500 fictional items.
+  Selection survived viewer return and reorder; a revoked URI required explicit
+  review, and the chooser stub received only the two remaining IDs. Cancelling it
+  retained selection, and an unavailable video player showed a recovery message.
+  The test app requested no broad media permissions. Unit tests and lint passed.
 
 ### C20 · Todana · Resolve copy and move conflicts
 

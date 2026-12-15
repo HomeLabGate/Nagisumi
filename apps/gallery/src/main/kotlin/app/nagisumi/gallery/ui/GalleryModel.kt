@@ -3,6 +3,9 @@
 package app.nagisumi.gallery.ui
 
 import android.net.Uri
+import app.nagisumi.core.media.data.db.MediaEntity
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import android.provider.DocumentsContract
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -22,6 +25,23 @@ internal class GalleryModel(private val container: AppContainer) : ViewModel() {
     val failed = operationFailed.asStateFlow()
 
     fun images(newest: Boolean) = library.images(newest, showHidden = false)
+
+    fun timeline(newest: Boolean) = library.gallery(newest, showHidden = false)
+
+    private val selected = MutableStateFlow(TimelineSelection())
+    val selection = selected.asStateFlow()
+
+    fun toggleSelection(item: MediaEntity) = selected.update { it.toggle(item) }
+
+    fun selectRange(items: List<MediaEntity>, end: MediaEntity) =
+        selected.update { it.range(items, end) }
+
+    fun clearSelection() { selected.value = TimelineSelection() }
+
+    fun removeUnavailable(ids: Set<Long>) = selected.update { it.remove(ids) }
+
+    suspend fun currentSelectionItems(): List<MediaEntity> = timeline(true).first()
+
 
     fun setNewestFirst(newest: Boolean) = update {
         container.settings.setPicturesNewestFirst(newest)

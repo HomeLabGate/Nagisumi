@@ -151,11 +151,16 @@ When the feature already exists in part, reproduce its gaps first and retain the
 
 ### C18 · Wallpapers · Preview before applying
 
-- [ ] In the C1 gallery, open a full-screen preview for either collection. Toggle a fictional
+- [x] In the C1 gallery, open a full-screen preview for either collection. Toggle a fictional
   clock and icon overlay to judge legibility, then choose Home, Lock or Both. Preview alone
   never writes. Keep the artwork and provider contract intact.
 - **Pass when** swiping designs, rotating and backing out make zero writes. A stub records
   one chosen destination on Apply and permits retry. Test real writes only on an emulator.
+  Verified with a no-write A54 fixture and then a clean Android 13 emulator. Preview,
+  swipe, rotation, overlays, destination selection and cancel wrote nothing on A54;
+  explicit Apply and retry each reached the chosen stub destination once. In the
+  emulator, Lock preserved Home, Home preserved Lock, and Both shared one image.
+  Unit tests, lint and privacy checks passed; artwork and provider unchanged.
 
 ### C19 · Ema · Select across a photo timeline
 

@@ -19,16 +19,14 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -40,17 +38,14 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
  * Wallpaper pack entry point (task 097). The launcher reads the pack
- * through [WallpaperProvider]; opening the app itself shows both
- * collections and applies a wallpaper directly.
+ * through [WallpaperProvider]; opening the app itself previews either
+ * collection and applies only after a destination is confirmed.
  */
 class MainActivity : ComponentActivity() {
     private val galleryState by viewModels<WallpaperGalleryState>()
@@ -74,10 +69,17 @@ private fun WallpaperGallery(state: WallpaperGalleryState) {
             runCatching { WallpaperIndex.load(context) }.getOrDefault(emptyList())
         }
     }
+    val selected = state.selected
+    val designs = collections.firstOrNull { it.id == selected?.collection }?.wallpapers
+    if (selected != null && !designs.isNullOrEmpty()) {
+        WallpaperPreview(designs, selected, state)
+        return
+    }
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black)
+            .safeDrawingPadding()
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -116,53 +118,6 @@ private fun WallpaperGallery(state: WallpaperGalleryState) {
                 }
             }
         }
-        val result = state.status
-        if (result != null) {
-            Text(
-                text = when (result) {
-                    ApplyResult.APPLIED -> stringResource(R.string.applied)
-                    ApplyResult.BUSY -> stringResource(R.string.apply_busy)
-                    ApplyResult.FAILED -> stringResource(R.string.apply_failed)
-                },
-                color = Color.White,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            )
-        }
-        Button(
-            onClick = state::chooseTarget,
-            enabled = state.selected != null && !state.applying,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text(stringResource(when {
-                state.applying -> R.string.applying
-                result == ApplyResult.FAILED || result == ApplyResult.BUSY -> R.string.retry_apply
-                else -> R.string.apply
-            }))
-        }
-    }
-    if (state.choosing) {
-        AlertDialog(
-            onDismissRequest = state::dismissTarget,
-            title = { Text(stringResource(R.string.apply_target_title)) },
-            text = {
-                Column {
-                    TextButton(onClick = { state.apply(context, WallpaperTarget.HOME) }) {
-                        Text(stringResource(R.string.apply_home))
-                    }
-                    TextButton(onClick = { state.apply(context, WallpaperTarget.LOCK) }) {
-                        Text(stringResource(R.string.apply_lock))
-                    }
-                    TextButton(onClick = { state.apply(context, WallpaperTarget.BOTH) }) {
-                        Text(stringResource(R.string.apply_both))
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = state::dismissTarget) {
-                    Text(stringResource(android.R.string.cancel))
-                }
-            },
-        )
     }
 }
 

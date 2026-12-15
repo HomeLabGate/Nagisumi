@@ -12,8 +12,10 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
 
 /** Applying a wallpaper can recreate the activity when system colors change. */
-internal class WallpaperGalleryState : ViewModel() {
-    private val applier = WallpaperApplier()
+internal class WallpaperGalleryState(
+    private val writeWallpaper: suspend (Context, WallpaperEntry, WallpaperTarget) -> ApplyResult =
+        WallpaperApplier()::applyWallpaper,
+) : ViewModel() {
 
     var selected by mutableStateOf<WallpaperEntry?>(null)
         private set
@@ -31,24 +33,44 @@ internal class WallpaperGalleryState : ViewModel() {
         }
     }
 
-    fun chooseTarget() {
-        if (!applying && selected != null) choosing = true
+    var destination by mutableStateOf<WallpaperTarget?>(null)
+        private set
+
+    fun closePreview() {
+        if (applying) return
+        dismissTarget()
+        selected = null
+        status = null
+    }
+
+    fun chooseTarget(entry: WallpaperEntry) {
+        if (!applying) {
+            select(entry)
+            destination = null
+            choosing = true
+        }
+    }
+
+    fun selectTarget(target: WallpaperTarget) {
+        if (choosing) destination = target
     }
 
     fun dismissTarget() {
         choosing = false
+        destination = null
     }
 
-    fun apply(context: Context, target: WallpaperTarget) {
+    fun apply(context: Context) {
         val entry = selected ?: return
+        val target = destination ?: return
         if (applying || !choosing) return
-        choosing = false
+        dismissTarget()
         applying = true
         status = null
         val app = context.applicationContext
         viewModelScope.launch {
             try {
-                status = applier.applyWallpaper(app, entry, target)
+                status = writeWallpaper(app, entry, target)
             } finally {
                 applying = false
             }

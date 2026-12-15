@@ -368,6 +368,8 @@ fun HomeRoot(
             val library = remember(settings, apps) {
                 settings.simpleLibrary(apps, Locale.getDefault())
             }
+            val opened = grid.folders.entries.firstOrNull { it.value.folder.id == openFolderId }
+            val folderVisible = opened != null && editFolderId == null
             SimpleHomeScreen(
                 showLabels = settings.simpleHomeLabels,
                 apps = pageApps,
@@ -414,7 +416,7 @@ fun HomeRoot(
                     )
                 }) else null,
                 modifier = Modifier.semantics {
-                    if (simpleSearchOpen) hideFromAccessibility()
+                    if (simpleSearchOpen || folderVisible) hideFromAccessibility()
                 },
                 dock = {
                     Dock(
@@ -442,7 +444,6 @@ fun HomeRoot(
                 },
             )
             if (editor.editing) SimpleMoveSheet(editor, pageApps)
-            val opened = grid.folders.entries.firstOrNull { it.value.folder.id == openFolderId }
             LaunchedEffect(openFolderId, opened, editFolderId) {
                 if (openFolderId != null && opened == null && editFolderId == null) {
                     openFolderId = null

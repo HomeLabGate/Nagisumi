@@ -3,14 +3,25 @@
 package app.nagisumi.home.ui.home
 
 import android.graphics.Rect
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -33,23 +44,29 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.nagisumi.core.design.components.GlassSheet
 import app.nagisumi.core.design.theme.NgColors
+import app.nagisumi.core.design.theme.NgMotion
 import app.nagisumi.core.design.theme.NgRadius
 import app.nagisumi.core.design.theme.NgSpace
 import app.nagisumi.core.design.theme.NgType
@@ -112,25 +129,95 @@ internal fun SimpleHomeOpenFolder(
     onMove: (() -> Unit)?,
     onDismiss: () -> Unit,
 ) {
-    GlassSheet(onDismiss = onDismiss) {
-        Text(entry.folder.name, style = NgType.title, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        Row {
-            TextButton(onClick = onEdit) { Text(stringResource(R.string.simple_folder_edit)) }
-            if (onMove != null) {
-                TextButton(onClick = onMove) { Text(stringResource(R.string.simple_folder_move_tile)) }
-            }
-        }
-        val duplicateNames = entry.apps.groupingBy { it.label }.eachCount()
-        LazyColumn(Modifier.weight(1f, fill = false)) {
-            items(entry.apps, key = { it.key.serialize() }) { app ->
-                val profile = if ((duplicateNames[app.label] ?: 0) > 1) folderProfile(app) else null
-                if (onLaunch == null) {
-                    Text(app.label, modifier = Modifier.padding(NgSpace.m))
-                } else {
-                    AppListRow(
-                        app, iconLoader, { key, _ -> onLaunch(key, null) },
-                        onLongPress = null, secondaryLabel = profile,
+    val close by rememberUpdatedState(onDismiss)
+    val focus = remember { FocusRequester() }
+    val visible = remember { MutableTransitionState(false).apply { targetState = true } }
+    val duplicateNames = remember(entry.apps) { entry.apps.groupingBy { it.label }.eachCount() }
+    val reducedMotion = NgMotion.rememberReduced()
+    val name = entry.folder.name
+    BackHandler(onBack = close)
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val maxSheetHeight = maxHeight * 0.85f
+        Box(
+            Modifier.fillMaxSize()
+                .background(NgColors.Background.copy(alpha = 0.55f))
+                .clearAndSetSemantics {}
+                .clickable(interactionSource = null, indication = null, onClick = close),
+        )
+        // Stay in the Home window: opening a folder should not attach a second Compose root.
+        AnimatedVisibility(
+            visibleState = visible,
+            modifier = Modifier.align(Alignment.BottomCenter),
+            enter = if (reducedMotion) EnterTransition.None
+                else slideInVertically { height -> height } + fadeIn(),
+        ) {
+            Column(
+                Modifier.fillMaxWidth().heightIn(max = maxSheetHeight)
+                    .clip(NgRadius.Sheet)
+                    .background(NgColors.SurfaceHigh)
+                    // Prevent taps on unoccupied sheet space reaching the scrim.
+                    .pointerInput(Unit) {
+                        awaitPointerEventScope { while (true) awaitPointerEvent() }
+                    }
+                    .semantics {
+                        paneTitle = name
+                        isTraversalGroup = true
+                    }
+                    .focusProperties { onExit = { cancelFocusChange() } }
+                    .focusGroup()
+                    .navigationBarsPadding()
+                    .padding(horizontal = NgSpace.screenH, vertical = NgSpace.s),
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().pointerInput(Unit) {
+                        val threshold = NgSpace.xxl.toPx()
+                        var displacement = 0f
+                        detectVerticalDragGestures(
+                            onDragStart = { displacement = 0f },
+                            onDragEnd = { if (displacement >= threshold) close() },
+                        ) { _, amount -> displacement += amount }
+                    },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        name,
+                        style = NgType.title,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
                     )
+                    IconButton(onClick = close, modifier = Modifier.focusRequester(focus)) {
+                        Icon(
+                            Icons.Outlined.Close,
+                            contentDescription = stringResource(android.R.string.cancel),
+                        )
+                    }
+                }
+                LaunchedEffect(Unit) { focus.requestFocus() }
+                Row {
+                    TextButton(onClick = onEdit) {
+                        Text(stringResource(R.string.simple_folder_edit))
+                    }
+                    if (onMove != null) {
+                        TextButton(onClick = onMove) {
+                            Text(stringResource(R.string.simple_folder_move_tile))
+                        }
+                    }
+                }
+                LazyColumn(Modifier.weight(1f, fill = false)) {
+                    items(entry.apps, key = { it.key.serialize() }) { app ->
+                        val profile = if ((duplicateNames[app.label] ?: 0) > 1) {
+                            folderProfile(app)
+                        } else null
+                        if (onLaunch == null) {
+                            Text(app.label, modifier = Modifier.padding(NgSpace.m))
+                        } else {
+                            AppListRow(
+                                app, iconLoader, { key, _ -> onLaunch(key, null) },
+                                onLongPress = null, secondaryLabel = profile,
+                            )
+                        }
+                    }
                 }
             }
         }

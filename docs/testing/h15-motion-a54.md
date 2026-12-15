@@ -74,3 +74,34 @@ Cells show missed deadlines / total frames · p99 per run.
 - Accessibility labels and actions were checked through the hierarchy; spoken
   TalkBack output was not verified. Keep that H15 check and broader tasks 119 and
   121 open, including native voice and release upgrade verification.
+
+## Folder-opening follow-up
+
+The folder opens in the existing Home window instead of attaching a separate
+Material bottom-sheet window. Editing still uses the shared modal. The folder pane
+has its own accessibility title, keeps background Home controls out of the hierarchy
+while open, and skips entry motion when Remove animations is set.
+
+On the same USB A54, repeated the two-member synthetic folder case on matched
+non-debuggable builds. Warm order alternated over five pairs, with one cold
+process sample per variant. Each cell is missed deadlines / frames · p99.
+
+| Run | Separate window | In-window sheet |
+| --- | --- | --- |
+| Cold | 31/77 · 125 ms | 3/42 · 57 ms |
+| Warm 1 | 9/101 · 81 ms | 4/48 · 40 ms |
+| Warm 2 | 10/102 · 81 ms | 6/47 · 31 ms |
+| Warm 3 | 15/98 · 77 ms | 4/48 · 34 ms |
+| Warm 4 | 13/96 · 113 ms | 4/48 · 36 ms |
+| Warm 5 | 10/100 · 89 ms | 4/48 · 36 ms |
+
+Warm pooled misses fell from 57/497 (11.5%) to 22/239 (9.2%), and the
+median of the five p99s fell from 81 ms to 36 ms. The entry duration and
+window arrangement changed together; the data does not isolate those two effects.
+A single cold sample per variant is not a startup benchmark.
+
+On the A54 and a clean Android 13 emulator with reduced motion, verified accessibility
+isolation, Tab, Edit/Cancel, system Back, outside tap, swipe-down dismissal and
+launch/return to the grid. Unit tests, lint and privacy checks passed. QA packages were
+removed and Standard Home remained the phone's default. Spoken TalkBack remains a
+separate unverified check.

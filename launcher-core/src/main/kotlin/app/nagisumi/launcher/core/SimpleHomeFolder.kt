@@ -42,7 +42,7 @@ fun LauncherSettings.simpleHomeGrid(visibleApps: List<AppEntry>): SimpleHomeGrid
         if (folder != null) {
             AppEntry(key, folder.folder.name, key.packageName, key.activityName, key.userId, false)
         } else {
-            entries[key]?.takeUnless { key in grouped }
+            entries[key]?.takeUnless { key in grouped || key in simpleOffPage }
         }
     }
     return SimpleHomeGrid(tiles, folders)

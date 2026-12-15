@@ -291,6 +291,16 @@
     <string name="voice_section_rewrite_model">Rewrite model</string>
     <string name="settings_simple_home">Simple Home</string>
     <string name="settings_simple_home_summary">Show apps on Home. Swipe up from the bottom panel to see widgets and settings.</string>
+    <string name="simple_library_title">App Library</string>
+    <string name="simple_library_help">Removing a shortcut only takes it off Simple Home pages. The app stays here. Hide removes it from launcher lists; uninstall removes the app.</string>
+    <string name="simple_library_on_page">On an app page</string>
+    <string name="simple_library_only">Only in App Library</string>
+    <string name="simple_library_in_dock">In the dock</string>
+    <string name="simple_library_in_folder">In a folder</string>
+    <string name="simple_library_profile_location">%1$s · %2$s</string>
+    <string name="simple_library_remove_shortcut">Remove shortcut from pages</string>
+    <string name="simple_library_remove_action">Remove %1$s from pages</string>
+    <string name="simple_library_add_action">Add %1$s back to pages</string>
     <string name="simple_folder_new">Create folder</string>
     <string name="simple_folder_edit">Edit folder</string>
     <string name="simple_folder_name">Folder name</string>

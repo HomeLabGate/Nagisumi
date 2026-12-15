@@ -59,6 +59,7 @@ class AppMenuActions(
     val onReplaceDock: ((MenuTarget) -> Unit)? = null,
     val onEditHome: (() -> Unit)? = null,
     val onCreateFolder: ((MenuTarget) -> Unit)? = null,
+    val onRemovePageShortcut: ((MenuTarget) -> Unit)? = null,
 )
 
 /** Glass context menu anchored under (or over) the long-pressed icon. */
@@ -97,6 +98,12 @@ fun AppMenu(
             if (!target.inDock) {
                 actions.onCreateFolder?.let { create ->
                     MenuRow(stringResource(R.string.simple_folder_new), done { create(target) })
+                }
+                actions.onRemovePageShortcut?.let { remove ->
+                    MenuRow(
+                        stringResource(R.string.simple_library_remove_shortcut),
+                        done { remove(target) },
+                    )
                 }
             }
             MenuRow(stringResource(R.string.menu_app_info), done { actions.onAppInfo(target) })

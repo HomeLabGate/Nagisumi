@@ -62,8 +62,10 @@ import app.nagisumi.launcher.core.DockSurface
 import app.nagisumi.launcher.core.SimpleAppOrder
 import app.nagisumi.launcher.core.SimpleHomeGrid
 import app.nagisumi.launcher.core.simpleHomeGrid
+import app.nagisumi.launcher.core.simpleLibrary
 import app.nagisumi.launcher.core.planDockAssignment
 import java.io.IOException
+import java.util.Locale
 import java.util.UUID
 import kotlinx.coroutines.launch
 
@@ -281,6 +283,9 @@ fun HomeRoot(
                 folderSeed = target.key.serialize()
                 editFolderId = ""
             }) else null,
+            onRemovePageShortcut = if (dockSurface == DockSurface.Simple) ({ target ->
+                viewModel.setSimplePageShortcut(target.key, show = false)
+            }) else null,
             onReplaceDock = if (dockSurface == DockSurface.Simple) ({ target ->
                 activeDock.indexOf(target.key).takeIf { it >= 0 }?.let { chooseDockSlot(it, true) }
             }) else null,
@@ -353,6 +358,9 @@ fun HomeRoot(
                 val entries = gridApps.associateBy { it.key }
                 SimpleAppOrder.visible(draft, entries.keys.toList()).mapNotNull(entries::get)
             }
+            val library = remember(settings, apps) {
+                settings.simpleLibrary(apps, Locale.getDefault())
+            }
             SimpleHomeScreen(
                 showLabels = settings.simpleHomeLabels,
                 apps = pageApps,
@@ -367,6 +375,14 @@ fun HomeRoot(
                 onOpenSearch = if (editor.editing) null else ({ simpleSearchOpen = true }),
                 editor = editor,
                 folders = grid.folders,
+                library = if (editor.editing) null else ({
+                    SimpleHomeLibrary(
+                        entries = library,
+                        iconLoader = viewModel.iconLoader,
+                        onLaunch = { key, bounds -> launchApp(key, bounds) },
+                        onShowShortcut = viewModel::setSimplePageShortcut,
+                    )
+                }),
                 onOpenFolder = { openFolderId = it },
                 editToolbar = if (editor.editing) ({
                     SimpleOrderToolbar(

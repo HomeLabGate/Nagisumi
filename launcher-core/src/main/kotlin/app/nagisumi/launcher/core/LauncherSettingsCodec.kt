@@ -41,6 +41,7 @@ object LauncherSettingsCodec {
         val simpleDock: List<String?>? = null,
         val simpleOrder: List<String> = emptyList(),
         val simpleHomeFolders: List<StoredFolder> = emptyList(),
+        val simpleOffPage: List<String> = emptyList(),
         val schemaVersion: Int = LauncherSettings.SCHEMA_VERSION,
     )
 
@@ -68,6 +69,7 @@ object LauncherSettingsCodec {
             simpleHomeFolders = settings.simpleHomeFolders.map {
                 StoredFolder(it.id, it.name, it.members.map(AppKey::serialize), it.anchor?.serialize())
             },
+            simpleOffPage = settings.simpleOffPage.map(AppKey::serialize),
             schemaVersion = settings.schemaVersion,
         ),
     )
@@ -103,6 +105,7 @@ object LauncherSettingsCodec {
             simpleDock = simpleDock,
             simpleOrder = stored.simpleOrder.mapNotNull(AppKey::parse).distinct(),
             simpleHomeFolders = decodeFolders(stored.simpleHomeFolders),
+            simpleOffPage = stored.simpleOffPage.mapNotNull(AppKey::parse).toSet(),
             dockSize = size,
             dockInitialized = stored.dockInitialized,
             homePromptDismissed = stored.homePromptDismissed,

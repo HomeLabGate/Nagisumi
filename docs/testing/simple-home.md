@@ -99,3 +99,19 @@ role changes are introduced.
 - Debug build, lint, privacy guard and 130 launcher unit tests passed.
 - The final clean Android 17 emulator passed the complete same fixture after the A54.
   Spoken names were checked through the accessibility hierarchy, not audio playback.
+
+## H13 App Library verification (2026-12-15)
+
+- The final Simple Home page lists visible apps by name, including apps in folders or
+  the dock. Remove shortcut only affects the app pages; the app stays installed and
+  remains searchable here. Add it back from the library without altering its saved
+  order. Global Hide remains separate.
+- On the A54, the library-only state survived relaunch and restored to the grid. Search
+  correctly kept dock and folder entries, separated identical labels across profiles,
+  and excluded a hidden fixture. Profile removal/restoration and a completely empty
+  library remained on the library page.
+- Hardware keyboard Tab moved from the field to a result and Enter hit the fictional
+  launcher. A real rightward swipe advanced a page in the RTL fixture. The test app
+  was removed and the Android default was unchanged.
+- The same final clean Android 17 emulator check passed after the A54. Debug build,
+  lint, privacy guard and 133 launcher unit tests passed.

@@ -99,12 +99,13 @@ and [Home customization plan](../design/HOME_CUSTOMIZATION.md).
 
 ### H13 · Browse the App Library
 
-- [ ] After H10 and H11, add a final library page with a searchable alphabetical list.
+- [x] After H10 and H11, add a final library page with a searchable alphabetical list.
   Let users remove a shortcut from the pages and add it back from the library. Explain the
   distinction between removing a shortcut, hiding an app everywhere and uninstalling it.
 - **Pass when** the library includes each visible app once, including dock and folder members.
   A removed shortcut stays off pages after restart. Hidden apps never surface. Check no
   visible apps, profile changes, keyboard navigation and RTL paging.
+  Verified 2026-12-15 on A54 and a clean emulator; see [H13 results](../testing/simple-home.md#h13-app-library-verification-2026-12-15).
 
 ### H14 · Give widgets a place beside page one
 

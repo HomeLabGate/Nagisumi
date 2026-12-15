@@ -100,6 +100,7 @@ internal fun SimpleHomeScreen(
     editToolbar: (@Composable () -> Unit)? = null,
     folders: Map<AppKey, VisibleSimpleHomeFolder> = emptyMap(),
     onOpenFolder: (String) -> Unit = {},
+    library: (@Composable () -> Unit)? = null,
 ) {
     val openPanel by rememberUpdatedState(onOpenPanel)
     Column(
@@ -120,6 +121,7 @@ internal fun SimpleHomeScreen(
             editor = editor,
             folders = folders,
             onOpenFolder = onOpenFolder,
+            library = library,
         )
         dock?.invoke()
         if (editToolbar != null) {
@@ -168,13 +170,14 @@ private fun SimpleHomePages(
     editor: SimpleOrderEditor? = null,
     folders: Map<AppKey, VisibleSimpleHomeFolder> = emptyMap(),
     onOpenFolder: (String) -> Unit = {},
+    library: (@Composable () -> Unit)? = null,
 ) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val keys = remember(apps) { apps.map { it.key } }
         var anchor by rememberSaveable(desktopRequest) { mutableStateOf<String?>(null) }
+        var showingLibrary by rememberSaveable(desktopRequest) { mutableStateOf(false) }
         val reduced = NgMotion.rememberReduced()
         val scope = rememberCoroutineScope()
-        val openSearch by rememberUpdatedState(onOpenSearch)
         val columns = (maxWidth / SimpleHomeCellMinWidth).toInt().coerceIn(1, 4)
         val labelHeight = if (showLabels) {
             with(LocalDensity.current) { NgType.label.lineHeight.toDp() } + NgSpace.xs
@@ -185,12 +188,17 @@ private fun SimpleHomePages(
         val layout = remember(keys, columns, rows) { SimplePageLayout(keys, columns * rows) }
         var lastCapacity by rememberSaveable { mutableIntStateOf(layout.capacity) }
         SideEffect { editor?.capacity = layout.capacity }
+        val libraryIndex = layout.pageCount
+        val hasLibrary = library != null
+        val pages = layout.pageCount + if (hasLibrary) 1 else 0
         val pager = rememberPagerState(
-            initialPage = layout.pageFor(anchor?.let { AppKey.parse(it) }, 0),
-        ) { layout.pageCount }
+            initialPage = if (showingLibrary && hasLibrary) libraryIndex
+            else layout.pageFor(anchor?.let { AppKey.parse(it) }, 0),
+        ) { pages }
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-            LaunchedEffect(layout, desktopRequest) {
+            LaunchedEffect(layout, desktopRequest, hasLibrary) {
                 val target = when {
+                    showingLibrary && hasLibrary -> libraryIndex
                     editor?.editing == true && lastCapacity == layout.capacity ->
                         pager.settledPage.coerceIn(0, layout.pageCount - 1)
                     anchor == null -> 0
@@ -199,6 +207,8 @@ private fun SimpleHomePages(
                 lastCapacity = layout.capacity
                 pager.scrollToPage(target)
                 snapshotFlow { pager.settledPage }.collect { page ->
+                    showingLibrary = hasLibrary && page == libraryIndex
+                    if (showingLibrary) return@collect
                     val pageKeys = layout.keysOn(page)
                     if (pageKeys.none { it.serialize() == anchor }) {
                         anchor = pageKeys.firstOrNull()?.serialize()
@@ -208,21 +218,6 @@ private fun SimpleHomePages(
             HorizontalPager(
                 state = pager,
                 modifier = Modifier.weight(1f).fillMaxWidth().then(
-                    if (onOpenSearch == null) Modifier else Modifier.pointerInput(Unit) {
-                        val threshold = NgSpace.xxl.toPx()
-                        var drag = 0f
-                        var fired = false
-                        detectVerticalDragGestures(
-                            onDragStart = { drag = 0f; fired = false },
-                        ) { _, amount ->
-                            drag += amount
-                            if (!fired && drag > threshold) {
-                                fired = true
-                                openSearch?.invoke()
-                            }
-                        }
-                    },
-                ).then(
                     if (editor?.editing == true) {
                         Modifier.simpleReorderGesture(editor, pager, layout, columns, rowHeight)
                     } else Modifier,
@@ -230,7 +225,13 @@ private fun SimpleHomePages(
                 userScrollEnabled = editor?.dragged == null,
                 verticalAlignment = Alignment.Top,
             ) { page ->
-                Column(Modifier.fillMaxWidth().padding(top = NgSpace.m)) {
+                if (page == libraryIndex && library != null) {
+                    library()
+                    return@HorizontalPager
+                }
+                Column(
+                    Modifier.fillMaxSize().simpleSearchPull(onOpenSearch).padding(top = NgSpace.m),
+                ) {
                     val start = page * layout.capacity
                     if (apps.isEmpty()) {
                         BasicText(
@@ -278,7 +279,7 @@ private fun SimpleHomePages(
                     }
                 }
             }
-            val page = pager.currentPage.coerceIn(0, layout.pageCount - 1)
+            val page = pager.currentPage.coerceIn(0, pages - 1)
             fun moveTo(target: Int) {
                 scope.launch {
                     if (reduced) pager.scrollToPage(target) else pager.animateScrollToPage(target)
@@ -295,11 +296,11 @@ private fun SimpleHomePages(
                     )
                 }
                 BasicText(
-                    stringResource(R.string.simple_home_page_count, page + 1, layout.pageCount),
+                    stringResource(R.string.simple_home_page_count, page + 1, pages),
                     style = NgType.label.copy(color = NgColors.TextPrimary),
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
-                IconButton(onClick = { moveTo(page + 1) }, enabled = page < layout.pageCount - 1) {
+                IconButton(onClick = { moveTo(page + 1) }, enabled = page < pages - 1) {
                     Icon(
                         Icons.AutoMirrored.Filled.ArrowForward,
                         contentDescription = stringResource(R.string.simple_home_next_page),
@@ -313,6 +314,25 @@ private fun SimpleHomePages(
                         )
                     }
                 }
+            }
+        }
+    }
+}
+
+/** Pull only on the app page body; lists, widget pages and the system edges keep their gestures. */
+@Composable
+private fun Modifier.simpleSearchPull(onOpen: (() -> Unit)?): Modifier {
+    val open by rememberUpdatedState(onOpen)
+    if (onOpen == null) return this
+    return pointerInput(Unit) {
+        val threshold = NgSpace.xxl.toPx()
+        var drag = 0f
+        var fired = false
+        detectVerticalDragGestures(onDragStart = { drag = 0f; fired = false }) { _, amount ->
+            drag += amount
+            if (!fired && drag > threshold) {
+                fired = true
+                open?.invoke()
             }
         }
     }

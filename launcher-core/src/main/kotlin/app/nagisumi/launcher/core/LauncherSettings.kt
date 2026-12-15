@@ -40,6 +40,8 @@ data class LauncherSettings(
     /** Fixed Simple Home order by activity and user profile. */
     val simpleOrder: List<AppKey> = emptyList(),
     val simpleHomeFolders: List<SimpleHomeFolder> = emptyList(),
+    /** Library-only shortcuts, distinct from the global hidden-app set. */
+    val simpleOffPage: Set<AppKey> = emptySet(),
     val schemaVersion: Int = SCHEMA_VERSION,
 ) {
     /** The label to show: the user's rename when set, else the system label. */

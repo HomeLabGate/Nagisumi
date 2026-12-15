@@ -612,6 +612,7 @@ internal fun AppListRow(
     dockSlot: Int? = null,
     pickingSlot: Int? = null,
     secondaryLabel: String? = null,
+    modifier: Modifier = Modifier,
 ) {
     val bounds = remember { AppBounds() }
     val alreadyHere = dockSlot != null && dockSlot == pickingSlot
@@ -622,7 +623,7 @@ internal fun AppListRow(
     val description = badge?.let { stringResource(R.string.dock_app_with_pin, app.label, it) }
         ?: app.label
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .clip(NgRadius.Small)

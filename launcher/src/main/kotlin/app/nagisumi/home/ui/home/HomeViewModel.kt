@@ -28,6 +28,7 @@ import app.nagisumi.launcher.core.SettingsBackup
 import app.nagisumi.launcher.core.SimpleAppOrder
 import app.nagisumi.launcher.core.simpleHomeGrid
 import app.nagisumi.launcher.core.withSimpleHomeFolder
+import app.nagisumi.launcher.core.withSimplePageShortcut
 import app.nagisumi.launcher.core.withoutSimpleHomeFolder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.combine
@@ -144,6 +145,14 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     fun dissolveSimpleFolder(id: String) {
         edit { if (it.simpleHome) it.withoutSimpleHomeFolder(id) else it }
+    }
+
+    fun setSimplePageShortcut(key: AppKey, show: Boolean) {
+        edit { current ->
+            if (current.simpleHome && visibleApps.value.any { it.key == key }) {
+                current.withSimplePageShortcut(key, show)
+            } else current
+        }
     }
 
     /** Hidden apps, shown on the Hidden apps screen so they can be restored. */

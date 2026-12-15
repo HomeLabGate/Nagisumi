@@ -48,7 +48,9 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.SelectAll
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.automirrored.outlined.ViewList
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -66,6 +68,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -83,6 +86,10 @@ import app.nagisumi.core.files.FileNames
 import app.nagisumi.core.files.FileNode
 import app.nagisumi.core.files.FileSort
 import app.nagisumi.core.files.NodeKind
+import app.nagisumi.core.files.PasteChoice
+import app.nagisumi.core.files.PasteItemResult
+import app.nagisumi.core.files.PastePlan
+import app.nagisumi.core.files.PasteStatus
 import app.nagisumi.files.ui.LocalContainer
 import app.nagisumi.files.ui.ConfirmDialog
 import app.nagisumi.core.design.components.EmptyState
@@ -98,6 +105,7 @@ import app.nagisumi.core.design.components.rememberHaptics
 import app.nagisumi.core.design.theme.NgColors
 import app.nagisumi.core.design.theme.NgRadius
 import app.nagisumi.core.design.theme.NgSpace
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -161,6 +169,9 @@ fun FileBrowserScreen(root: FileNode, onBack: () -> Unit) {
     val files = container.files
     val ctx = LocalContext.current
     val pasteCancelled = stringResource(R.string.files_paste_cancelled)
+    val pasteChecking = stringResource(R.string.files_paste_checking)
+    val pasteUnavailable = stringResource(R.string.files_paste_cannot_review)
+    val pasteStarting = stringResource(R.string.files_paste_starting)
     val haptics = rememberHaptics()
     val scope = rememberCoroutineScope()
     val settings by container.settings.settings.collectAsStateWithLifecycle(Settings())
@@ -173,6 +184,13 @@ fun FileBrowserScreen(root: FileNode, onBack: () -> Unit) {
     var query by rememberSaveable(root.key) { mutableStateOf("") }
     var busy by remember { mutableStateOf<String?>(null) }
     var pasteJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    var plan by remember { mutableStateOf<PastePlan?>(null) }
+    var choices by remember { mutableStateOf<Map<String, PasteChoice>>(emptyMap()) }
+    var confirmReplace by remember { mutableStateOf(false) }
+    var pasteResults by remember { mutableStateOf<List<PasteItemResult>>(emptyList()) }
+    var resultsPlan by remember { mutableStateOf<PastePlan?>(null) }
+    var resultOpen by remember { mutableStateOf(false) }
+
     var sortMenu by remember { mutableStateOf(false) }
     var creating by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf<FileNode?>(null) }
@@ -252,6 +270,122 @@ fun FileBrowserScreen(root: FileNode, onBack: () -> Unit) {
     fun longPress(n: FileNode) { haptics.tick(); selection = selection + n.key }
     fun done(msg: String) { Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show(); refresh++; selection = emptySet() }
 
+    fun preflight(clip: Clipboard, destination: FileNode) {
+        if (busy != null) return
+        scope.launch {
+            busy = pasteChecking
+            try {
+                choices = emptyMap()
+                plan = files.planPaste(clip, destination)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                Toast.makeText(ctx, pasteUnavailable, Toast.LENGTH_LONG).show()
+                resultOpen = pasteResults.isNotEmpty()
+            } finally {
+                busy = null
+            }
+        }
+    }
+
+    fun executePlan(review: PastePlan) {
+        val decisions = choices
+        plan = null
+        confirmReplace = false
+        resultsPlan = review
+        val retained = pasteResults.filter { old ->
+            review.items.none { it.source.key == old.item.source.key }
+        }
+        pasteResults = retained + review.items.map {
+            PasteItemResult(it, PasteStatus.NOT_STARTED)
+        }
+        resultOpen = false
+        pasteJob = scope.launch {
+            busy = pasteStarting
+            try {
+                files.pasteReviewed(
+                    review, decisions,
+                    onProgress = { p ->
+                        Snapshot.withMutableSnapshot {
+                            busy = if (p.totalBytes > 0) {
+                                "${p.name} · ${Fmt.size(ctx, p.doneBytes)} / " +
+                                    Fmt.size(ctx, p.totalBytes)
+                            } else p.name
+                        }
+                    },
+                    onItem = { outcome ->
+                        Snapshot.withMutableSnapshot {
+                            pasteResults = pasteResults.map {
+                                if (it.item.source.key == outcome.item.source.key) outcome else it
+                            }
+                        }
+                    },
+                )
+            } catch (e: CancellationException) {
+                Toast.makeText(ctx, pasteCancelled, Toast.LENGTH_SHORT).show()
+                throw e
+            } finally {
+                busy = null
+                pasteJob = null
+                refresh++
+                resultOpen = true
+            }
+        }
+    }
+
+    BackHandler(enabled = pasteJob != null) { pasteJob?.cancel() }
+    val review = plan
+    if (review != null && !confirmReplace) {
+        PasteReviewDialog(
+            plan = review,
+            choices = choices,
+            onChoice = { id, choice -> choices = choices + (id to choice) },
+            onContinue = {
+                if (PasteChoice.REPLACE in choices.values) confirmReplace = true
+                else executePlan(review)
+            },
+            onDismiss = { plan = null; resultOpen = pasteResults.isNotEmpty() },
+        )
+    }
+    if (review != null && confirmReplace) {
+        AlertDialog(
+            onDismissRequest = { confirmReplace = false },
+            title = { Text(stringResource(R.string.files_confirm_replacement)) },
+            text = {
+                Text(stringResource(
+                    R.string.files_confirm_replacement_body,
+                    choices.values.count { it == PasteChoice.REPLACE },
+                ))
+            },
+            confirmButton = {
+                TextButton(onClick = { executePlan(review) }) {
+                    Text(stringResource(R.string.files_replace))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmReplace = false }) {
+                    Text(stringResource(android.R.string.cancel))
+                }
+            },
+        )
+    }
+    if (resultOpen && pasteResults.isNotEmpty()) {
+        PasteResultsDialog(
+            results = pasteResults,
+            onRetry = {
+                val previous = resultsPlan
+                if (previous != null) {
+                    val remaining = pasteResults.filter(PasteItemResult::canRetry)
+                        .map { it.item.source }
+                    resultOpen = false
+                    preflight(previous.clip.copy(nodes = remaining), previous.target)
+                }
+            },
+            onDismiss = { resultOpen = false; pasteResults = emptyList(); resultsPlan = null },
+        )
+    }
+
+
     GlassScreen(
         title = dir.name,
         collapsed = collapsed,
@@ -330,25 +464,27 @@ fun FileBrowserScreen(root: FileNode, onBack: () -> Unit) {
                             BarAction("Cancel", Icons.Outlined.Close) { selection = emptySet() },
                         ),
                     )
+                } else if (pasteJob != null) {
+                    SelectionBar(listOf(
+                        BarAction(stringResource(android.R.string.cancel), Icons.Outlined.Close) {
+                            pasteJob?.cancel()
+                        },
+                    ))
                 } else clipboard?.let { clip ->
                     SelectionBar(
                         listOf(
-                            BarAction("Paste ${clip.nodes.size} here", Icons.Outlined.ContentPaste, enabled = dir.canWrite && busy == null) {
-                                pasteJob = scope.launch {
-                                    val verb = if (clip.move) "Moving " else "Copying "
-                                    busy = verb.trim() + "…"
-                                    try {
-                                        val r = files.paste(clip, dir) { p ->
-                                            busy = verb + p.name + if (p.totalBytes > 0) " · ${Fmt.size(ctx, p.doneBytes)} of ${Fmt.size(ctx, p.totalBytes)}" else ""
-                                        }
-                                        done(if (r.failed == 0) "Done: ${r.ok} item(s)" else "${r.ok} done, ${r.failed} failed")
-                                    } catch (e: kotlinx.coroutines.CancellationException) {
-                                        done(pasteCancelled)
-                                        throw e
-                                    } finally { busy = null; pasteJob = null }
-                                }
+                            BarAction(
+                                stringResource(R.string.files_paste_here, clip.nodes.size),
+                                Icons.Outlined.ContentPaste,
+                                enabled = dir.canWrite && busy == null,
+                            ) {
+                                pasteResults = emptyList()
+                                resultsPlan = null
+                                preflight(clip, dir)
                             },
-                            BarAction("Cancel", Icons.Outlined.Close) { pasteJob?.cancel() ?: files.setClipboard(null) },
+                            BarAction(stringResource(android.R.string.cancel), Icons.Outlined.Close) {
+                                files.setClipboard(null)
+                            },
                         ),
                     )
                 }

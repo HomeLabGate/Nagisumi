@@ -178,12 +178,18 @@ When the feature already exists in part, reproduce its gaps first and retain the
 
 ### C20 · Todana · Resolve copy and move conflicts
 
-- [ ] Extend FileBrowserScreen and FileCopier with a preflight list of clashes, Keep both,
+- [x] Extend FileBrowserScreen and FileCopier with a preflight list of clashes, Keep both,
   Skip, an explicit Replace confirmation and per-file results. Let the user retry failures
   without recopying successful items. Keep conversion work in task 108.
 - **Pass when** two same-name files, a short write, a revoked grant, a full destination and
   cancellation midway preserve every uncommitted original. Verify hashes after successful
   moves, show unsupported replacements safely and refresh the active search as in C3.
+  JVM cases covered two clashes, same-length corruption, full destination, denied
+  access and cancellation before the second move committed. A54 and clean Android 13
+  emulator passed confirmation/cancel, Keep both, hash-verified moves, restoring access
+  and retrying only the failed item, and active-search refresh. Every file was synthetic.
+  Replace is offered only for a regular local file with an atomic staged replacement;
+  SAF/server and folder conflicts offer Keep both or Skip instead. Conversion unchanged.
 
 ### C21 · Musubi · Review incoming transfers
 

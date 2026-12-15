@@ -283,12 +283,18 @@ When the feature already exists in part, reproduce its gaps first and retain the
 
 ### C27 · Icons · Search the pack
 
-- [ ] Add search by bundled display name, a clear action, result count and tile details to
+- [x] Add search by bundled display name, a clear action, result count and tile details to
   IconPreview. Let users compare original and monochrome at launcher scale. Use the pack's
   own index without listing installed apps. Keep the C10 Look action optional.
 - **Pass when** clearing search restores the previous position. Check a missing monochrome
   layer, 200% text, one spoken name per tile and Home absent, older or compatible. No
   preview action changes the applied pack.
+
+- **Verified:** unit tests, lint, build, A54 and clean API 33 at app-only 200% text.
+  Clearing search restored the prior grid position, tiles exposed one accessible name,
+  and monochrome comparison either displayed the preview tint or explained why it
+  showed the original. Synthetic absent, older and compatible Home states verified
+  the optional Look action without changing the applied pack. No installed-app scan.
 
 ### C28 · Web · Manage a few private tabs
 

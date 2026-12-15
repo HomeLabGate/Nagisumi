@@ -7,4 +7,15 @@
     <string name="preview_nagisumi_help">Choose Nagisumi Ink in Look to apply it. Opening Look won’t change your icons.</string>
     <string name="preview_manual_help">Open your launcher’s settings, then look for Appearance, Look, or Icon pack. Choose Nagisumi Ink if your launcher supports icon packs.</string>
     <string name="preview_monochrome">Monochrome preview</string>
+    <string name="preview_search">Search bundled icons</string>
+    <string name="preview_clear_search">Clear search</string>
+    <string name="preview_no_matches">No matching icons</string>
+    <plurals name="preview_results">
+        <item quantity="one">%d icon</item>
+        <item quantity="other">%d icons</item>
+    </plurals>
+    <string name="preview_original">Original at launcher size</string>
+    <string name="preview_monochrome_tint">Tinted from bundled artwork. Launcher theming may look different.</string>
+    <string name="preview_monochrome_missing">No monochrome layer available. Showing the original.</string>
+    <string name="preview_close_details">Close details</string>
 </resources>

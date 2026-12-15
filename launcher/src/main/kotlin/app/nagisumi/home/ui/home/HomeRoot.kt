@@ -86,6 +86,7 @@ fun HomeRoot(
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val roleDefaults by viewModel.roleDefaults.collectAsStateWithLifecycle()
     var quickPanelOpen by rememberSaveable { mutableStateOf(false) }
+    var simpleSearchOpen by rememberSaveable { mutableStateOf(false) }
     var openSaved by rememberSaveable { mutableStateOf(false) }
     val drawer = rememberDrawerState(initiallyOpen = openSaved)
     val scope = rememberCoroutineScope()
@@ -124,6 +125,7 @@ fun HomeRoot(
         if (desktopRequest == handledDesktopRequest) return@LaunchedEffect
         handledDesktopRequest = desktopRequest
         quickPanelOpen = false
+        simpleSearchOpen = false
         pickSlot = null
         pendingDockApp = null
         pickingWidget = false
@@ -156,6 +158,22 @@ fun HomeRoot(
         pickSlot = slot
         pendingDockApp = null
         if (!simple) scope.launch { drawer.open() }
+    }
+    fun closeSimpleSearch() {
+        simpleSearchOpen = false
+        focusManager.clearFocus(force = true)
+        keyboard?.hide()
+    }
+    fun webSearch(query: String) {
+        runCatching {
+            context.startActivity(
+                Intent(Intent.ACTION_WEB_SEARCH)
+                    .putExtra(SearchManager.QUERY, query)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        }.onFailure {
+            Toast.makeText(context, R.string.web_failed, Toast.LENGTH_SHORT).show()
+        }
     }
     val pendingDockEntry = pendingDockApp?.let { saved ->
         val key = AppKey.parse(saved)
@@ -255,7 +273,10 @@ fun HomeRoot(
     WindowBlurEffect(enabled = blurEnabled && drawer.isOpen && !settings.simpleHome)
     LaunchedEffect(settings.simpleHome) {
         if (settings.simpleHome && drawer.visible) drawer.close()
-        if (!settings.simpleHome) quickPanelOpen = false
+        if (!settings.simpleHome) {
+            quickPanelOpen = false
+            simpleSearchOpen = false
+        }
     }
     LaunchedEffect(settings.simpleHome, settings.dockInitialized) {
         if (settings.simpleHome && settings.dockInitialized && settings.simpleDock == null) {
@@ -305,6 +326,10 @@ fun HomeRoot(
                 },
                 onOpenPanel = { quickPanelOpen = true },
                 banner = banner,
+                onOpenSearch = { simpleSearchOpen = true },
+                modifier = Modifier.semantics {
+                    if (simpleSearchOpen) hideFromAccessibility()
+                },
                 dock = {
                     Dock(
                         dock = activeDock,
@@ -337,6 +362,22 @@ fun HomeRoot(
                             pendingDockApp = null
                         }
                     },
+                )
+            }
+            if (simpleSearchOpen) {
+                SimpleHomeSearch(
+                    apps = apps,
+                    roleDefaults = roleDefaults,
+                    iconLoader = viewModel.iconLoader,
+                    onLaunch = { key, bounds ->
+                        if (launchApp(key, bounds)) closeSimpleSearch()
+                    },
+                    onWebSearch = ::webSearch,
+                    onOpenVoiceSettings = {
+                        closeSimpleSearch()
+                        onOpenVoiceSettings()
+                    },
+                    onDismiss = ::closeSimpleSearch,
                 )
             }
             if (quickPanelOpen && !pickingWidget) {
@@ -439,17 +480,7 @@ fun HomeRoot(
                 },
                 onOpenSettings = onOpenSettings,
                 onOpenVoiceSettings = onOpenVoiceSettings,
-                onWebSearch = { query ->
-                    runCatching {
-                        context.startActivity(
-                            Intent(Intent.ACTION_WEB_SEARCH)
-                                .putExtra(SearchManager.QUERY, query)
-                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                        )
-                    }.onFailure {
-                        Toast.makeText(context, R.string.web_failed, Toast.LENGTH_SHORT).show()
-                    }
-                },
+                onWebSearch = ::webSearch,
             )
         }
         if (dockPreview != null) {

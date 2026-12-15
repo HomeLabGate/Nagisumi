@@ -603,7 +603,7 @@ private fun SearchResults(
 }
 
 @Composable
-private fun AppListRow(
+internal fun AppListRow(
     app: AppEntry,
     iconLoader: IconLoader,
     onLaunch: (AppKey, Rect?) -> Unit,
@@ -611,13 +611,14 @@ private fun AppListRow(
     highlight: Boolean = false,
     dockSlot: Int? = null,
     pickingSlot: Int? = null,
+    secondaryLabel: String? = null,
 ) {
     val bounds = remember { AppBounds() }
     val alreadyHere = dockSlot != null && dockSlot == pickingSlot
     val badge = dockSlot?.let {
         if (alreadyHere) stringResource(R.string.dock_pinned_here)
         else stringResource(R.string.dock_pinned_slot, it + 1)
-    }
+    } ?: secondaryLabel
     val description = badge?.let { stringResource(R.string.dock_app_with_pin, app.label, it) }
         ?: app.label
     Row(

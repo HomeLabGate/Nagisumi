@@ -17,7 +17,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -25,6 +27,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -88,15 +91,17 @@ internal fun SimpleHomeScreen(
     onOpenPanel: () -> Unit,
     banner: (@Composable () -> Unit)?,
     dock: (@Composable () -> Unit)? = null,
+    onOpenSearch: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
 ) {
     val openPanel by rememberUpdatedState(onOpenPanel)
     Column(
-        Modifier
+        modifier
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(listOf(NgColors.HomeScrimTop, NgColors.HomeScrimBottom)),
             )
-            .windowInsetsPadding(WindowInsets.safeDrawing)
+            .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))
             .padding(horizontal = NgSpace.l),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -104,6 +109,7 @@ internal fun SimpleHomeScreen(
         SimpleHomePages(
             apps, desktopRequest, showLabels, iconLoader, onLaunch, onLongPress,
             modifier = Modifier.weight(1f),
+            onOpenSearch = onOpenSearch,
         )
         dock?.invoke()
         Column(
@@ -144,12 +150,14 @@ private fun SimpleHomePages(
     onLaunch: (AppKey, Rect?) -> Unit,
     onLongPress: (AppEntry, Rect) -> Unit,
     modifier: Modifier = Modifier,
+    onOpenSearch: (() -> Unit)? = null,
 ) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val keys = remember(apps) { apps.map { it.key } }
         var anchor by rememberSaveable(desktopRequest) { mutableStateOf<String?>(null) }
         val reduced = NgMotion.rememberReduced()
         val scope = rememberCoroutineScope()
+        val openSearch by rememberUpdatedState(onOpenSearch)
         val columns = (maxWidth / SimpleHomeCellMinWidth).toInt().coerceIn(1, 4)
         val labelHeight = if (showLabels) {
             with(LocalDensity.current) { NgType.label.lineHeight.toDp() } + NgSpace.xs
@@ -175,7 +183,22 @@ private fun SimpleHomePages(
             }
             HorizontalPager(
                 state = pager,
-                modifier = Modifier.weight(1f).fillMaxWidth(),
+                modifier = Modifier.weight(1f).fillMaxWidth().then(
+                    if (onOpenSearch == null) Modifier else Modifier.pointerInput(Unit) {
+                        val threshold = NgSpace.xxl.toPx()
+                        var drag = 0f
+                        var fired = false
+                        detectVerticalDragGestures(
+                            onDragStart = { drag = 0f; fired = false },
+                        ) { _, amount ->
+                            drag += amount
+                            if (!fired && drag > threshold) {
+                                fired = true
+                                openSearch?.invoke()
+                            }
+                        }
+                    },
+                ),
                 verticalAlignment = Alignment.Top,
             ) { page ->
                 Column(Modifier.fillMaxWidth().padding(top = NgSpace.m)) {
@@ -231,6 +254,14 @@ private fun SimpleHomePages(
                         Icons.AutoMirrored.Filled.ArrowForward,
                         contentDescription = stringResource(R.string.simple_home_next_page),
                     )
+                }
+                if (onOpenSearch != null) {
+                    IconButton(onClick = onOpenSearch) {
+                        Icon(
+                            Icons.Outlined.Search,
+                            contentDescription = stringResource(R.string.search_hint),
+                        )
+                    }
                 }
             }
         }

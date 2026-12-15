@@ -51,3 +51,19 @@ role changes are introduced.
 - The dedicated QA app could not launch real apps or become the home app. It was removed
   from the A54 and Standard Home's Android default was unchanged.
 - Normal debug build and lint passed, along with 120 unit tests and the privacy guard.
+
+## H10 search verification (2026-12-15)
+
+- A downward swipe in the app grid or its Search button opens a focused local search
+  field. Opening and dismissing the keyboard does not remeasure the pages under search;
+  a Home request still resets to page one. See [Android Developers: window insets](https://developer.android.com/develop/ui/compose/system/insets-ui).
+- On the A54, renamed and same-name personal/work fixtures resolved, hidden results
+  stayed hidden, and pressing Go with no result triggered no web action. The explicit
+  web button called only the test stub.
+- Permission denial and the missing-pack prompt used real app-permission UI for the
+  disposable QA package. Synthetic frames tested mixed Persian and Latin with trailing
+  punctuation, and closing released the fake engine. No audio was recorded.
+- Build, lint, privacy guard and 161 unit tests are the release-independent checks.
+- The clean Android 17 emulator passed the same search, keyboard, permission, and
+  fictional voice cases after the physical A54. The A54 QA app was removed and its Android
+  default stayed the public launcher.

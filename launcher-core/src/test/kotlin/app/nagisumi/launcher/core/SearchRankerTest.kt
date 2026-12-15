@@ -202,6 +202,25 @@ class SearchRankerTest {
         assertEquals(listOf("Documents"), labels(result))
     }
 
+    @Test
+    fun simpleHomeSearchUsesRenamesAndKeepsMixedLanguageProfileMatchesDistinct() {
+        val personal = app("Notes", "com.example.notes")
+        val work = app("Notes", "com.example.notes", userId = 10)
+        val hidden = app("Pocket دفتر", "com.example.hidden")
+        val title = "Pocket دفتر"
+        val visible = AppOrdering.visible(
+            listOf(work, personal, hidden),
+            hidden = setOf(hidden.key),
+            renamed = mapOf(personal.key to title, work.key to title),
+            locale = java.util.Locale.US,
+        )
+
+        val ranked = SearchRanker.rank("pocket دفتر.", visible)
+        assertEquals(setOf(personal.key, work.key), ranked.map { it.key }.toSet())
+        assertEquals(listOf(title, title), labels(ranked))
+        assertTrue(SearchRanker.rank("no match", visible).isEmpty())
+    }
+
     private fun labels(apps: List<AppEntry>): List<String> = apps.map { it.label }
 
     private fun app(

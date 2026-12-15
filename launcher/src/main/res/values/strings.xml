@@ -11,6 +11,10 @@
     <string name="search_voice_no_pack_body">Voice search runs on this phone and needs a downloaded voice pack first.</string>
     <string name="search_voice_open_settings">Open Voice settings</string>
     <string name="search_voice_cancel">Cancel</string>
+    <string name="simple_search_no_apps">No matching apps</string>
+    <string name="simple_search_personal_profile">Personal profile</string>
+    <string name="simple_search_work_profile">Work profile</string>
+    <string name="search_voice_permission_denied">Microphone access was not granted.</string>
     <string name="search_web">Search the web for “%1$s”</string>
     <string name="menu_app_info">App info</string>
     <string name="menu_uninstall">Uninstall</string>

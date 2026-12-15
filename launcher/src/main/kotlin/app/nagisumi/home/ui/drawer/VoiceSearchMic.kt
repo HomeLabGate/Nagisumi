@@ -72,6 +72,8 @@ fun VoiceSearchMic(
     val store = remember(context) { PackStore.inFilesDir(context.filesDir) }
     val recorder = remember { AudioRecorder() }
     val currentQuery by rememberUpdatedState(query)
+    val currentlyActive by rememberUpdatedState(active)
+    val generation = remember { VoiceSearchGeneration() }
     val currentOnQueryChange by rememberUpdatedState(onQueryChange)
 
     var session by remember { mutableStateOf<DictationSession?>(null) }
@@ -105,6 +107,7 @@ fun VoiceSearchMic(
         }
     }
     fun cancelDictation() {
+        generation.invalidate()
         pendingStart = false
         showDownloadPack = false
         session?.cancel()
@@ -126,9 +129,11 @@ fun VoiceSearchMic(
             showDownloadPack = true
             return
         }
+        val token = generation.start()
         val base = currentQuery.trim()
         var committed = ""
         fun publish(composing: String = "") {
+            if (!currentlyActive || !generation.accepts(token)) return
             val text = listOf(base, committed.trim(), composing.trim())
                 .filter { it.isNotEmpty() }
                 .joinToString(" ")
@@ -177,7 +182,11 @@ fun VoiceSearchMic(
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
-        if (active && granted && pendingStart) startDictation()
+        if (currentlyActive && pendingStart) {
+            if (granted) startDictation()
+            else Toast.makeText(context, R.string.search_voice_permission_denied, Toast.LENGTH_SHORT)
+                .show()
+        }
         pendingStart = false
     }
 

@@ -67,13 +67,14 @@ and [Home customization plan](../design/HOME_CUSTOMIZATION.md).
 
 ### H10 · Pull down to find an app
 
-- [ ] After H9, offer a Search control near the page dots and a downward swipe on the page
+- [x] After H9, offer a Search control near the page dots and a downward swipe on the page
   body. Reuse drawer matching and the voice action. Focus the field immediately. Keep search
   local until an explicit web action. Leave the system top edge and Quick panel alone.
 - **Pass when** a renamed app and two same-label profile apps resolve correctly, a hidden
   app stays absent and no match makes no request. Try mixed Persian and Latin text, trailing
   punctuation, mic denial and no pack. Back dismisses search without changing the page.
   Home clears it. Closing while dictating stops capture and ignores late results.
+  Verified 2026-12-15 on A54 and a clean emulator; see [H10 results](../testing/simple-home.md#h10-search-verification-2026-12-15).
 
 ### H11 · Arrange icons and undo a move
 

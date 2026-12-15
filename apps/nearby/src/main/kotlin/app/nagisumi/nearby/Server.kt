@@ -26,7 +26,7 @@ interface ReceiveCallbacks {
     /** Blocking. Returns the accepted file ids, or null to decline (403). */
     fun onOffer(sessionId: String, sender: Peer, files: List<FileOffer>): Set<String>?
     fun onText(sender: Peer, text: String) {}
-    fun openTarget(file: FileOffer): ReceiveTarget
+    fun openTarget(sessionId: String, file: FileOffer): ReceiveTarget
     fun onProgress(sessionId: String, file: FileOffer, received: Long) {}
     fun onSaved(sessionId: String, file: FileOffer, location: String) {}
     fun onFailed(sessionId: String, file: FileOffer, message: String) {}
@@ -139,8 +139,17 @@ class NearbyServer(
         }
         if (ses == null || slot == null) { drain(s, length); return text(Response.Status.FORBIDDEN, "invalid token, session or ip address") }
         val offer = slot.offer
-        val target = try { cb.openTarget(offer) } catch (e: Exception) {
-            drain(s, length); cb.onFailed(sid, offer, e.message ?: "Can't save"); return text(Response.Status.INTERNAL_ERROR, "cannot save")
+        fun fail(message: String) {
+            val ended = synchronized(lock) {
+                if (session === ses) { session = null; true } else false
+            }
+            if (ended) {
+                cb.onFailed(sid, offer, message)
+                cb.onSessionEnd(sid, complete = false)
+            }
+        }
+        val target = try { cb.openTarget(sid, offer) } catch (e: Exception) {
+            fail("Cannot save to the selected folder"); drain(s, length); return text(Response.Status.INTERNAL_ERROR, "cannot save")
         }
         val digest = MessageDigest.getInstance("SHA-256")
         var total = 0L
@@ -160,19 +169,26 @@ class NearbyServer(
                     if (synchronized(lock) { session !== ses }) throw IOException("cancelled")
                 }
             }
-        } catch (e: IOException) {
-            target.abort(); cb.onFailed(sid, offer, if (e.message == "cancelled") "Cancelled" else "Connection lost")
+        } catch (_: Exception) {
+            target.abort(); fail("Transfer interrupted")
             return text(Response.Status.BAD_REQUEST, "incomplete")
         }
-        if (total != offer.size) { target.abort(); cb.onFailed(sid, offer, "Incomplete file"); return text(Response.Status.BAD_REQUEST, "incomplete file") }
+        if (total != offer.size) { target.abort(); fail("Incomplete file"); return text(Response.Status.BAD_REQUEST, "incomplete file") }
         if (offer.sha256 != null && !offer.sha256.equals(Hex.of(digest.digest()), ignoreCase = true)) {
-            target.abort(); cb.onFailed(sid, offer, "Checksum mismatch"); return text(CHECKSUM, "checksum mismatch")
+            target.abort(); fail("Checksum mismatch"); return text(CHECKSUM, "checksum mismatch")
         }
-        val location = target.commit()
+        val location = try {
+            synchronized(lock) {
+                if (session !== ses) throw IOException("Transfer ended")
+                target.commit().also { slot.done = true }
+            }
+        } catch (_: Exception) {
+            target.abort(); fail("Cannot finish saving the file")
+            return text(Response.Status.INTERNAL_ERROR, "cannot save")
+        }
         cb.onProgress(sid, offer, total)
         cb.onSaved(sid, offer, location)
         val finished = synchronized(lock) {
-            slot.done = true
             if (session === ses && ses.allDone()) { session = null; true } else false
         }
         if (finished) cb.onSessionEnd(sid, complete = true)

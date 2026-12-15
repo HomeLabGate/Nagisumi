@@ -2,6 +2,8 @@
 // Copyright (C) 2026 Pourya FA
 package app.nagisumi.nearby.feature.nearby
 
+import app.nagisumi.nearby.R
+import app.nagisumi.nearby.SafeName
 import app.nagisumi.nearby.DeviceType
 import app.nagisumi.nearby.Fingerprint
 import app.nagisumi.nearby.NearbyManager
@@ -52,6 +54,8 @@ import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.WifiTethering
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -73,6 +77,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
@@ -267,24 +273,51 @@ fun NearbyScreen(onBack: () -> Unit, onAbout: () -> Unit = {}) {
     // ---- dialogs
 
     offer?.let { o ->
+        var selected by remember(o.sessionId) { mutableStateOf(o.files.map { it.id }.toSet()) }
+        val total = o.files.filter { it.id in selected }.fold(0L as Long?) { sum, file ->
+            if (sum == null || file.size <= 0 || Long.MAX_VALUE - sum < file.size) null else sum + file.size
+        }
+        val size = total?.let { android.text.format.Formatter.formatShortFileSize(ctx, it) }
+            ?: stringResource(R.string.nearby_review_unknown_size)
         AlertDialog(
-            onDismissRequest = {}, containerColor = NgColors.SurfaceHigh, shape = NgRadius.Large,
-            title = { Text("${o.sender.info.alias} wants to send") },
+            onDismissRequest = { m.answerOffer(o.sessionId, null) },
+            containerColor = NgColors.SurfaceHigh, shape = NgRadius.Large,
+            title = { Text(stringResource(R.string.nearby_review_title, o.sender.info.alias)) },
             text = {
-                Column(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState())) {
-                    Text("${o.files.size} file${if (o.files.size == 1) "" else "s"} · ${android.text.format.Formatter.formatShortFileSize(ctx, o.files.sumOf { it.size })} → ${m.saveLabel()}",
-                        color = NgColors.TextSecondary, style = MaterialTheme.typography.bodyMedium)
-                    Spacer(Modifier.height(NgSpace.s))
-                    o.files.take(30).forEach { f ->
-                        Text(f.fileName, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium, color = NgColors.TextPrimary)
+                LazyColumn(Modifier.heightIn(max = 320.dp)) {
+                    item {
+                        Text(stringResource(R.string.nearby_review_count, selected.size, o.files.size, size))
+                        Text(stringResource(R.string.nearby_review_destination, o.destination), color = NgColors.TextSecondary)
                     }
-                    if (o.files.size > 30) Text("and ${o.files.size - 30} more", color = NgColors.TextSecondary)
-                    Spacer(Modifier.height(NgSpace.s))
-                    Text("${o.sender.address} · ${Fingerprint.short(o.sender.info.fingerprint)}", style = MaterialTheme.typography.bodySmall, color = NgColors.TextTertiary)
+                    items(o.files.size) { index ->
+                        val file = o.files[index]
+                        val checked = file.id in selected
+                        Row(
+                            Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(checked, role = Role.Checkbox) {
+                                selected = if (it) selected + file.id else selected - file.id
+                            },
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Checkbox(checked, onCheckedChange = null)
+                            Spacer(Modifier.width(NgSpace.s))
+                            Text(stringResource(R.string.nearby_review_row, index + 1, SafeName.clean(file.fileName)),
+                                maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                    item {
+                        Text("${o.sender.address} · ${Fingerprint.short(o.sender.info.fingerprint)}",
+                            style = MaterialTheme.typography.bodySmall, color = NgColors.TextSecondary)
+                    }
                 }
             },
-            confirmButton = { TextButton(onClick = { m.answerOffer(true) }) { Text("Accept") } },
-            dismissButton = { TextButton(onClick = { m.answerOffer(false) }) { Text("Decline", color = NgColors.TextSecondary) } },
+            confirmButton = {
+                TextButton(enabled = selected.isNotEmpty(), onClick = { m.answerOffer(o.sessionId, selected) }) {
+                    Text(stringResource(R.string.nearby_review_accept))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { m.answerOffer(o.sessionId, null) }) { Text(stringResource(R.string.nearby_review_decline)) }
+            },
         )
     }
 
@@ -357,6 +390,8 @@ fun NearbyScreen(onBack: () -> Unit, onAbout: () -> Unit = {}) {
 @Composable
 private fun TransferCard(t: Transfer, onCancel: () -> Unit, onDismiss: () -> Unit) {
     val ctx = LocalContext.current
+    var details by remember(t.sessionId) { mutableStateOf(false) }
+    var retry by remember(t.sessionId) { mutableStateOf(false) }
     SectionCard(title = if (t.incoming) "Receiving from ${t.peer}" else "Sending to ${t.peer}") {
         val size = android.text.format.Formatter.formatShortFileSize(ctx, t.total)
         val status = t.message ?: when (t.state) {
@@ -379,11 +414,54 @@ private fun TransferCard(t: Transfer, onCancel: () -> Unit, onDismiss: () -> Uni
                         Text(it.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = NgColors.TextTertiary, modifier = Modifier.padding(top = 4.dp))
                     }
                 }
-                t.files.filter { it.failed != null }.take(3).forEach {
-                    Text("${it.name}: ${it.failed}", style = MaterialTheme.typography.bodySmall, color = NgColors.TextTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (t.incoming) {
+                    TextButton(onClick = { details = true }) { Text(stringResource(R.string.nearby_review_details)) }
+                    if (!t.active && t.files.any { it.location == null }) {
+                        TextButton(onClick = { retry = true }) { Text(stringResource(R.string.nearby_review_retry)) }
+                    }
+                } else {
+                    t.files.filter { it.failed != null }.take(3).forEach {
+                        Text("${it.name}: ${it.failed}", style = MaterialTheme.typography.bodySmall, color = NgColors.TextTertiary,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                 }
             })
     }
+    if (details) AlertDialog(
+        onDismissRequest = { details = false },
+        title = { Text(stringResource(R.string.nearby_review_details)) },
+        text = {
+            LazyColumn(Modifier.heightIn(max = 320.dp)) {
+                items(t.files.size) { index ->
+                    val file = t.files[index]
+                    val status = when {
+                        file.location != null -> stringResource(R.string.nearby_review_saved)
+                        file.failed != null -> file.failed
+                        !t.active -> stringResource(R.string.nearby_review_not_received)
+                        else -> android.text.format.Formatter.formatShortFileSize(ctx, file.done) + " / " +
+                            android.text.format.Formatter.formatShortFileSize(ctx, file.size)
+                    }
+                    ListRow(
+                        stringResource(R.string.nearby_review_row, index + 1, file.name), subtitle = status,
+                        trailing = {
+                            file.location?.let { location ->
+                                TextButton(onClick = { openReceived(ctx, Uri.parse(location), file.mime) }) {
+                                    Text(stringResource(R.string.nearby_review_open))
+                                }
+                            }
+                        },
+                    )
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { details = false }) { Text(stringResource(android.R.string.ok)) } },
+    )
+    if (retry) AlertDialog(
+        onDismissRequest = { retry = false },
+        title = { Text(stringResource(R.string.nearby_review_retry)) },
+        text = { Text(stringResource(R.string.nearby_review_retry_help)) },
+        confirmButton = { TextButton(onClick = { retry = false }) { Text(stringResource(android.R.string.ok)) } },
+    )
 }
 
 @Composable

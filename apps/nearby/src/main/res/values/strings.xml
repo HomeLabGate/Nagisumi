@@ -7,4 +7,17 @@
     <string name="licenses_gpl_summary">Tap to read the full licence text</string>
     <string name="licenses_third_party_title">Third-party notices</string>
     <string name="licenses_third_party_summary">Libraries and their licences</string>
+    <string name="nearby_review_title">%1$s wants to send files</string>
+    <string name="nearby_review_unknown_size">Size unavailable</string>
+    <string name="nearby_review_count">%1$d of %2$d selected · %3$s</string>
+    <string name="nearby_review_destination">Save to %1$s</string>
+    <string name="nearby_review_row">%1$d. %2$s</string>
+    <string name="nearby_review_accept">Accept selected</string>
+    <string name="nearby_review_decline">Decline</string>
+    <string name="nearby_review_details">File details</string>
+    <string name="nearby_review_retry">Try receiving again</string>
+    <string name="nearby_review_retry_help">Ask the sender to resend only the unfinished files. Saved files stay where they are. Review the new offer before accepting.</string>
+    <string name="nearby_review_saved">Saved</string>
+    <string name="nearby_review_not_received">Not received</string>
+    <string name="nearby_review_open">Open</string>
 </resources>

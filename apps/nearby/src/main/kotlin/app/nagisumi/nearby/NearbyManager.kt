@@ -41,11 +41,11 @@ data class Outgoing(val name: String, val size: Long, val mime: String, val uri:
 
 enum class TransferState { WAITING, RUNNING, DONE, FAILED, CANCELLED }
 
-data class TransferFile(val name: String, val size: Long, val done: Long = 0, val failed: String? = null, val location: String? = null, val mime: String = "")
+data class TransferFile(val name: String, val size: Long, val done: Long = 0, val failed: String? = null, val location: String? = null, val mime: String = "", val id: String? = null)
 
 data class Transfer(
     val incoming: Boolean, val peer: String, val files: List<TransferFile>,
-    val state: TransferState = TransferState.WAITING, val message: String? = null, val sessionId: String? = null,
+    val state: TransferState = TransferState.WAITING, val message: String? = null, val sessionId: String? = null, val receiveSettings: NearbySettings? = null,
 ) {
     val total: Long get() = files.sumOf { it.size }
     val done: Long get() = files.sumOf { it.done }
@@ -56,7 +56,7 @@ data class Transfer(
 internal data class NearbySendOperation(val peer: Peer, val items: List<Outgoing>)
 
 /** An offer waiting for Accept/Decline in the UI. */
-data class IncomingOffer(val sessionId: String, val sender: Peer, val files: List<FileOffer>, internal val answer: CompletableFuture<Set<String>?>)
+data class IncomingOffer(val sessionId: String, val sender: Peer, val files: List<FileOffer>, val destination: String, internal val answer: CompletableFuture<Set<String>?>)
 
 data class TextMessage(val from: String, val text: String)
 data class Received(val name: String, val uri: String, val mime: String, val at: Long)
@@ -365,13 +365,14 @@ class NearbyManager(
 
     // ---- incoming
 
-    fun answerOffer(accept: Boolean) {
-        val o = _offer.value ?: return
-        _offer.value = null
-        o.answer.complete(if (accept) o.files.map { it.id }.toSet() else null)
+    fun answerOffer(sessionId: String, selected: Set<String>?) {
+        val offer = _offer.value?.takeIf { it.sessionId == sessionId } ?: return
+        val ids = selected?.intersect(offer.files.map { it.id }.toSet())
+        if (ids?.isEmpty() == true || !_offer.compareAndSet(offer, null)) return
+        offer.answer.complete(ids)
     }
 
-    fun cancelReceive() { server?.cancelSession(); _incoming.update { if (it?.active == true) it.copy(state = TransferState.CANCELLED, message = "Stopped") else it }; transferEnded() }
+    fun cancelReceive() { _incoming.update { if (it?.active == true) it.copy(state = TransferState.CANCELLED, message = "Stopped") else it }; server?.cancelSession(); transferEnded() }
     fun dismissIncoming() { if (_incoming.value?.active != true) _incoming.value = null }
     fun dismissText() { _text.value = null }
 
@@ -384,26 +385,35 @@ class NearbyManager(
 
         override fun onOffer(sessionId: String, sender: Peer, files: List<FileOffer>): Set<String>? {
             addPeer(sender)
-            val ids: Set<String>? = if (_settings.value.quickSave) files.map { it.id }.toSet() else {
-                if (_offer.value != null) return null
+            val settings = _settings.value
+            val selectable = files.filterNot { it.isText }
+            val label = settings.saveTreeName ?: "Download/Nagisumi"
+            val ids: Set<String>? = if (settings.quickSave) selectable.map { it.id }.toSet() else {
                 val f = CompletableFuture<Set<String>?>()
-                _offer.value = IncomingOffer(sessionId, sender, files, f)
-                val r = runCatching { f.get(120, TimeUnit.SECONDS) }.getOrNull()
-                if (_offer.value?.sessionId == sessionId) _offer.value = null
-                r
+                val offer = IncomingOffer(sessionId, sender, selectable, label, f)
+                if (!_offer.compareAndSet(null, offer)) return null
+                val result = runCatching { f.get(120, TimeUnit.SECONDS) }.getOrNull()
+                _offer.compareAndSet(offer, null)
+                result
             }
             if (ids.isNullOrEmpty()) return null
-            _incoming.value = Transfer(true, sender.info.alias, files.filter { it.id in ids }.map { TransferFile(SafeName.clean(it.fileName), it.size, mime = it.fileType) }, TransferState.RUNNING, sessionId = sessionId)
+            _incoming.value = Transfer(true, sender.info.alias, selectable.filter { it.id in ids }.map {
+                TransferFile(SafeName.clean(it.fileName), it.size, mime = it.fileType, id = it.id)
+            }, TransferState.RUNNING, sessionId = sessionId, receiveSettings = settings)
             NearbyService.start(context)
             return ids
         }
 
         override fun onText(sender: Peer, text: String) { _text.value = TextMessage(sender.info.alias, text) }
 
-        override fun openTarget(file: FileOffer): ReceiveTarget = target(SafeName.clean(file.fileName), file.fileType)
+        override fun openTarget(sessionId: String, file: FileOffer): ReceiveTarget {
+            val settings = _incoming.value?.takeIf { it.sessionId == sessionId && it.active }?.receiveSettings
+                ?: throw IOException("Transfer is no longer active")
+            return target(SafeName.clean(file.fileName), file.fileType, settings.saveTree)
+        }
 
         private fun update(sid: String, file: FileOffer, f: (TransferFile) -> TransferFile) = _incoming.update { t ->
-            if (t?.sessionId != sid) t else t.copy(files = t.files.map { if (it.name == SafeName.clean(file.fileName) && it.size == file.size) f(it) else it })
+            if (t?.sessionId != sid) t else t.copy(files = t.files.map { if (it.id == file.id) f(it) else it })
         }
         override fun onProgress(sessionId: String, file: FileOffer, received: Long) = update(sessionId, file) { it.copy(done = received) }
         override fun onSaved(sessionId: String, file: FileOffer, location: String) {
@@ -414,12 +424,9 @@ class NearbyManager(
         override fun onSessionEnd(sessionId: String, complete: Boolean) {
             _incoming.update { t ->
                 if (t?.sessionId != sessionId) t else {
-                    val failed = t.files.count { it.failed != null }
-                    when {
-                        complete && failed == 0 -> t.copy(state = TransferState.DONE, message = "Saved ${t.files.size} file${if (t.files.size == 1) "" else "s"} to ${saveLabel()}")
-                        complete -> t.copy(state = TransferState.FAILED, message = "$failed file(s) failed")
-                        else -> t.copy(state = TransferState.CANCELLED, message = "${t.peer} cancelled the transfer")
-                    }
+                    if (complete) t.copy(state = TransferState.DONE)
+                    else if (t.state == TransferState.CANCELLED) t
+                    else t.copy(state = TransferState.FAILED)
                 }
             }
             transferEnded()
@@ -429,14 +436,28 @@ class NearbyManager(
     fun saveLabel(): String = _settings.value.saveTreeName ?: "Download/Nagisumi"
 
     /** Default: MediaStore Download/Nagisumi (pending until complete); or the chosen folder. */
-    private fun target(name: String, mime: String): ReceiveTarget {
+    @Synchronized private fun target(name: String, mime: String, saveTree: String?): ReceiveTarget {
         val resolver = context.contentResolver
-        val tree = _settings.value.saveTree?.let(Uri::parse)
+        val tree = saveTree?.let(Uri::parse)
         val type = mime.ifBlank { Mime.guess(name) }.ifBlank { "application/octet-stream" }
         if (tree != null) {
-            val parent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
-            val doc = DocumentsContract.createDocument(resolver, parent, type, name) ?: throw IOException("Can't create $name")
-            val out = resolver.openOutputStream(doc, "w") ?: throw IOException("Can't write $name")
+            val treeId = DocumentsContract.getTreeDocumentId(tree)
+            val parent = DocumentsContract.buildDocumentUriUsingTree(tree, treeId)
+            val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, treeId)
+            val existing = resolver.query(children, arrayOf(
+                DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME
+            ), null, null, null)?.use { cursor ->
+                buildMap<String, String> { while (cursor.moveToNext()) put(cursor.getString(0), cursor.getString(1)) }
+            } ?: throw IOException("Can't list the selected folder")
+            val unique = app.nagisumi.core.files.FileNames.unique(name, false, existing.values.toHashSet()::contains)
+            val doc = DocumentsContract.createDocument(resolver, parent, type, unique) ?: throw IOException("Can't create $unique")
+            if (DocumentsContract.getDocumentId(doc) in existing) throw IOException("Folder returned an existing file")
+            val out = try {
+                resolver.openOutputStream(doc, "w") ?: throw IOException("Can't write $unique")
+            } catch (e: Exception) {
+                runCatching { DocumentsContract.deleteDocument(resolver, doc) }
+                throw e
+            }
             return object : ReceiveTarget {
                 override val out: OutputStream = out
                 override fun commit() = doc.toString()
@@ -450,10 +471,15 @@ class NearbyManager(
             put(MediaStore.Downloads.IS_PENDING, 1)
         }
         val uri = resolver.insert(MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), values) ?: throw IOException("Can't create $name")
-        val out = resolver.openOutputStream(uri, "w") ?: throw IOException("Can't write $name")
+        val out = try {
+            resolver.openOutputStream(uri, "w") ?: throw IOException("Can't write $name")
+        } catch (e: Exception) {
+            runCatching { resolver.delete(uri, null, null) }
+            throw e
+        }
         return object : ReceiveTarget {
             override val out: OutputStream = out
-            override fun commit(): String { resolver.update(uri, ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }, null, null); return uri.toString() }
+            override fun commit(): String { if (resolver.update(uri, ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }, null, null) != 1) throw IOException("Cannot finalize saved file"); return uri.toString() }
             override fun abort() { runCatching { out.close() }; runCatching { resolver.delete(uri, null, null) } }
         }
     }

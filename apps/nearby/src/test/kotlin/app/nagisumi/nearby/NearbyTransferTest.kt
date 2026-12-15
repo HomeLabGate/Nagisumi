@@ -31,6 +31,8 @@ class NearbyTransferTest {
     private var pin: String? = null
     private var ended = mutableListOf<Boolean>()
     private var texts = mutableListOf<String>()
+    @Volatile private var refuseNextWrite = false
+    private val failures = java.util.concurrent.LinkedBlockingQueue<String>()
 
     @Before fun setUp() {
         port = ServerSocket(0).use { it.localPort }
@@ -40,12 +42,22 @@ class NearbyTransferTest {
             override fun pin() = pin
             override fun onOffer(sessionId: String, sender: Peer, files: List<FileOffer>) = decide(files)
             override fun onText(sender: Peer, text: String) { texts += text }
-            override fun openTarget(file: FileOffer): ReceiveTarget = object : ReceiveTarget {
+            override fun openTarget(sessionId: String, file: FileOffer): ReceiveTarget = object : ReceiveTarget {
                 val buf = ByteArrayOutputStream()
-                override val out = buf
-                override fun commit(): String { saved[file.fileName] = buf.toByteArray(); return "mem:${file.fileName}" }
+                override val out = object : java.io.OutputStream() {
+                    override fun write(b: Int) {
+                        if (refuseNextWrite && file.fileName == "retry.bin") throw java.io.IOException("Synthetic interruption")
+                        buf.write(b)
+                    }
+                }
+                override fun commit(): String {
+                    val name = app.nagisumi.core.files.FileNames.unique(file.fileName, false, saved::containsKey)
+                    check(saved.putIfAbsent(name, buf.toByteArray()) == null)
+                    return "mem:$name"
+                }
                 override fun abort() {}
             }
+            override fun onFailed(sessionId: String, file: FileOffer, message: String) { failures.add(file.fileName) }
             override fun onSessionEnd(sessionId: String, complete: Boolean) { synchronized(ended) { ended += complete } }
         }, host = "127.0.0.1")
         server.startServer()
@@ -68,6 +80,26 @@ class NearbyTransferTest {
         assertArrayEquals(big, saved["a.bin"]); assertArrayEquals("hi".toByteArray(), saved["b.txt"])
         assertEquals(700_000L, progress.last())
         assertEquals(listOf(true), ended)
+    }
+
+    @Test fun duplicateNamesAndInterruptedBatchCanRetryOnlyUnfinished() {
+        val first = byteArrayOf(1)
+        val second = byteArrayOf(2)
+        val remaining = byteArrayOf(3)
+        refuseNextWrite = true
+        val result = runCatching {
+            client.send(sender, peer(), listOf(item("same.bin", first), item("same.bin", second), item("retry.bin", remaining)))
+        }
+        assertTrue(result.isFailure || result.getOrNull() == false)
+        assertEquals("retry.bin", failures.poll(5, java.util.concurrent.TimeUnit.SECONDS))
+        assertEquals(2, saved.size)
+        assertArrayEquals(first, saved["same.bin"])
+        assertTrue(saved.values.any { it.contentEquals(second) })
+        refuseNextWrite = false
+        assertTrue(client.send(sender, peer(), listOf(item("retry.bin", remaining))))
+        assertArrayEquals(first, saved["same.bin"])
+        assertArrayEquals(remaining, saved["retry.bin"])
+        assertEquals(listOf(false, true), synchronized(ended) { ended.toList() })
     }
 
     @Test fun pinnedFingerprintMismatchFails() {

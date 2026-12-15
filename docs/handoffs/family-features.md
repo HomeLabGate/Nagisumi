@@ -193,12 +193,18 @@ When the feature already exists in part, reproduce its gaps first and retain the
 
 ### C21 · Musubi · Review incoming transfers
 
-- [ ] In NearbyScreen, show the sending peer, item count, total size when known and the
+- [x] In NearbyScreen, show the sending peer, item count, total size when known and the
   destination before accepting. Allow item selection where the protocol supports it.
   Show per-item progress and a summary with Open or Retry for applicable results.
 - **Pass when** a fake peer offers duplicate filenames, disconnects mid-batch and retries.
   Never overwrite silently, retain a PIN or reopen a cancelled challenge. Denying network
   access must leave the explanation and recovery action reachable.
+
+- **Verified:** 16 unit tests, lint, and synthetic loopback on the A54 then clean API 33.
+  The chosen subset saved both same-name files independently, a mid-batch disconnect
+  discarded only the partial file, and a fresh offer saved the remaining file. PIN
+  challenge tests and denied-network recovery passed. Device fixtures used private
+  synthetic storage; an external provider and a real LAN peer were not needed.
 
 ### C22 · Nagare · Watch later and unwatched filters
 

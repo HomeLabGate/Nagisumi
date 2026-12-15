@@ -115,3 +115,24 @@ role changes are introduced.
   was removed and the Android default was unchanged.
 - The same final clean Android 17 emulator check passed after the A54. Debug build,
   lint, privacy guard and 133 launcher unit tests passed.
+
+## H14 hosted widget verification (2026-12-15)
+
+- The leading Widgets page is adjacent to the first app page. Quick Panel links to
+  the same page, so it never creates a second host view. Back and a fresh Home request
+  return to the first app page; Standard Home still has its existing widget page.
+- On the A54, canceling both Android bind consent and the fictional widget's configure
+  screen left zero IDs. One approved clock then kept exactly one ID across modes.
+  The native list advanced independently of paging; a horizontal swipe outside the
+  widget changed page. Standard's widget scroll did not open its drawer.
+- The fixture's vertical resize stopped at its 216 dp provider limit and the size was
+  retained when switching modes. View size changes use [Android's widget host API](https://developer.android.com/develop/ui/views/appwidgets/host);
+  host IDs and sizes stay local and are not exported in settings backups. The widget
+  exposes a provider label and an accessible options action.
+- The fictional app and widget were removed from the A54. No blanket provider grant,
+  private widget, or default launcher setting was changed.
+- The final clean Android 13 x86_64 emulator repeated bind/configure cancellation,
+  one host ID, native scroll, horizontal paging, Standard widget scroll, provider
+  size cap and persistence, Back, and repeated Home. The Android 13 hierarchy exposed
+  the native clock text, so the test checked its distinct screen position as well as
+  the host ID. Debug build, unit tests, lint and privacy guard also passed.

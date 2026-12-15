@@ -27,7 +27,7 @@ object SettingsBackup {
 
     fun export(settings: LauncherSettings): String {
         // Embedding the codec's own JSON keeps one definition of the stored shape.
-        val payload = Json.parseToJsonElement(LauncherSettingsCodec.encode(settings))
+        val payload = Json.parseToJsonElement(LauncherSettingsCodec.encode(settings.copy(widgets = emptyList(), widgetHeights = emptyMap())))
         val root = JsonObject(
             mapOf(
                 "format" to JsonPrimitive(FORMAT),
@@ -59,6 +59,6 @@ object SettingsBackup {
         val payload = root["settings"] as? JsonObject
             ?: return Outcome.Failure(BackupError.WrongFormat)
         val decoded = LauncherSettingsCodec.decode(payload.toString())
-        return Outcome.Success(decoded.copy(widgets = emptyList()))
+        return Outcome.Success(decoded.copy(widgets = emptyList(), widgetHeights = emptyMap()))
     }
 }

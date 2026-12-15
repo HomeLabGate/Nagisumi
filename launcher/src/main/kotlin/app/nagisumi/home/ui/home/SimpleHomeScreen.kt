@@ -3,6 +3,7 @@
 package app.nagisumi.home.ui.home
 
 import android.graphics.Rect
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -28,11 +29,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -42,6 +40,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -70,8 +69,6 @@ import app.nagisumi.home.R
 import app.nagisumi.home.data.IconLoader
 import app.nagisumi.home.ui.common.AppIconSize
 import app.nagisumi.home.ui.drawer.AppCell
-import app.nagisumi.home.ui.widgets.WidgetsPage
-import app.nagisumi.home.widgets.WidgetController
 import app.nagisumi.launcher.core.AppEntry
 import app.nagisumi.launcher.core.AppKey
 import app.nagisumi.launcher.core.SimplePageLayout
@@ -101,6 +98,8 @@ internal fun SimpleHomeScreen(
     folders: Map<AppKey, VisibleSimpleHomeFolder> = emptyMap(),
     onOpenFolder: (String) -> Unit = {},
     library: (@Composable () -> Unit)? = null,
+    leadingWidgets: (@Composable () -> Unit)? = null,
+    widgetsRequest: Long = 0L,
 ) {
     val openPanel by rememberUpdatedState(onOpenPanel)
     Column(
@@ -122,6 +121,8 @@ internal fun SimpleHomeScreen(
             folders = folders,
             onOpenFolder = onOpenFolder,
             library = library,
+            leadingWidgets = leadingWidgets,
+            widgetsRequest = widgetsRequest,
         )
         dock?.invoke()
         if (editToolbar != null) {
@@ -171,11 +172,15 @@ private fun SimpleHomePages(
     folders: Map<AppKey, VisibleSimpleHomeFolder> = emptyMap(),
     onOpenFolder: (String) -> Unit = {},
     library: (@Composable () -> Unit)? = null,
+    leadingWidgets: (@Composable () -> Unit)? = null,
+    widgetsRequest: Long = 0L,
 ) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val keys = remember(apps) { apps.map { it.key } }
         var anchor by rememberSaveable(desktopRequest) { mutableStateOf<String?>(null) }
         var showingLibrary by rememberSaveable(desktopRequest) { mutableStateOf(false) }
+        var showingWidgets by rememberSaveable(desktopRequest) { mutableStateOf(false) }
+        var handledWidgets by rememberSaveable { mutableLongStateOf(widgetsRequest) }
         val reduced = NgMotion.rememberReduced()
         val scope = rememberCoroutineScope()
         val columns = (maxWidth / SimpleHomeCellMinWidth).toInt().coerceIn(1, 4)
@@ -188,28 +193,48 @@ private fun SimpleHomePages(
         val layout = remember(keys, columns, rows) { SimplePageLayout(keys, columns * rows) }
         var lastCapacity by rememberSaveable { mutableIntStateOf(layout.capacity) }
         SideEffect { editor?.capacity = layout.capacity }
-        val libraryIndex = layout.pageCount
+        val firstAppPage = if (leadingWidgets == null) 0 else 1
+        var lastFirstAppPage by rememberSaveable { mutableIntStateOf(firstAppPage) }
+        val libraryIndex = firstAppPage + layout.pageCount
         val hasLibrary = library != null
-        val pages = layout.pageCount + if (hasLibrary) 1 else 0
+        val pages = libraryIndex + if (hasLibrary) 1 else 0
         val pager = rememberPagerState(
-            initialPage = if (showingLibrary && hasLibrary) libraryIndex
-            else layout.pageFor(anchor?.let { AppKey.parse(it) }, 0),
+            initialPage = when {
+                showingWidgets && leadingWidgets != null -> 0
+                showingLibrary && hasLibrary -> libraryIndex
+                else -> firstAppPage + layout.pageFor(anchor?.let { AppKey.parse(it) }, 0)
+            },
         ) { pages }
+        val widgetsOpen = leadingWidgets != null && pager.settledPage == 0
+        BackHandler(enabled = widgetsOpen) { scope.launch { pager.scrollToPage(firstAppPage) } }
+        LaunchedEffect(widgetsRequest, firstAppPage) {
+            if (widgetsRequest != handledWidgets && firstAppPage > 0) {
+                handledWidgets = widgetsRequest
+                showingWidgets = true
+                pager.scrollToPage(0)
+            }
+        }
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-            LaunchedEffect(layout, desktopRequest, hasLibrary) {
+            LaunchedEffect(layout, desktopRequest, hasLibrary, firstAppPage) {
                 val target = when {
+                    showingWidgets && firstAppPage > 0 -> 0
                     showingLibrary && hasLibrary -> libraryIndex
-                    editor?.editing == true && lastCapacity == layout.capacity ->
+                    editor?.editing == true && lastCapacity == layout.capacity &&
+                        lastFirstAppPage == firstAppPage ->
                         pager.settledPage.coerceIn(0, layout.pageCount - 1)
-                    anchor == null -> 0
-                    else -> layout.pageFor(anchor?.let { AppKey.parse(it) }, pager.settledPage)
+                    anchor == null -> firstAppPage
+                    else -> firstAppPage + layout.pageFor(
+                        anchor?.let { AppKey.parse(it) }, pager.settledPage - firstAppPage,
+                    )
                 }
                 lastCapacity = layout.capacity
+                lastFirstAppPage = firstAppPage
                 pager.scrollToPage(target)
                 snapshotFlow { pager.settledPage }.collect { page ->
                     showingLibrary = hasLibrary && page == libraryIndex
-                    if (showingLibrary) return@collect
-                    val pageKeys = layout.keysOn(page)
+                    showingWidgets = firstAppPage > 0 && page == 0
+                    if (showingLibrary || showingWidgets) return@collect
+                    val pageKeys = layout.keysOn(page - firstAppPage)
                     if (pageKeys.none { it.serialize() == anchor }) {
                         anchor = pageKeys.firstOrNull()?.serialize()
                     }
@@ -225,6 +250,10 @@ private fun SimpleHomePages(
                 userScrollEnabled = editor?.dragged == null,
                 verticalAlignment = Alignment.Top,
             ) { page ->
+                if (page == 0 && leadingWidgets != null) {
+                    if (widgetsOpen) leadingWidgets()
+                    return@HorizontalPager
+                }
                 if (page == libraryIndex && library != null) {
                     library()
                     return@HorizontalPager
@@ -232,7 +261,7 @@ private fun SimpleHomePages(
                 Column(
                     Modifier.fillMaxSize().simpleSearchPull(onOpenSearch).padding(top = NgSpace.m),
                 ) {
-                    val start = page * layout.capacity
+                    val start = (page - firstAppPage) * layout.capacity
                     if (apps.isEmpty()) {
                         BasicText(
                             text = stringResource(R.string.simple_home_empty),
@@ -338,50 +367,24 @@ private fun Modifier.simpleSearchPull(onOpen: (() -> Unit)?): Modifier {
     }
 }
 
+/** Quick access to the same widget page, not a second AppWidgetHost surface. */
 @Composable
 internal fun SimpleHomePanel(
-    widgets: List<Int>,
-    controller: WidgetController,
+    onOpenWidgets: () -> Unit,
     onOpenSettings: () -> Unit,
     onUseStandardHome: () -> Unit,
-    onAddWidget: () -> Unit,
-    onRemoveWidget: (Int) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var removingWidget by rememberSaveable { mutableStateOf<Int?>(null) }
     GlassSheet(onDismiss = onDismiss) {
         BasicText(
             text = stringResource(R.string.simple_home_quick_panel),
             style = NgType.title.copy(color = NgColors.TextPrimary),
         )
+        SettingsRow(title = stringResource(R.string.menu_widgets), onClick = onOpenWidgets)
         SettingsRow(title = stringResource(R.string.menu_settings), onClick = onOpenSettings)
         SettingsRow(
             title = stringResource(R.string.simple_home_use_standard),
             onClick = onUseStandardHome,
-        )
-        WidgetsPage(
-            ids = widgets,
-            controller = controller,
-            onAdd = onAddWidget,
-            onLongPress = { id, _ -> removingWidget = id },
-            modifier = Modifier.weight(1f, fill = false),
-        )
-    }
-    removingWidget?.let { id ->
-        AlertDialog(
-            onDismissRequest = { removingWidget = null },
-            title = { Text(stringResource(R.string.simple_home_remove_widget_prompt)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    removingWidget = null
-                    onRemoveWidget(id)
-                }) { Text(stringResource(R.string.widget_remove)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { removingWidget = null }) {
-                    Text(stringResource(android.R.string.cancel))
-                }
-            },
         )
     }
 }

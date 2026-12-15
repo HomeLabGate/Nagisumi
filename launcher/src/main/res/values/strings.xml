@@ -109,6 +109,12 @@
     <string name="widgets_empty">No widgets yet</string>
     <string name="widgets_add">Add widget</string>
     <string name="menu_widgets">Widgets</string>
+    <string name="widget_options">Widget options</string>
+    <string name="widget_resize">Resize widget</string>
+    <string name="widget_resize_size">%1$d dp tall</string>
+    <string name="widget_resize_smaller">Shorter</string>
+    <string name="widget_resize_larger">Taller</string>
+    <string name="widget_resize_apply">Apply size</string>
     <string name="widget_remove">Remove widget</string>
     <string name="glance_alarm">Next alarm</string>
     <string name="glance_battery_title">Battery</string>

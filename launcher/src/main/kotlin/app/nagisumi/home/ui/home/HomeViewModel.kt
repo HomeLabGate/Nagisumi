@@ -211,6 +211,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                     // Onboarding state is this device's, like widget ids.
                     parsed.value.copy(
                         widgets = current.widgets,
+                        widgetHeights = current.widgetHeights,
                         onboardingDone = current.onboardingDone,
                     )
                 }

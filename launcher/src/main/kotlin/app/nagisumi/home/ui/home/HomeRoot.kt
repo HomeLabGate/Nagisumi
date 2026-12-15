@@ -29,6 +29,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
@@ -55,6 +56,8 @@ import app.nagisumi.home.ui.menu.MenuTarget
 import app.nagisumi.home.ui.menu.RenameDialog
 import app.nagisumi.home.ui.wallpaper.WallpaperPicker
 import app.nagisumi.home.ui.widgets.WidgetPicker
+import app.nagisumi.home.ui.widgets.WidgetResizeDialog
+import app.nagisumi.home.ui.widgets.verticalBounds
 import app.nagisumi.home.ui.widgets.WidgetsPage
 import app.nagisumi.launcher.core.AppKey
 import app.nagisumi.launcher.core.DockAssignment
@@ -92,6 +95,7 @@ fun HomeRoot(
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val roleDefaults by viewModel.roleDefaults.collectAsStateWithLifecycle()
     var quickPanelOpen by rememberSaveable { mutableStateOf(false) }
+    var widgetsRequest by rememberSaveable { mutableLongStateOf(0L) }
     var simpleSearchOpen by rememberSaveable { mutableStateOf(false) }
     val editor = rememberSimpleOrderEditor()
     var openFolderId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -119,6 +123,8 @@ fun HomeRoot(
     val activity = context as Activity
     var pickingWidget by remember { mutableStateOf(false) }
     var widgetMenu by remember { mutableStateOf<Pair<Int, IntOffset>?>(null) }
+    var resizingWidget by rememberSaveable { mutableStateOf<Int?>(null) }
+    val widgetDensity = LocalDensity.current.density
     val bindRequest = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
     ) { result ->
@@ -144,6 +150,7 @@ fun HomeRoot(
         pendingDockApp = null
         pickingWidget = false
         widgetMenu = null
+        resizingWidget = null
         homeMenuAt = null
         pickingWallpaper = false
         renaming = null
@@ -375,6 +382,16 @@ fun HomeRoot(
                 onOpenSearch = if (editor.editing) null else ({ simpleSearchOpen = true }),
                 editor = editor,
                 folders = grid.folders,
+                leadingWidgets = if (editor.editing) null else ({
+                    WidgetsPage(
+                        ids = settings.widgets,
+                        controller = viewModel.widgetController,
+                        onAdd = { pickingWidget = true },
+                        onLongPress = { id, anchor -> widgetMenu = id to anchor },
+                        heights = settings.widgetHeights,
+                    )
+                }),
+                widgetsRequest = widgetsRequest,
                 library = if (editor.editing) null else ({
                     SimpleHomeLibrary(
                         entries = library,
@@ -510,8 +527,10 @@ fun HomeRoot(
             }
             if (quickPanelOpen && !pickingWidget) {
                 SimpleHomePanel(
-                    widgets = settings.widgets,
-                    controller = viewModel.widgetController,
+                    onOpenWidgets = {
+                        quickPanelOpen = false
+                        widgetsRequest++
+                    },
                     onOpenSettings = {
                         quickPanelOpen = false
                         onOpenSettings()
@@ -520,8 +539,6 @@ fun HomeRoot(
                         quickPanelOpen = false
                         viewModel.edit { it.copy(simpleHome = false) }
                     },
-                    onAddWidget = { pickingWidget = true },
-                    onRemoveWidget = viewModel::removeWidget,
                     onDismiss = { quickPanelOpen = false },
                 )
             }
@@ -578,6 +595,7 @@ fun HomeRoot(
                         controller = viewModel.widgetController,
                         onAdd = { pickingWidget = true },
                         onLongPress = { id, anchor -> widgetMenu = id to anchor },
+                        heights = settings.widgetHeights,
                     )
                 },
                 banner = banner,
@@ -632,22 +650,44 @@ fun HomeRoot(
                 providers = viewModel.widgetController::installedProviders,
                 onPick = { provider ->
                     // A non-null intent means the system must ask the user to allow binding.
-                    viewModel.widgetController.begin(activity, provider)
-                        ?.let { bindRequest.launch(it) }
+                    viewModel.widgetController.begin(activity, provider)?.let { intent ->
+                        runCatching { bindRequest.launch(intent) }.onFailure {
+                            viewModel.widgetController.onBindResult(activity, ok = false)
+                        }
+                    }
                 },
                 onDismiss = { pickingWidget = false },
             )
         }
         widgetMenu?.let { (id, anchor) ->
+            val resize = viewModel.widgetController.info(id)?.verticalBounds(widgetDensity)
             HomeMenu(
                 anchor = anchor,
-                items = listOf(
-                    HomeMenuItem(stringResource(R.string.widget_remove)) {
+                items = buildList {
+                    if (resize != null) add(HomeMenuItem(stringResource(R.string.widget_resize)) {
+                        resizingWidget = id
+                    })
+                    add(HomeMenuItem(stringResource(R.string.widget_remove)) {
                         viewModel.removeWidget(id)
-                    },
-                ),
+                    })
+                },
                 onDismiss = { widgetMenu = null },
             )
+        }
+        resizingWidget?.let { id ->
+            val bounds = viewModel.widgetController.info(id)?.verticalBounds(widgetDensity)
+            if (bounds != null && id in settings.widgets) {
+                WidgetResizeDialog(
+                    id = id,
+                    bounds = bounds,
+                    savedHeight = settings.widgetHeights[id],
+                    onApply = { height ->
+                        viewModel.edit { it.withWidgetHeight(id, bounds.clamp(height)) }
+                        resizingWidget = null
+                    },
+                    onDismiss = { resizingWidget = null },
+                )
+            }
         }
         homeMenuAt?.let { point ->
             HomeMenu(

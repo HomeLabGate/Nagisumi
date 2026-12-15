@@ -27,6 +27,7 @@ data class LauncherSettings(
     val onboardingDone: Boolean = false,
     /** AppWidgetHost ids shown on the widgets page, top to bottom. */
     val widgets: List<Int> = emptyList(),
+    val widgetHeights: Map<Int, Int> = emptyMap(),
     /** The user's own pick per role; roles absent here resolve automatically. */
     val defaultApps: Map<AppRole, String> = emptyMap(),
     /** Icon style chosen in Settings → Look; [iconPackPackage] set only for PACK. */
@@ -109,7 +110,15 @@ data class LauncherSettings(
     fun withWidgetAdded(id: Int): LauncherSettings =
         if (id in widgets) this else copy(widgets = widgets + id)
 
-    fun withWidgetRemoved(id: Int): LauncherSettings = copy(widgets = widgets - id)
+    fun withWidgetRemoved(id: Int): LauncherSettings =
+        copy(widgets = widgets - id, widgetHeights = widgetHeights - id)
+
+    fun withWidgetHeight(id: Int, heightDp: Int?): LauncherSettings {
+        if (id !in widgets) return this
+        return copy(widgetHeights = if (heightDp != null && heightDp > 0) {
+            widgetHeights + (id to heightDp)
+        } else widgetHeights - id)
+    }
 
     /** Sets the user's pick for [role]; null returns the role to automatic. */
     fun withDefaultApp(role: AppRole, packageName: String?): LauncherSettings = copy(

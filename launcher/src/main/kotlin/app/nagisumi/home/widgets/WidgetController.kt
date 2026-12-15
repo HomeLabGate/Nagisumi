@@ -39,6 +39,8 @@ class WidgetController(context: Context, private val onCommitted: (Int) -> Unit)
      * user first (launch it for a result, then call [onBindResult]); null when it moved on.
      */
     fun begin(activity: Activity, provider: AppWidgetProviderInfo): Intent? {
+        // A result from an older permission/configuration screen must not bind a newer ID.
+        if (pendingId != AppWidgetManager.INVALID_APPWIDGET_ID) return null
         val id = host.allocateAppWidgetId()
         pendingId = id
         if (manager.bindAppWidgetIdIfAllowed(id, provider.provider)) {
@@ -61,8 +63,12 @@ class WidgetController(context: Context, private val onCommitted: (Int) -> Unit)
 
     private fun afterBind(activity: Activity) {
         val id = pendingId
-        val needsConfigure = info(id)?.configure != null
-        if (!needsConfigure) {
+        val bound = info(id)
+        if (bound == null) {
+            discardPending()
+            return
+        }
+        if (bound.configure == null) {
             commitPending()
             return
         }
@@ -75,7 +81,8 @@ class WidgetController(context: Context, private val onCommitted: (Int) -> Unit)
     private fun commitPending() {
         val id = pendingId
         pendingId = AppWidgetManager.INVALID_APPWIDGET_ID
-        if (id != AppWidgetManager.INVALID_APPWIDGET_ID) onCommitted(id)
+        if (id == AppWidgetManager.INVALID_APPWIDGET_ID) return
+        if (info(id) != null) onCommitted(id) else delete(id)
     }
 
     private fun discardPending() {

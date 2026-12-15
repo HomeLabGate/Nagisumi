@@ -33,6 +33,7 @@ object LauncherSettingsCodec {
         val homePromptDismissed: Boolean = false,
         val onboardingDone: Boolean = false,
         val widgets: List<Int> = emptyList(),
+        val widgetHeights: Map<Int, Int> = emptyMap(),
         val defaultApps: Map<String, String> = emptyMap(),
         val iconStyle: String = IconStyle.SYSTEM.name,
         val iconPackPackage: String? = null,
@@ -59,6 +60,7 @@ object LauncherSettingsCodec {
             homePromptDismissed = settings.homePromptDismissed,
             onboardingDone = settings.onboardingDone,
             widgets = settings.widgets,
+            widgetHeights = settings.widgetHeights,
             defaultApps = settings.defaultApps.mapKeys { it.key.key },
             iconStyle = settings.iconStyle.name,
             iconPackPackage = settings.iconPackPackage,
@@ -111,6 +113,9 @@ object LauncherSettingsCodec {
             homePromptDismissed = stored.homePromptDismissed,
             onboardingDone = stored.onboardingDone,
             widgets = stored.widgets.distinct(),
+            widgetHeights = stored.widgetHeights.filter { (id, height) ->
+                id in stored.widgets && height > 0
+            },
             // Unknown role keys are dropped, like malformed app keys above.
             defaultApps = stored.defaultApps.mapNotNull { (key, pkg) ->
                 AppRole.fromKey(key)?.let { it to pkg }

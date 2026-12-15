@@ -109,12 +109,13 @@ and [Home customization plan](../design/HOME_CUSTOMIZATION.md).
 
 ### H14 · Give widgets a place beside page one
 
-- [ ] After H8, add a leading widget page using the existing host and provider consent flow.
+- [x] After H8, add a leading widget page using the existing host and provider consent flow.
   Keep the handle as a shortcut to the same widgets and Settings. Avoid two live views for
   one host ID. Keep scroll inside long widgets. Use task 122 for provider-bounded resizing.
 - **Pass when** a fictional clock survives switching modes, cancelled binding leaves no
   orphan, vertical scroll stays inside the widget and horizontal paging still works outside
   it. Check system Back and repeated Home. Recheck standard Home against H2.
+  Verified on A54 and a clean Android 13 emulator; see [H14 results](../testing/simple-home.md#h14-hosted-widget-verification-2026-12-15).
 
 ### H15 · Check the feel of both modes
 

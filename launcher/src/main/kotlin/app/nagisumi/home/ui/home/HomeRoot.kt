@@ -58,6 +58,7 @@ import app.nagisumi.home.ui.widgets.WidgetPicker
 import app.nagisumi.home.ui.widgets.WidgetsPage
 import app.nagisumi.launcher.core.AppKey
 import app.nagisumi.launcher.core.DockAssignment
+import app.nagisumi.launcher.core.DockSurface
 import app.nagisumi.launcher.core.planDockAssignment
 import java.io.IOException
 import kotlinx.coroutines.launch
@@ -99,6 +100,7 @@ fun HomeRoot(
         ActivityResultContracts.StartActivityForResult(),
     ) { isHome = HomeRole.isHeld(context) }
     var pickSlot by rememberSaveable { mutableStateOf<Int?>(null) }
+    var pickForSimple by rememberSaveable { mutableStateOf(false) }
     var pendingDockApp by rememberSaveable { mutableStateOf<String?>(null) }
     var writingDock by remember { mutableStateOf(false) }
     // rememberPagerState is saveable, so the current page survives rotation.
@@ -144,12 +146,25 @@ fun HomeRoot(
         return launched
     }
 
+    val dockSurface = if (settings.simpleHome) DockSurface.Simple else DockSurface.Standard
+    val activeDock = settings.dockFor(dockSurface)
+    val dockLabels = remember(apps, settings.renamed) {
+        apps.associate { it.key to it.label } + settings.renamed
+    }
+    fun chooseDockSlot(slot: Int, simple: Boolean) {
+        pickForSimple = simple
+        pickSlot = slot
+        pendingDockApp = null
+        if (!simple) scope.launch { drawer.open() }
+    }
     val pendingDockEntry = pendingDockApp?.let { saved ->
         val key = AppKey.parse(saved)
         apps.firstOrNull { it.key == key }
     }
     val dockPreview = pendingDockEntry?.let { entry ->
-        pickSlot?.let { slot -> settings.planDockAssignment(slot, entry.key) }
+        pickSlot?.takeIf { pickForSimple == settings.simpleHome }?.let { slot ->
+            settings.planDockAssignment(slot, entry.key, dockSurface)
+        }
     }?.takeIf { it.requiresConfirmation }
 
     // A removed/hidden app or an invalidated destination must not retain a stale dialog.
@@ -164,7 +179,8 @@ fun HomeRoot(
             try {
                 if (viewModel.applyDockAssignment(assignment)) {
                     pendingDockApp = null
-                    drawer.close()
+                    pickSlot = null
+                    if (assignment.surface == DockSurface.Standard) drawer.close()
                 } else {
                     pendingDockApp = null
                     Toast.makeText(context, R.string.dock_assignment_changed, Toast.LENGTH_SHORT)
@@ -178,7 +194,21 @@ fun HomeRoot(
         }
     }
 
-    val menuActions = remember(viewModel, settings.hasFreeDockSlot) {
+    val chooseDockApp: (AppKey) -> Unit = choose@ { key ->
+        val slot = pickSlot ?: return@choose
+        if (pickForSimple != settings.simpleHome || writingDock || pendingDockApp != null) return@choose
+        val plan = settings.planDockAssignment(slot, key, dockSurface) ?: return@choose
+        if (plan.requiresConfirmation) {
+            focusManager.clearFocus(force = true)
+            keyboard?.hide()
+            pendingDockApp = key.serialize()
+        } else {
+            applyDockAssignment(plan)
+        }
+    }
+
+    val canAddToDock = activeDock.any { it == null }
+    val menuActions = remember(viewModel, dockSurface, activeDock, canAddToDock) {
         AppMenuActions(
             shortcuts = viewModel::shortcuts,
             onShortcut = viewModel::startShortcut,
@@ -194,18 +224,22 @@ fun HomeRoot(
             onRename = { renaming = it },
             onToggleDock = { target ->
                 viewModel.edit {
-                    if (target.inDock) it.withDockRemove(target.key) else it.withDockAdd(target.key)
+                    if (target.inDock) it.withDockRemove(target.key, dockSurface)
+                    else it.withDockAdd(target.key, dockSurface)
                 }
             },
             onHiddenApps = onOpenHiddenApps,
             isSystemApp = viewModel::isSystemApp,
-            canAddToDock = settings.hasFreeDockSlot,
+            canAddToDock = canAddToDock,
+            onReplaceDock = if (dockSurface == DockSurface.Simple) ({ target ->
+                activeDock.indexOf(target.key).takeIf { it >= 0 }?.let { chooseDockSlot(it, true) }
+            }) else null,
         )
     }
 
     LaunchedEffect(drawer.draggable.settledValue) {
         openSaved = drawer.isOpen
-        if (drawer.isClosed) {
+        if (drawer.isClosed && !pickForSimple) {
             pickSlot = null
             pendingDockApp = null
         }
@@ -222,6 +256,15 @@ fun HomeRoot(
     LaunchedEffect(settings.simpleHome) {
         if (settings.simpleHome && drawer.visible) drawer.close()
         if (!settings.simpleHome) quickPanelOpen = false
+    }
+    LaunchedEffect(settings.simpleHome, settings.dockInitialized) {
+        if (settings.simpleHome && settings.dockInitialized && settings.simpleDock == null) {
+            viewModel.edit { it.withInitialSimpleDock() }
+        }
+        if (pickSlot != null && pickForSimple != settings.simpleHome) {
+            pickSlot = null
+            pendingDockApp = null
+        }
     }
     val banner: (@Composable () -> Unit)? = if (isHome || settings.homePromptDismissed) {
         null
@@ -248,18 +291,54 @@ fun HomeRoot(
         ),
     ) {
         if (settings.simpleHome) {
+            val pageApps = remember(apps, activeDock) {
+                apps.filterNot { it.key in activeDock }
+            }
             SimpleHomeScreen(
                 showLabels = settings.simpleHomeLabels,
-                apps = apps,
+                apps = pageApps,
                 desktopRequest = desktopRequest,
                 iconLoader = viewModel.iconLoader,
                 onLaunch = { key, bounds -> launchApp(key, bounds) },
                 onLongPress = { app, bounds ->
-                    menu = MenuTarget(app.key, app.label, bounds, inDock = app.key in settings.dock)
+                    menu = MenuTarget(app.key, app.label, bounds, inDock = false)
                 },
                 onOpenPanel = { quickPanelOpen = true },
                 banner = banner,
+                dock = {
+                    Dock(
+                        dock = activeDock,
+                        labels = dockLabels,
+                        availability = dockAvailability,
+                        icon = { key -> AppIcon(key, viewModel.iconLoader) },
+                        onClick = { key, bounds -> launchApp(key, bounds) },
+                        onLongClick = { key, bounds ->
+                            menu = MenuTarget(
+                                key, dockLabels[key] ?: key.packageName, bounds, inDock = true,
+                            )
+                        },
+                        onEmptyClick = { chooseDockSlot(it, true) },
+                        opaque = !blurEnabled,
+                        replaceUnavailable = true,
+                    )
+                },
             )
+            pickSlot?.takeIf { pickForSimple && dockPreview == null }?.let { slot ->
+                SimpleDockPicker(
+                    slot = slot,
+                    apps = apps,
+                    dock = activeDock,
+                    iconLoader = viewModel.iconLoader,
+                    enabled = !writingDock,
+                    onPick = chooseDockApp,
+                    onDismiss = {
+                        if (!writingDock) {
+                            pickSlot = null
+                            pendingDockApp = null
+                        }
+                    },
+                )
+            }
             if (quickPanelOpen && !pickingWidget) {
                 SimpleHomePanel(
                     widgets = settings.widgets,
@@ -333,11 +412,7 @@ fun HomeRoot(
                     )
                 },
                 banner = banner,
-                onEmptySlotClick = { slot ->
-                    pickSlot = slot
-                    pendingDockApp = null
-                    scope.launch { drawer.open() }
-                },
+                onEmptySlotClick = { chooseDockSlot(it, false) },
             )
             DrawerSheet(
                 state = drawer,
@@ -352,19 +427,9 @@ fun HomeRoot(
                 roleDefaults = roleDefaults,
                 translucent = blurEnabled,
                 onLaunch = { key, bounds ->
-                    val slot = pickSlot
-                    if (slot != null) {
-                        if (!writingDock && pendingDockApp == null) {
-                            val plan = settings.planDockAssignment(slot, key)
-                            if (plan?.requiresConfirmation == true) {
-                                focusManager.clearFocus(force = true)
-                                keyboard?.hide()
-                                pendingDockApp = key.serialize()
-                            } else if (plan != null) {
-                                applyDockAssignment(plan)
-                            }
-                        }
-                        false // A pick never launches the app or closes an unconfirmed draft.
+                    if (pickSlot != null) {
+                        chooseDockApp(key)
+                        false // A pick never launches the app.
                     } else {
                         launchApp(key, bounds)
                     }

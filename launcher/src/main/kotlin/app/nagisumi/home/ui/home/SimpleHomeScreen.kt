@@ -87,6 +87,7 @@ internal fun SimpleHomeScreen(
     onLongPress: (AppEntry, Rect) -> Unit,
     onOpenPanel: () -> Unit,
     banner: (@Composable () -> Unit)?,
+    dock: (@Composable () -> Unit)? = null,
 ) {
     val openPanel by rememberUpdatedState(onOpenPanel)
     Column(
@@ -104,6 +105,7 @@ internal fun SimpleHomeScreen(
             apps, desktopRequest, showLabels, iconLoader, onLaunch, onLongPress,
             modifier = Modifier.weight(1f),
         )
+        dock?.invoke()
         Column(
             Modifier
                 .padding(vertical = NgSpace.s)

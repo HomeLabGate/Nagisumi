@@ -169,7 +169,7 @@ fun HomeScreen(
 
 /** Glass pill with one circular slot per dock position; empty slots show a faint plus. */
 @Composable
-private fun Dock(
+internal fun Dock(
     dock: List<AppKey?>,
     labels: Map<AppKey, String>,
     availability: Map<AppKey, DockAvailability>,
@@ -178,6 +178,8 @@ private fun Dock(
     onLongClick: (AppKey, Rect) -> Unit,
     onEmptyClick: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    opaque: Boolean = false,
+    replaceUnavailable: Boolean = false,
 ) {
     // Five fixed slots used to squeeze the last app on narrow phones. Reduce gaps first.
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
@@ -189,6 +191,7 @@ private fun Dock(
         Row(
             modifier = Modifier
                 .chromeGlass(NgRadius.Pill)
+                .then(if (opaque) Modifier.background(NgColors.SurfaceHigh) else Modifier)
                 .padding(NgSpace.m),
             horizontalArrangement = Arrangement.spacedBy(gap),
         ) {
@@ -205,7 +208,10 @@ private fun Dock(
                     val label = stringResource(
                         R.string.dock_unavailable_app, labels[key] ?: key.packageName,
                     )
-                    PlaceholderSlot(slotSize, label, "–")
+                    PlaceholderSlot(
+                        slotSize, label, "–",
+                        onClick = if (replaceUnavailable) ({ onEmptyClick(slot) }) else null,
+                    )
                 } else {
                     var bounds by remember { mutableStateOf(Rect()) }
                     Box(

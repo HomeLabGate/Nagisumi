@@ -15,6 +15,7 @@ import app.nagisumi.home.system.GlanceState
 import app.nagisumi.home.system.glanceFlow
 import app.nagisumi.launcher.core.AppEntry
 import app.nagisumi.launcher.core.DockAssignment
+import app.nagisumi.launcher.core.DockSurface
 import app.nagisumi.home.data.RoleChoice
 import app.nagisumi.home.data.DockAvailability
 import app.nagisumi.launcher.core.AppOrdering
@@ -107,7 +108,10 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     internal val dockAvailability: StateFlow<Map<AppKey, DockAvailability>> = combine(
         container.appRepository.packages,
-        storedSettings.map { it.dock.filterNotNull() }.distinctUntilChanged(),
+        storedSettings.map {
+            val simple = if (it.simpleHome) it.dockFor(DockSurface.Simple) else emptyList()
+            (it.dock + simple).filterNotNull().distinct()
+        }.distinctUntilChanged(),
     ) { _, keys -> keys }
         .mapLatest(container.appRepository::dockAvailability)
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())

@@ -35,6 +35,8 @@ data class LauncherSettings(
     /** Show all visible apps on Home instead of the clock and drawer layout. */
     val simpleHome: Boolean = false,
     val simpleHomeLabels: Boolean = true,
+    /** Null until Simple Home first takes a snapshot of Standard's favorites. */
+    val simpleDock: List<AppKey?>? = null,
     val schemaVersion: Int = SCHEMA_VERSION,
 ) {
     /** The label to show: the user's rename when set, else the system label. */
@@ -44,6 +46,7 @@ data class LauncherSettings(
         hidden = if (hide) hidden + key else hidden - key,
         // A hidden app must not linger in the dock.
         dock = if (hide) dock.map { if (it == key) null else it } else dock,
+        simpleDock = if (hide) simpleDock?.map { if (it == key) null else it } else simpleDock,
     )
 
     /** Blank names reset to the system label. */
@@ -52,17 +55,41 @@ data class LauncherSettings(
         return copy(renamed = if (clean.isEmpty()) renamed - key else renamed + (key to clean))
     }
 
+    fun dockFor(surface: DockSurface): List<AppKey?> = when (surface) {
+        DockSurface.Standard -> dock
+        DockSurface.Simple -> simpleDock ?: dock.filterNotNull().filterNot(hidden::contains)
+            .distinct().let { keys -> List(DEFAULT_DOCK_SIZE) { keys.getOrNull(it) } }
+    }
+
+    fun withInitialSimpleDock(): LauncherSettings =
+        if (simpleHome && simpleDock == null && dockInitialized) {
+            copy(simpleDock = dockFor(DockSurface.Simple))
+        } else {
+            this
+        }
+
     val hasFreeDockSlot: Boolean get() = dock.any { it == null }
 
     /** Puts [key] in the first empty slot; unchanged when full or already docked. */
-    fun withDockAdd(key: AppKey): LauncherSettings {
-        if (key in dock) return this
-        val slot = dock.indexOfFirst { it == null }
-        return if (slot < 0) this else copy(dock = dock.toMutableList().also { it[slot] = key })
+    fun withDockAdd(key: AppKey, surface: DockSurface = DockSurface.Standard): LauncherSettings {
+        val slots = dockFor(surface)
+        if (key in slots || key in hidden) return this
+        val slot = slots.indexOfFirst { it == null }
+        return if (slot < 0) this else withDockSlot(slot, key, surface)
     }
 
-    fun withDockRemove(key: AppKey): LauncherSettings =
-        copy(dock = dock.map { if (it == key) null else it })
+    fun withDockRemove(
+        key: AppKey, surface: DockSurface = DockSurface.Standard,
+    ): LauncherSettings {
+        val slots = dockFor(surface)
+        if (key !in slots) return this
+        return withDockSlots(surface, slots.map { if (it == key) null else it })
+    }
+
+    private fun withDockSlots(surface: DockSurface, slots: List<AppKey?>) = when (surface) {
+        DockSurface.Standard -> copy(dock = slots)
+        DockSurface.Simple -> copy(simpleDock = slots)
+    }
 
     /** First-run fill: [defaults] go to the first slots, then the dock counts as initialised. */
     fun withDefaultDock(defaults: List<AppKey>): LauncherSettings {
@@ -107,10 +134,15 @@ data class LauncherSettings(
     }
 
     /** Fills one specific empty or occupied slot (used by "pick for dock"). */
-    fun withDockSlot(slot: Int, key: AppKey): LauncherSettings {
-        if (slot !in dock.indices) return this
-        val cleared = dock.map { if (it == key) null else it }
-        return copy(dock = cleared.toMutableList().also { it[slot] = key })
+    fun withDockSlot(
+        slot: Int,
+        key: AppKey,
+        surface: DockSurface = DockSurface.Standard,
+    ): LauncherSettings {
+        val slots = dockFor(surface)
+        if (slot !in slots.indices || key in hidden) return this
+        val cleared = slots.map { if (it == key) null else it }
+        return withDockSlots(surface, cleared.toMutableList().also { it[slot] = key })
     }
 
     companion object {

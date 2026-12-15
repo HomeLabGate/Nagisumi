@@ -54,7 +54,7 @@ and [Home customization plan](../design/HOME_CUSTOMIZATION.md).
 
 ### H9 · Keep favorites within thumb reach
 
-- [ ] After H8, place a floating rounded dock above the gesture inset. Keep it steady while
+- [x] After H8, place a floating rounded dock above the gesture inset. Keep it steady while
   pages move. Start Simple Home with up to four existing favorites in order. Give Simple Home
   its own saved slots so a fifth standard pin and later standard edits survive switching.
 - Reuse AppKey, icon refresh and the H5 move preview. Suppress duplicate page tiles for docked
@@ -63,6 +63,7 @@ and [Home customization plan](../design/HOME_CUSTOMIZATION.md).
 - **Pass when** moving, replacing, cancelling, hiding and restoring a fixture never leaves
   a dead shortcut or loses an app. Toggle modes twice, relaunch and compare both dock orders.
   Explicit global Hide remains global. A mode switch alone changes no pins.
+  Verified 2026-12-15 on A54 and a clean emulator; see [H9 results](../testing/simple-home.md#h9-dock-verification-2026-12-15).
 
 ### H10 · Pull down to find an app
 

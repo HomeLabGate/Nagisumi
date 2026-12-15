@@ -34,6 +34,7 @@
     <string name="dock_assignment_changed">The dock changed. Choose an app again.</string>
     <string name="dock_assignment_failed">Could not save the dock. Try again.</string>
     <string name="dock_no_matches">No matching apps. Try another name.</string>
+    <string name="menu_choose_dock_replacement">Choose replacement</string>
     <string name="dock_add_app">Add app to dock</string>
     <string name="dock_replace_app">Replace missing dock app: %1$s</string>
     <string name="dock_unavailable_app">Dock app unavailable: %1$s</string>

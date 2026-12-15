@@ -30,6 +30,7 @@ object LauncherSettingsCodec {
         val iconPackPackage: String? = null,
         val simpleHome: Boolean = false,
         val simpleHomeLabels: Boolean = true,
+        val simpleDock: List<String?>? = null,
         val schemaVersion: Int = LauncherSettings.SCHEMA_VERSION,
     )
 
@@ -52,6 +53,7 @@ object LauncherSettingsCodec {
             iconPackPackage = settings.iconPackPackage,
             simpleHome = settings.simpleHome,
             simpleHomeLabels = settings.simpleHomeLabels,
+            simpleDock = settings.simpleDock?.map { it?.serialize() },
             schemaVersion = settings.schemaVersion,
         ),
     )
@@ -64,9 +66,17 @@ object LauncherSettingsCodec {
             ?: LauncherSettings.DEFAULT_DOCK_SIZE
         // Malformed keys are dropped so one bad entry cannot break the whole home screen.
         val dock = List(size) { index -> stored.dock.getOrNull(index)?.let(AppKey::parse) }
+        val hidden = stored.hidden.mapNotNull(AppKey::parse).toSet()
+        val seen = mutableSetOf<AppKey>()
+        val simpleDock = stored.simpleDock?.let { keys ->
+            List(LauncherSettings.DEFAULT_DOCK_SIZE) { index ->
+                keys.getOrNull(index)?.let(AppKey::parse)
+                    ?.takeIf { it !in hidden && seen.add(it) }
+            }
+        }
         return LauncherSettings(
             dock = dock,
-            hidden = stored.hidden.mapNotNull(AppKey::parse).toSet(),
+            hidden = hidden,
             renamed = stored.renamed.mapNotNull { (key, label) ->
                 AppKey.parse(key)?.let { it to label }
             }.toMap(),
@@ -76,6 +86,7 @@ object LauncherSettingsCodec {
             showSuiteAppsInDrawer = stored.showSuiteAppsInDrawer,
             simpleHome = stored.simpleHome,
             simpleHomeLabels = stored.simpleHomeLabels,
+            simpleDock = simpleDock,
             dockSize = size,
             dockInitialized = stored.dockInitialized,
             homePromptDismissed = stored.homePromptDismissed,

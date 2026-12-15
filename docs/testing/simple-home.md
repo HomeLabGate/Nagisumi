@@ -39,3 +39,15 @@ role changes are introduced.
 - The clean Android 17 emulator passed the same synthetic paging cases, then the actual
   launcher started in Standard, switched to Simple Home in Settings and returned to Standard
   through the Quick panel. The physical A54 covered the panel swipe.
+
+## H9 dock verification (2026-12-15)
+
+- Standard keeps up to five independent slots; Simple Home starts with four favorites and
+  saves its own slot order. Both persisted through mode switches and relaunch.
+- A54 over USB first, then a clean Android 17 emulator: 45 synthetic profile-aware apps.
+  Checked a stationary dock across pages, no duplicate tiles, the fifth Standard pin,
+  missing versus temporarily unavailable slots, restoration, Cancel, Replace, Move,
+  and global Hide. Unpinned or unhidden items returned to the grid.
+- The dedicated QA app could not launch real apps or become the home app. It was removed
+  from the A54 and Standard Home's Android default was unchanged.
+- Normal debug build and lint passed, along with 120 unit tests and the privacy guard.

@@ -56,6 +56,7 @@ class AppMenuActions(
     val onHiddenApps: () -> Unit,
     val isSystemApp: (AppKey) -> Boolean,
     val canAddToDock: Boolean,
+    val onReplaceDock: ((MenuTarget) -> Unit)? = null,
 )
 
 /** Glass context menu anchored under (or over) the long-pressed icon. */
@@ -102,6 +103,12 @@ fun AppMenu(
                     stringResource(R.string.menu_remove_from_dock),
                     done { actions.onToggleDock(target) },
                 )
+                actions.onReplaceDock?.let { replace ->
+                    MenuRow(
+                        stringResource(R.string.menu_choose_dock_replacement),
+                        done { replace(target) },
+                    )
+                }
             } else if (actions.canAddToDock) {
                 MenuRow(
                     stringResource(R.string.menu_add_to_dock),

@@ -314,12 +314,22 @@ When the feature already exists in part, reproduce its gaps first and retain the
 
 ### C29 · Downloads · Choose a destination and resolve collisions
 
-- [ ] Extend DownloadDraft and DownloadQueue for task 113. Preview filename and destination,
+- [x] Extend DownloadDraft and DownloadQueue for task 113. Preview filename and destination,
   allow edits before enqueue and offer Keep both or Cancel on collision. Report actual
   completion separately from a failed export to a chosen folder. Never silently overwrite.
 - **Pass when** a fixture backend covers a duplicate share, low storage, denial, offline
   retry, cancellation and restart. Check final bytes and C12's 500 idle jobs plus one active
   job. Offer Open and Share with Web absent. Keep browser handoff in task 114.
+
+- **Verified:** Downloads standalone review commit `6fd431a`; APK, lint and
+  10 unit tests. A54 and clean API 33 used an offline backend and synthetic SAF
+  provider. Two identical shares queued once, filename edits were honored,
+  Cancel left the original bytes untouched and Keep both wrote a separate
+  matching file. Denial was reported separately from download completion, and
+  choosing another folder did not transfer again. Low storage, offline Retry,
+  cancellation, restart and generated Open/Share handoffs passed; only the
+  active row was polled alongside 500 idle jobs. No live host or system picker
+  was used by this fixture.
 
 ### C30 · Messages · Start a draft from shared text
 

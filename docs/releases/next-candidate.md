@@ -71,3 +71,8 @@ catalog or modify the installed production suite during QA.
 | Utsuroi | `3ce7af3` | 12 |
 | Nagisumi-Icons | `fa4d767` | 5 |
 | Nagisumi-Wallpapers | `bd4ad12` | 7 |
+
+The first all-suite build preflight passed: all eleven normal debug packages
+assembled from the staged source, with their expected separate debug IDs.
+This does not replace standalone reconciliation, signed release assembly,
+or in-place upgrades over v0.1.2.

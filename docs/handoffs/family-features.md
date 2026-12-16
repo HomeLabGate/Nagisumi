@@ -333,12 +333,19 @@ When the feature already exists in part, reproduce its gaps first and retain the
 
 ### C30 · Messages · Start a draft from shared text
 
-- [ ] Accept explicit plain text into ComposeMessageScreen. Preview incoming text and
+- [x] Accept explicit plain text into ComposeMessageScreen. Preview incoming text and
   offer Replace, Append or Cancel when a draft exists. Keep the recipient unchanged.
   Reuse C13's memory-only draft and the explicit external composer action.
 - **Pass when** delivery during rotation, two identical shares, oversized text, Cancel
   and a missing handler never silently lose or duplicate text. Cold start clears drafts.
   Test with synthetic text and a stub. No SMS role, inbox, contacts or actual send.
+
+- **Verified:** Messages standalone review commit `0762fb2`; build, lint
+  and eight unit tests passed. A54 and clean API 33 retained the share preview
+  across rotation, appended identical deliveries once, and preserved the number
+  on Replace, Cancel, oversized input and missing handler. The private stub
+  received the exact synthetic compose intent. Nothing was sent. Both pending
+  and accepted text cleared on cold start.
 
 ### C31 · Phone · Correct a pasted number
 

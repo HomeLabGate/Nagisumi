@@ -5,7 +5,7 @@
 <p align="center"><strong>A quieter Android home, with the apps to match.</strong></p>
 <p align="center">
   <a href="https://homelabgate.github.io/Nagisumi/"><strong>Website</strong></a> ·
-  <a href="https://github.com/HomeLabGate/Nagisumi/releases/tag/v0.1.2"><strong>Get v0.1.2</strong></a> ·
+  <a href="https://github.com/HomeLabGate/Nagisumi/releases/latest"><strong>Get Nagisumi</strong></a> ·
   <a href="docs/guide/README.md">User guide</a> ·
   <a href="docs/APP_REPOSITORIES.md">App repositories</a> ·
   <a href="tasks/PROGRESS.md">Roadmap</a> ·
@@ -13,17 +13,14 @@
 </p>
 
 Nagisumi starts with a true-black canvas, a small dock, and a drawer you can search by typing
-or speaking. Keep that wallpaper-first layout, or switch to **Simple Home** to put your apps
-right on the home screen and swipe up on the bottom handle for widgets. The launcher works
-without the companion apps.
+or speaking. Keep that wallpaper-first layout, or switch to **Simple Home** for app pages,
+folders, a separate dock and widgets. The launcher works without the companion apps.
 
 ## Get started
 
-**Requires Android 13 or later.** On most recent ARM phones, begin with the
-[Home APK for arm64](https://github.com/HomeLabGate/Nagisumi/releases/download/v0.1.2/nagisumi-home-0.1.2-arm64-v8a-release.apk).
-See [all release files](https://github.com/HomeLabGate/Nagisumi/releases/tag/v0.1.2) if you need
-a different ARM build or want to check the SHA-256 sums. On-device dictation in this release
-requires the ARM64 build or an ARM64 device running the universal build.
+**Requires Android 13 or later.** In the [latest public release](https://github.com/HomeLabGate/Nagisumi/releases/latest),
+choose the Home APK for your device. On most recent ARM phones, use the ARM64 build.
+The release also lists SHA-256 checksums. On-device dictation requires an ARM64 device.
 
 1. Install Home and open it. Try it before deciding whether to set it as your default launcher.
 2. In **Settings → Apps**, choose only the companion apps and packs you want. You can also install
@@ -53,20 +50,18 @@ The images below are actual release artwork, not screenshots.
 </p>
 <p align="center"><img src="design/icon-packs/ink/preview.webp" width="620" alt="Preview of the Nagisumi Ink icon pack"></p>
 
-## What v0.1.2 covers
+## What v0.1.3 covers
 
-Update Home and the companions you use without uninstalling the signed apps. This
-release improves drawer navigation, widget scrolling, dock changes and optional setup.
-It also updates all eight companion apps and both packs. Standard Home remains the
-default. Simple Home keeps its existing grid. The Web and Downloads previews and
-a custom ROM remain separate projects.
+Standard Home remains the default. Home adds optional double-tap lock and notification
+badges. Simple Home gains app pages, folders, search, a separate dock and widgets. All eight
+companions and both packs are updated. Independent previews and the custom ROM are separate.
 
 ## Build or contribute
 
 - [Build from source and sign](docs/RELEASING.md)
 - [Architecture](docs/ARCHITECTURE.md) · [Design signature](docs/design/POURYA_DESIGN_SIGNATURE.md)
 - [Project roadmap and task progress](tasks/PROGRESS.md)
-- [What's in v0.1.2](docs/releases/v0.1.2.md) · [Privacy](docs/guide/privacy.md)
+- [What's in v0.1.3](docs/releases/v0.1.3.md) · [Privacy](docs/guide/privacy.md)
 
 ```sh
 scripts/build-apk.sh --no-release

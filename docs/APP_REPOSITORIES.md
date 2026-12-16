@@ -26,6 +26,6 @@ suite; moving source does not move the APK update endpoint.
 | Messages (prototype) | [Nagisumi-Messages](https://github.com/HomeLabGate/Nagisumi-Messages) |
 | Phone (prototype) | [Nagisumi-Phone](https://github.com/HomeLabGate/Nagisumi-Phone) |
 
-The v0.1.0 companion sources pin the exact shared modules from the public tag. See the
+Each companion source repo records its synchronized suite revision in `SOURCE_COMMIT`. See the
 [extraction plan](STANDALONE_REPOS.md) and [app licenses](APP_LICENSES.md).
-[Messages and Phone](COMMUNICATIONS.md) are new projects, not part of v0.1.0.
+[Messages and Phone](COMMUNICATIONS.md) remain outside the signed suite catalog.

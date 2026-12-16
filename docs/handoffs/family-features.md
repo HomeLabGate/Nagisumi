@@ -365,12 +365,21 @@ When the feature already exists in part, reproduce its gaps first and retain the
 
 ### C32 · Kakehashi · Find text in a long conversation
 
-- [ ] Add find-in-thread to the C15 reader with match count, previous, next and return
+- [x] Add find-in-thread to the C15 reader with match count, previous, next and return
   to the original reading position. Search the current conversation locally. Never invoke
   a provider or tool for search. Retain selection and Jump to latest.
 - **Pass when** a 300-message fake stream adds more matches without moving the reader.
   Check cancellation, rotation, no matches and switching threads. Compare layout cost
   against C15 before changing the rendering strategy.
+
+- **Verified:** Kakehashi local review commit `a4b9c13`; lint, APK and
+  164 JVM tests passed. A54 and clean API 33 ran offline 300-message streams,
+  previous/next, no matches, cancellation, rotation, native selection, return
+  to the original anchor, Jump to latest and a clean new conversation. Search
+  never dispatched a provider or tool. A54 layout medians were 1.46 ms in the
+  original C15 sample, 1.61 ms for the Find-closed rerun and 1.86 ms for the
+  separate Find workload. Long frames and different scenarios limit comparison;
+  no rendering migration was made.
 
 ### C33 · Nagikura · Drill into a report total
 

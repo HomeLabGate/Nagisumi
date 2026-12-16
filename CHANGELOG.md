@@ -5,6 +5,14 @@ match the `versionName` shipped in every APK (launcher, suite apps and
 packs share one version). Release notes for each version also live in
 [`docs/releases/`](docs/releases/).
 
+## v0.1.3
+
+See the [release notes](docs/releases/v0.1.3.md) for compatibility and update instructions.
+
+- Home adds optional double-tap lock, notification dots or counts, and a richer Simple Home.
+- Companion apps improve preview, file handling, playback, browsing, and saved position.
+- Player removes the shadow rings from glass buttons over bright video.
+
 ## v0.1.2
 
 See the [release notes](docs/releases/v0.1.2.md) for APK selection and upgrade instructions.

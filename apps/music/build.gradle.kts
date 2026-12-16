@@ -15,8 +15,8 @@ android {
         applicationId = "app.nagisumi.music"
         minSdk = 33
         targetSdk = 37
-        versionCode = 12
-        versionName = "0.1.2"
+        versionCode = 13
+        versionName = "0.1.3"
     }
 
     buildTypes {

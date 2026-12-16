@@ -22,6 +22,9 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
+            if (providers.gradleProperty("nagisumiQaIsolation").orNull == "true") {
+                applicationIdSuffix = ".qa"
+            }
             versionNameSuffix = "-debug"
         }
     }

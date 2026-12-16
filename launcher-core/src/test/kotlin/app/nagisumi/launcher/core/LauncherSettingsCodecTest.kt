@@ -8,6 +8,13 @@ import org.junit.Test
 import org.junit.Assert.assertEquals
 
 class LauncherSettingsCodecTest {
+    @Test
+    fun missingOrUnknownBadgePreferenceIsOff() {
+        for (value in listOf("{}", """{"notificationBadges":"FUTURE"}""")) {
+            assertEquals(NotificationBadgeMode.OFF, LauncherSettingsCodec.decode(value).notificationBadges)
+        }
+    }
+
     private val a = AppKey("com.example.a", "com.example.a.Main", 0)
     private val b = AppKey("com.example.b", "com.example.b.Main", 10)
 
@@ -23,6 +30,8 @@ class LauncherSettingsCodecTest {
             dockSize = 5,
             simpleHome = true,
             simpleHomeLabels = false,
+            doubleTapLock = true,
+            notificationBadges = NotificationBadgeMode.COUNT,
             dockInitialized = true,
             homePromptDismissed = true,
             onboardingDone = true,
@@ -37,6 +46,7 @@ class LauncherSettingsCodecTest {
     fun simpleHomeIsOffByDefaultAndWhenKeyMissing() {
         assertFalse(LauncherSettings().simpleHome)
         assertTrue(LauncherSettings().simpleHomeLabels)
+        assertFalse(LauncherSettingsCodec.decode("{}").doubleTapLock)
         assertFalse(LauncherSettingsCodec.decode("""{"drawerColumns":5}""").simpleHome)
     }
 

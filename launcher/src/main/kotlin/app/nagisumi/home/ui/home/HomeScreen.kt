@@ -42,6 +42,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.Alignment
@@ -85,7 +86,11 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
     canSwipeDown: () -> Boolean = { true },
     banner: (@Composable () -> Unit)? = null,
+    onDoubleTapEmpty: (() -> Unit)? = null,
 ) {
+    val longPressEmpty = rememberUpdatedState(onLongPressEmpty)
+    val doubleTapEmpty = rememberUpdatedState(onDoubleTapEmpty)
+    val canLock = onDoubleTapEmpty != null && pagerState.currentPage == 0
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -104,11 +109,12 @@ fun HomeScreen(
                 },
             )
             .homeGestures(canSwipeDown, onSwipeDown, onPinchIn)
-            .pointerInput(onLongPressEmpty) {
+            .pointerInput(canLock) {
                 // Children (clock, dock) handle their own presses; this fires on bare space.
                 detectTapGestures(
+                    onDoubleTap = if (canLock) ({ doubleTapEmpty.value?.invoke() }) else null,
                     onLongPress = { offset ->
-                        onLongPressEmpty(IntOffset(offset.x.toInt(), offset.y.toInt()))
+                        longPressEmpty.value(IntOffset(offset.x.toInt(), offset.y.toInt()))
                     },
                 )
             }

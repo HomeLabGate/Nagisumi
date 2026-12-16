@@ -9,6 +9,8 @@ enum class IconStyle {
     PACK,
 }
 
+enum class NotificationBadgeMode { OFF, DOT, COUNT }
+
 /** Everything the launcher persists about the user's layout and drawer choices. */
 data class LauncherSettings(
     val dock: List<AppKey?> = List(DEFAULT_DOCK_SIZE) { null },
@@ -36,6 +38,8 @@ data class LauncherSettings(
     /** Show all visible apps on Home instead of the clock and drawer layout. */
     val simpleHome: Boolean = false,
     val simpleHomeLabels: Boolean = true,
+    val doubleTapLock: Boolean = false,
+    val notificationBadges: NotificationBadgeMode = NotificationBadgeMode.OFF,
     /** Null until Simple Home first takes a snapshot of Standard's favorites. */
     val simpleDock: List<AppKey?>? = null,
     /** Fixed Simple Home order by activity and user profile. */

@@ -102,6 +102,7 @@ import app.nagisumi.home.data.IconLoader
 import app.nagisumi.home.ui.common.AppIcon
 import app.nagisumi.launcher.core.AppEntry
 import app.nagisumi.launcher.core.AppKey
+import app.nagisumi.launcher.core.NotificationBadgeMode
 import kotlinx.coroutines.launch
 
 // With real blur behind the window the sheet can be see-through; without it stay nearly opaque.
@@ -531,6 +532,8 @@ internal fun AppCell(
     onLaunch: (AppKey, Rect?) -> Unit,
     onLongPress: ((AppEntry, Rect) -> Unit)?,
     showLabel: Boolean = true,
+    badgeCount: Int = 0,
+    badgeMode: NotificationBadgeMode = NotificationBadgeMode.OFF,
 ) {
     val bounds = remember { AppBounds() }
     Column(
@@ -547,7 +550,7 @@ internal fun AppCell(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(NgSpace.xs),
     ) {
-        AppIcon(app.key, iconLoader)
+        AppIcon(app.key, iconLoader, badgeCount = badgeCount, badgeMode = badgeMode)
         if (showLabel) {
             BasicText(
                 text = app.label,

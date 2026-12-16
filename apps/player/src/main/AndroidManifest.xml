@@ -48,7 +48,7 @@
             android:exported="true"
             android:label="@string/player_full_name"
             android:launchMode="singleTask"
-            android:taskAffinity="app.nagisumi.player"
+            android:taskAffinity="${applicationId}"
             android:supportsPictureInPicture="true"
             android:resizeableActivity="true"
             android:autoRemoveFromRecents="true"

@@ -352,4 +352,21 @@
     <string name="voice_practice_start">Start practice</string>
     <string name="voice_practice_stop">Stop practice</string>
     <string name="voice_practice_clear">Clear practice</string>
+    <string name="settings_double_tap_lock">Double-tap to lock</string>
+    <string name="settings_double_tap_lock_summary">Double-tap an empty spot on Home. Android requires device admin for locking and may require your PIN, pattern, or password to unlock.</string>
+    <string name="settings_double_tap_lock_unavailable">Android device admin settings are unavailable.</string>
+    <string name="settings_notification_badges">Home notification badges</string>
+    <string name="settings_badges_summary">Android needs notification access. Nagisumi counts active notifications and does not read or store their content.</string>
+    <string name="settings_badges_off">Off</string>
+    <string name="settings_badges_dot">Dots</string>
+    <string name="settings_badges_count">Counts</string>
+    <string name="settings_badges_allowed">Notification access allowed</string>
+    <string name="settings_badges_needs_access">Allow access to show badges</string>
+    <string name="settings_badges_access">Android settings</string>
+    <string name="settings_badges_unavailable">Android notification access settings are unavailable.</string>
+    <string name="badge_count_overflow">%1$s+</string>
+    <plurals name="badge_active_notifications">
+        <item quantity="one">%d active notification</item>
+        <item quantity="other">%d active notifications</item>
+    </plurals>
 </resources>

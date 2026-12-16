@@ -6,6 +6,7 @@ import android.graphics.Rect
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -71,6 +72,7 @@ import app.nagisumi.home.ui.common.AppIconSize
 import app.nagisumi.home.ui.drawer.AppCell
 import app.nagisumi.launcher.core.AppEntry
 import app.nagisumi.launcher.core.AppKey
+import app.nagisumi.launcher.core.NotificationBadgeMode
 import app.nagisumi.launcher.core.SimplePageLayout
 import app.nagisumi.launcher.core.VisibleSimpleHomeFolder
 import kotlinx.coroutines.launch
@@ -100,6 +102,9 @@ internal fun SimpleHomeScreen(
     library: (@Composable () -> Unit)? = null,
     leadingWidgets: (@Composable () -> Unit)? = null,
     widgetsRequest: Long = 0L,
+    onDoubleTapEmpty: (() -> Unit)? = null,
+    badgeMode: NotificationBadgeMode = NotificationBadgeMode.OFF,
+    badgeCount: (AppKey) -> Int = { 0 },
 ) {
     val openPanel by rememberUpdatedState(onOpenPanel)
     Column(
@@ -123,6 +128,9 @@ internal fun SimpleHomeScreen(
             library = library,
             leadingWidgets = leadingWidgets,
             widgetsRequest = widgetsRequest,
+            onDoubleTapEmpty = onDoubleTapEmpty,
+            badgeCount = badgeCount,
+            badgeMode = badgeMode,
         )
         dock?.invoke()
         if (editToolbar != null) {
@@ -174,6 +182,9 @@ private fun SimpleHomePages(
     library: (@Composable () -> Unit)? = null,
     leadingWidgets: (@Composable () -> Unit)? = null,
     widgetsRequest: Long = 0L,
+    onDoubleTapEmpty: (() -> Unit)? = null,
+    badgeMode: NotificationBadgeMode = NotificationBadgeMode.OFF,
+    badgeCount: (AppKey) -> Int = { 0 },
 ) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val keys = remember(apps) { apps.map { it.key } }
@@ -259,7 +270,13 @@ private fun SimpleHomePages(
                     return@HorizontalPager
                 }
                 Column(
-                    Modifier.fillMaxSize().simpleSearchPull(onOpenSearch).padding(top = NgSpace.m),
+                    Modifier.fillMaxSize().simpleSearchPull(onOpenSearch).then(
+                        if (onDoubleTapEmpty != null && editor?.editing != true) {
+                            Modifier.pointerInput(onDoubleTapEmpty) {
+                                detectTapGestures(onDoubleTap = { onDoubleTapEmpty() })
+                            }
+                        } else Modifier,
+                    ).padding(top = NgSpace.m),
                 ) {
                     val start = (page - firstAppPage) * layout.capacity
                     if (apps.isEmpty()) {
@@ -299,6 +316,8 @@ private fun SimpleHomePages(
                                                     editor?.editing == true
                                                 },
                                                 showLabel = showLabels,
+                                                badgeCount = badgeCount(app.key),
+                                                badgeMode = badgeMode,
                                             )
                                         }
                                     }

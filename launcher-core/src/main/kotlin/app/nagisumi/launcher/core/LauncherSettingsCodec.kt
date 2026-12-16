@@ -39,6 +39,8 @@ object LauncherSettingsCodec {
         val iconPackPackage: String? = null,
         val simpleHome: Boolean = false,
         val simpleHomeLabels: Boolean = true,
+        val doubleTapLock: Boolean = false,
+        val notificationBadges: String = NotificationBadgeMode.OFF.name,
         val simpleDock: List<String?>? = null,
         val simpleOrder: List<String> = emptyList(),
         val simpleHomeFolders: List<StoredFolder> = emptyList(),
@@ -66,6 +68,8 @@ object LauncherSettingsCodec {
             iconPackPackage = settings.iconPackPackage,
             simpleHome = settings.simpleHome,
             simpleHomeLabels = settings.simpleHomeLabels,
+            doubleTapLock = settings.doubleTapLock,
+            notificationBadges = settings.notificationBadges.name,
             simpleDock = settings.simpleDock?.map { it?.serialize() },
             simpleOrder = settings.simpleOrder.map(AppKey::serialize),
             simpleHomeFolders = settings.simpleHomeFolders.map {
@@ -104,6 +108,9 @@ object LauncherSettingsCodec {
             showSuiteAppsInDrawer = stored.showSuiteAppsInDrawer,
             simpleHome = stored.simpleHome,
             simpleHomeLabels = stored.simpleHomeLabels,
+            doubleTapLock = stored.doubleTapLock,
+            notificationBadges = NotificationBadgeMode.entries
+                .firstOrNull { it.name == stored.notificationBadges } ?: NotificationBadgeMode.OFF,
             simpleDock = simpleDock,
             simpleOrder = stored.simpleOrder.mapNotNull(AppKey::parse).distinct(),
             simpleHomeFolders = decodeFolders(stored.simpleHomeFolders),

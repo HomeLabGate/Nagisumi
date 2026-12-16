@@ -40,6 +40,10 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nagisumi.core.design.theme.NgMotion
 import app.nagisumi.home.system.HomeRole
+import app.nagisumi.home.system.HomeBadgeListener
+import app.nagisumi.home.system.HomeLock
+import app.nagisumi.home.system.countFor
+import app.nagisumi.launcher.core.NotificationBadgeMode
 import app.nagisumi.home.system.StatusBar
 import app.nagisumi.home.system.WindowBlurEffect
 import app.nagisumi.home.system.rememberCrossWindowBlurEnabled
@@ -105,10 +109,16 @@ fun HomeRoot(
     val drawer = rememberDrawerState(initiallyOpen = openSaved)
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    var badgeAccess by remember(context) { mutableStateOf(HomeBadgeListener.hasAccess(context)) }
+    val badgeMode = settings.notificationBadges.takeIf { badgeAccess } ?: NotificationBadgeMode.OFF
+    val badgeCounts = if (badgeMode == NotificationBadgeMode.OFF) emptyMap() else {
+        HomeBadgeListener.activeCounts.collectAsStateWithLifecycle().value
+    }
     var isHome by remember { mutableStateOf(HomeRole.isHeld(context)) }
     // The role can change while we are away (system dialog or Settings), so re-check on resume.
     LifecycleResumeEffect(Unit) {
         isHome = HomeRole.isHeld(context)
+        badgeAccess = HomeBadgeListener.hasAccess(context)
         onPauseOrDispose {}
     }
     val roleRequest = rememberLauncherForActivityResult(
@@ -210,6 +220,7 @@ fun HomeRoot(
             Toast.makeText(context, R.string.web_failed, Toast.LENGTH_SHORT).show()
         }
     }
+    val lockGesture = remember(context) { { HomeLock.lock(context) } }
     val pendingDockEntry = pendingDockApp?.let { saved ->
         val key = AppKey.parse(saved)
         apps.firstOrNull { it.key == key }
@@ -372,6 +383,8 @@ fun HomeRoot(
             val folderVisible = opened != null && editFolderId == null
             SimpleHomeScreen(
                 showLabels = settings.simpleHomeLabels,
+                badgeMode = badgeMode,
+                badgeCount = badgeCounts::countFor,
                 apps = pageApps,
                 desktopRequest = desktopRequest,
                 iconLoader = viewModel.iconLoader,
@@ -380,6 +393,9 @@ fun HomeRoot(
                     menu = MenuTarget(app.key, app.label, bounds, inDock = false)
                 },
                 onOpenPanel = { quickPanelOpen = true },
+                onDoubleTapEmpty = lockGesture.takeIf {
+                    settings.doubleTapLock && !quickPanelOpen && !simpleSearchOpen && !folderVisible
+                },
                 banner = banner,
                 onOpenSearch = if (editor.editing) null else ({ simpleSearchOpen = true }),
                 editor = editor,
@@ -423,7 +439,10 @@ fun HomeRoot(
                         dock = activeDock,
                         labels = dockLabels,
                         availability = dockAvailability,
-                        icon = { key -> AppIcon(key, viewModel.iconLoader) },
+                        icon = { key ->
+                            AppIcon(key, viewModel.iconLoader,
+                                badgeCount = badgeCounts.countFor(key), badgeMode = badgeMode)
+                        },
                         onClick = { key, bounds ->
                             if (!editor.editing) launchApp(key, bounds)
                         },
@@ -568,7 +587,10 @@ fun HomeRoot(
                 dock = settings.dock,
                 dockAvailability = dockAvailability,
                 dockLabels = apps.associate { it.key to it.label },
-                dockIcon = { key -> AppIcon(key, viewModel.iconLoader) },
+                dockIcon = { key ->
+                    AppIcon(key, viewModel.iconLoader,
+                        badgeCount = badgeCounts.countFor(key), badgeMode = badgeMode)
+                },
                 onDockClick = { key, bounds -> launchApp(key, bounds) },
                 onDockLongClick = { key, bounds ->
                     val label = apps.firstOrNull { it.key == key }?.label ?: key.packageName
@@ -582,6 +604,9 @@ fun HomeRoot(
                 onSwipeDown = { StatusBar.expandNotifications(context) },
                 onPinchIn = onOpenSettings,
                 onLongPressEmpty = { point -> homeMenuAt = point },
+                onDoubleTapEmpty = lockGesture.takeIf {
+                    settings.doubleTapLock && gestureSurface == HomeGestureSurface.Desktop
+                },
                 glance = glance,
                 onAlarmClick = onAlarmClick,
                 onBatteryClick = {

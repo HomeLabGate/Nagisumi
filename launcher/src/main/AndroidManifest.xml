@@ -124,11 +124,31 @@
             </intent-filter>
         </activity>
 
+        <receiver
+            android:name=".system.HomeLockReceiver"
+            android:exported="true"
+            android:label="@string/settings_double_tap_lock"
+            android:description="@string/settings_double_tap_lock_summary"
+            android:permission="android.permission.BIND_DEVICE_ADMIN">
+            <meta-data android:name="android.app.device_admin" android:resource="@xml/home_lock_admin" />
+            <intent-filter><action android:name="android.app.action.DEVICE_ADMIN_ENABLED" /></intent-filter>
+        </receiver>
+
+        <service
+            android:name=".system.HomeBadgeListener"
+            android:exported="false"
+            android:label="@string/settings_notification_badges"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
         <!-- Shared server accounts (task 069): suite apps signed with the
              suite key read accounts added in Settings -> Servers. -->
         <provider
             android:name=".accounts.AccountsProvider"
-            android:authorities="app.nagisumi.home.accounts"
+            android:authorities="${applicationId}.accounts"
             android:exported="true"
             android:readPermission="${nagisumiSuitePermission}" />
 

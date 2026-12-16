@@ -35,6 +35,8 @@ if (releaseKeys != null) {
     }
 }
 
+val isolatedQa = providers.gradleProperty("nagisumiQaIsolation").orNull == "true"
+
 subprojects {
     plugins.withId("com.android.application") {
         extensions.configure<ApplicationExtension> {
@@ -58,7 +60,8 @@ subprojects {
             buildTypes {
                 getByName("debug") {
                     manifestPlaceholders["nagisumiSuitePermission"] =
-                        "app.nagisumi.permission.SUITE"
+                        if (isolatedQa) "app.nagisumi.permission.SUITE_QA"
+                        else "app.nagisumi.permission.SUITE"
                 }
                 getByName("release") {
                     isMinifyEnabled = true

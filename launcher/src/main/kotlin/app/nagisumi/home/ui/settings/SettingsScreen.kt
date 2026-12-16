@@ -2,11 +2,21 @@
 // Copyright (C) 2026 Pourya FA
 package app.nagisumi.home.ui.settings
 
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import app.nagisumi.home.system.HomeBadgeListener
+import app.nagisumi.home.system.HomeLock
 import androidx.compose.ui.res.stringResource
 import app.nagisumi.core.design.components.GlassPill
 import app.nagisumi.core.design.components.GlassScreen
@@ -22,6 +32,7 @@ import app.nagisumi.home.R
 import app.nagisumi.home.data.IconPackInfo
 import app.nagisumi.launcher.core.IconStyle
 import app.nagisumi.launcher.core.LauncherSettings
+import app.nagisumi.launcher.core.NotificationBadgeMode
 
 /** One UI-style launcher settings; every change is written straight to the settings store. */
 @Composable
@@ -45,6 +56,20 @@ fun SettingsScreen(
     onBack: () -> Unit,
     updatesSection: @Composable () -> Unit,
 ) {
+    val context = LocalContext.current
+    var lockAuthorized by remember(context) { mutableStateOf(HomeLock.authorized(context)) }
+    var badgeAccess by remember(context) { mutableStateOf(HomeBadgeListener.hasAccess(context)) }
+    val requestLock = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+    ) {
+        lockAuthorized = HomeLock.authorized(context)
+        if (lockAuthorized) onEdit { it.copy(doubleTapLock = true) }
+    }
+    LifecycleResumeEffect(context) {
+        lockAuthorized = HomeLock.authorized(context)
+        badgeAccess = HomeBadgeListener.hasAccess(context)
+        onPauseOrDispose {}
+    }
     val listState = rememberLazyListState()
     val collapsed by listState.collapsedState()
     val title = stringResource(R.string.settings_title)
@@ -81,6 +106,71 @@ fun SettingsScreen(
                                     checked = settings.simpleHomeLabels,
                                     onChange = { on ->
                                         onEdit { it.copy(simpleHomeLabels = on) }
+                                    },
+                                )
+                            },
+                        )
+                    }
+                    RowDivider()
+                    SettingsRow(
+                        title = stringResource(R.string.settings_double_tap_lock),
+                        subtitle = stringResource(R.string.settings_double_tap_lock_summary),
+                        trailing = {
+                            NgSwitch(
+                                checked = settings.doubleTapLock && lockAuthorized,
+                                onChange = { enabled ->
+                                    if (!enabled) {
+                                        onEdit { it.copy(doubleTapLock = false) }
+                                        HomeLock.revoke(context)
+                                    } else if (lockAuthorized) {
+                                        onEdit { it.copy(doubleTapLock = true) }
+                                    } else {
+                                        runCatching { requestLock.launch(HomeLock.request(context)) }
+                                            .onFailure {
+                                                Toast.makeText(
+                                                    context,
+                                                    R.string.settings_double_tap_lock_unavailable,
+                                                    Toast.LENGTH_SHORT,
+                                                ).show()
+                                            }
+                                    }
+                                },
+                            )
+                        },
+                    )
+                    RowDivider()
+                    SettingsRow(
+                        title = stringResource(R.string.settings_notification_badges),
+                        subtitle = stringResource(R.string.settings_badges_summary),
+                    )
+                    SegmentedToggle(
+                        options = listOf(
+                            stringResource(R.string.settings_badges_off),
+                            stringResource(R.string.settings_badges_dot),
+                            stringResource(R.string.settings_badges_count),
+                        ),
+                        selected = settings.notificationBadges.ordinal,
+                        onSelect = { index ->
+                            onEdit { it.copy(notificationBadges = NotificationBadgeMode.entries[index]) }
+                        },
+                    )
+                    if (badgeAccess || settings.notificationBadges != NotificationBadgeMode.OFF) {
+                        SettingsRow(
+                            title = stringResource(
+                                if (badgeAccess) R.string.settings_badges_allowed
+                                else R.string.settings_badges_needs_access,
+                            ),
+                            trailing = {
+                                GlassPill(
+                                    text = stringResource(R.string.settings_badges_access),
+                                    selected = false,
+                                    onClick = {
+                                        runCatching { context.startActivity(HomeBadgeListener.settings()) }
+                                            .onFailure {
+                                                Toast.makeText(context,
+                                                    R.string.settings_badges_unavailable,
+                                                    Toast.LENGTH_SHORT).show()
+                                            }
                                     },
                                 )
                             },

@@ -80,7 +80,7 @@ import app.nagisumi.core.servers.remote.jellyfin.StreamChoice
 import app.nagisumi.core.servers.remote.jellyfin.StreamSelector
 import app.nagisumi.core.servers.remote.jellyfin.TrackMapping
 import app.nagisumi.player.ui.LocalContainer
-import app.nagisumi.core.design.components.GlassIconButton
+import app.nagisumi.player.fullplayer.PlayerOverlayButton
 import app.nagisumi.core.design.theme.NgColors
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -392,7 +392,7 @@ fun WatchPlayerScreen(itemId: String, fromStart: Boolean, onBack: () -> Unit) {
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                GlassIconButton(Icons.AutoMirrored.Outlined.ArrowBack, "Back", onClick = onBack, size = 40.dp)
+                PlayerOverlayButton(Icons.AutoMirrored.Outlined.ArrowBack, "Back", onClick = onBack, size = 40.dp)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     val it = controller.item
@@ -401,10 +401,10 @@ fun WatchPlayerScreen(itemId: String, fromStart: Boolean, onBack: () -> Unit) {
                     if (sub.isNotEmpty()) Text(sub, color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.bodySmall, maxLines = 1)
                 }
                 val src = controller.source
-                if (src != null && src.audio.size > 1) GlassIconButton(Icons.Outlined.Audiotrack, "Audio track", onClick = { pick = "audio" }, size = 40.dp)
+                if (src != null && src.audio.size > 1) PlayerOverlayButton(Icons.Outlined.Audiotrack, "Audio track", onClick = { pick = "audio" }, size = 40.dp)
                 if (src != null && src.subtitles.isNotEmpty()) {
                     Spacer(Modifier.width(8.dp))
-                    GlassIconButton(Icons.Outlined.Subtitles, "Subtitles", onClick = { pick = "subs" }, size = 40.dp)
+                    PlayerOverlayButton(Icons.Outlined.Subtitles, "Subtitles", onClick = { pick = "subs" }, size = 40.dp)
                 }
             }
         }

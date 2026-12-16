@@ -103,7 +103,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import app.nagisumi.core.design.components.GlassIconButton
 import app.nagisumi.core.design.components.GlassSheet
 import app.nagisumi.core.design.components.NgSwitch
 import app.nagisumi.core.design.components.SettingsRow
@@ -354,7 +353,7 @@ fun FullPlayerScreen(activity: FullPlayerActivity, engine: VlcEngine) {
             )
             AnimatedVisibility(controls || playbackError != null, enter = fadeIn(), exit = fadeOut(),
                 modifier = Modifier.align(Alignment.CenterStart).windowInsetsPadding(WindowInsets.safeDrawing).padding(16.dp)) {
-                GlassIconButton(Icons.Outlined.Lock, "Unlock", onClick = { activity.controlsLocked = false; controls = true; poke() })
+                PlayerOverlayButton(Icons.Outlined.Lock, "Unlock", onClick = { activity.controlsLocked = false; controls = true; poke() })
             }
             return@Box
         }
@@ -383,7 +382,7 @@ fun FullPlayerScreen(activity: FullPlayerActivity, engine: VlcEngine) {
                         Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 12.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        GlassIconButton(Icons.AutoMirrored.Outlined.ArrowBack, "Back", onClick = { activity.finish() }, size = 40.dp)
+                        PlayerOverlayButton(Icons.AutoMirrored.Outlined.ArrowBack, "Back", onClick = { activity.finish() }, size = 40.dp)
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(engine.current?.name ?: "", color = Color.White, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -394,26 +393,26 @@ fun FullPlayerScreen(activity: FullPlayerActivity, engine: VlcEngine) {
                             ).joinToString(" · ")
                             Text(sub, color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.bodySmall, maxLines = 1)
                         }
-                        GlassIconButton(Icons.Outlined.Subtitles, "Subtitles", onClick = { sheet = Sheet.SUBS }, size = 40.dp)
+                        PlayerOverlayButton(Icons.Outlined.Subtitles, "Subtitles", onClick = { sheet = Sheet.SUBS }, size = 40.dp)
                         Spacer(Modifier.width(8.dp))
-                        GlassIconButton(Icons.Outlined.Audiotrack, "Audio", onClick = { sheet = Sheet.AUDIO }, size = 40.dp)
+                        PlayerOverlayButton(Icons.Outlined.Audiotrack, "Audio", onClick = { sheet = Sheet.AUDIO }, size = 40.dp)
                         Spacer(Modifier.width(8.dp))
                         if (engine.items.size > 1) {
-                            GlassIconButton(Icons.AutoMirrored.Outlined.PlaylistPlay, "Playlist", onClick = { sheet = Sheet.PLAYLIST }, size = 40.dp)
+                            PlayerOverlayButton(Icons.AutoMirrored.Outlined.PlaylistPlay, "Playlist", onClick = { sheet = Sheet.PLAYLIST }, size = 40.dp)
                             Spacer(Modifier.width(8.dp))
                         }
-                        GlassIconButton(Icons.Outlined.MoreVert, "More", onClick = { sheet = Sheet.MORE }, size = 40.dp)
+                        PlayerOverlayButton(Icons.Outlined.MoreVert, "More", onClick = { sheet = Sheet.MORE }, size = 40.dp)
                     }
                 }
 
                 // Center transport
                 Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(28.dp)) {
-                    GlassIconButton(Icons.Rounded.SkipPrevious, "Previous", onClick = { poke(); engine.prev() }, size = 52.dp, tint = if (engine.hasPrev || engine.timeMs > 0) Color.White else NgColors.TextTertiary)
-                    GlassIconButton(
+                    PlayerOverlayButton(Icons.Rounded.SkipPrevious, "Previous", onClick = { poke(); engine.prev() }, size = 52.dp, tint = if (engine.hasPrev || engine.timeMs > 0) Color.White else NgColors.TextTertiary)
+                    PlayerOverlayButton(
                         when { engine.ended -> Icons.Rounded.Replay; engine.playing -> Icons.Rounded.Pause; else -> Icons.Rounded.PlayArrow },
                         if (engine.playing) "Pause" else "Play", onClick = { poke(); engine.toggle() }, size = 72.dp,
                     )
-                    GlassIconButton(Icons.Rounded.SkipNext, "Next", onClick = { poke(); engine.next() }, size = 52.dp, tint = if (engine.hasNext) Color.White else NgColors.TextTertiary)
+                    PlayerOverlayButton(Icons.Rounded.SkipNext, "Next", onClick = { poke(); engine.next() }, size = 52.dp, tint = if (engine.hasNext) Color.White else NgColors.TextTertiary)
                 }
 
                 // Bottom: seek bar + tools

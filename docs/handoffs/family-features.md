@@ -383,12 +383,19 @@ When the feature already exists in part, reproduce its gaps first and retain the
 
 ### C33 · Nagikura · Drill into a report total
 
-- [ ] Connect a report category to its matching transaction list, preserving account,
+- [x] Connect a report category to its matching transaction list, preserving account,
   currency, date range and calendar. Show active filters and a clear return to the chart.
   Reuse C16's background filtering, editor guards and lock policy. Follow its bilingual rules.
 - **Pass when** a synthetic 10,000-row ledger reconciles the visible rows to the chosen total
   in both calendars. Check transfers, excluded records and separate currencies. Edit once,
   go Back, lock and replace the test ledger. Old results must never reappear.
+
+- **Verified:** Nagikura local review commit `d7d5a57`; APK, lint and
+  59 JVM tests. A54 and clean API 33 used 10,000 encrypted fictional ledger
+  entries in Gregorian and Jalali. Category totals reconciled to their exact
+  rows, with account, currency, date, uncategorized and transfer exclusions.
+  A guarded edit and Back preserved the updated report; the lock and a
+  synthetic backup replacement cleared prior detail and stale rows.
 
 ### C34 · Scrollback · Hand off a faster Notes regression check
 

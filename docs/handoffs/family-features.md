@@ -298,12 +298,19 @@ When the feature already exists in part, reproduce its gaps first and retain the
 
 ### C28 · Web · Manage a few private tabs
 
-- [ ] After task 112's engine checks, extend BrowserViewModel and BrowserTab with an
+- [x] After task 112's engine checks, extend BrowserViewModel and BrowserTab with an
   in-memory tab switcher, new tab and close. Bound live sessions and explain the limit.
   Keep address edits, history and recovery scoped to each tab. Keep the debug-only gate.
 - **Pass when** two bundled pages per tab retain distinct Back stacks across rotation.
   Reject a late callback from a closed tab. Retry one lost engine without revealing
   another tab's address. Closing the last tab and cold restart each give a blank start.
+
+- **Verified:** Web standalone review commit `3a6176a`. ARM64 debug build,
+  lint and 10 unit tests passed. Galaxy A54 and a clean Android 13 emulator
+  used four offline pages. Both tabs kept separate Back histories and drafts
+  through rotation; no fifth tab could be opened. Manual recovery stayed in
+  the selected tab, a late closed-tab callback was discarded, and last-tab
+  close and cold restart each started blank. The Web preview stays debug-only.
 
 ### C29 · Downloads · Choose a destination and resolve collisions
 

@@ -349,12 +349,19 @@ When the feature already exists in part, reproduce its gaps first and retain the
 
 ### C31 · Phone · Correct a pasted number
 
-- [ ] Let the user paste into the visible number field and edit a digit in place without
+- [x] Let the user paste into the visible number field and edit a digit in place without
   clearing the whole number. Reuse C14 normalization for pasted and typed digits. Explain
   invalid input. Keep Delete and the explicit dialer handoff reachable.
 - **Pass when** formatted fictional numbers, localized digits, misplaced pluses and multiline
   input produce a reviewed number or a clear error. Check rotation at 200% in landscape.
   No automatic clipboard read, history, contacts, default-role request or call. Stub all intents.
+
+- **Verified:** Phone standalone review commit `7ec43e9`; eight JVM tests,
+  lint and build. A54 and clean API 33 at app-only Persian 200% text checked
+  format and localized digits, one in-place correction, misplaced plus and
+  multiline errors, rotation, compact Delete, and a stub-only dialer handoff.
+  The clean emulator exercised normal system paste with synthetic text. No
+  contacts, history, actual call, or real-device clipboard access.
 
 ### C32 · Kakehashi · Find text in a long conversation
 

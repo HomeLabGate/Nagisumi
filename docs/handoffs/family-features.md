@@ -406,6 +406,18 @@ When the feature already exists in part, reproduce its gaps first and retain the
   time to first real row, checks the query again after settling and verifies unchanged bytes.
   Separate cached returns from fresh scans. Do not mark a source fix from baseline timings.
 
+- **Handoff delivered; maintainer comparison pending.** The
+  Scrollback-C34-maintainer-handoff archive contains the unchanged C17 fixture,
+  runnable benchmark, worksheet, parser tests and a proposal for keyed rows,
+  background search and stable query/anchor restoration. No Scrollback source
+  or release changed.
+- **Baseline only (0.16.1, commit `6a0b91a`):** Three entries on the Galaxy A54
+  and three on clean API 33, same no-permission fixture APK. Fresh medians were
+  14,807 and 11,427 ms; same-container re-entry medians were 8,606 and 7,343 ms.
+  All six settled editor returns lost the filter and the visible anchor; all
+  2,000 generated notes matched their original bytes. Do not mark the
+  maintainer's candidate as verified until it is measured on the same device.
+
 ## Integration checks
 
 These checks belong to a separate integration request. Complete each app independently.

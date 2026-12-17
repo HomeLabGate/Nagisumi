@@ -270,6 +270,7 @@ private fun FeedHeader(
                     } else model.reshuffle()
                 },
                 size = feedButtonSize,
+                shadow = false,
             )
             Box(Modifier.weight(1f))
             GlassIconButton(
@@ -277,12 +278,14 @@ private fun FeedHeader(
                 stringResource(R.string.feed_folders),
                 onClick = onFolders,
                 size = feedButtonSize,
+                shadow = false,
             )
             GlassIconButton(
                 Icons.Outlined.Info,
                 stringResource(R.string.about_title),
                 onClick = onAbout,
                 size = feedButtonSize,
+                shadow = false,
             )
         }
         Row(
@@ -328,6 +331,7 @@ internal fun PlaybackMenu(model: FeedModel, settings: Settings) {
             stringResource(R.string.feed_playback),
             onClick = { playbackMenu = true },
             size = feedButtonSize,
+            shadow = false,
         )
         DropdownMenu(playbackMenu, { playbackMenu = false }) {
             DropdownMenuItem(

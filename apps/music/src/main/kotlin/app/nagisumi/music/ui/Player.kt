@@ -166,9 +166,9 @@ fun PlayerScreen(onBack: () -> Unit) {
                 colors = SliderDefaults.colors(thumbColor = NgColors.TextPrimary, activeTrackColor = NgColors.TextPrimary, inactiveTrackColor = NgColors.GlassFillStrong),
             )
             Row(Modifier.fillMaxWidth()) {
-                Text(Fmt.duration(if (dragging) (dragValue * dur).toLong() else pos), style = MaterialTheme.typography.labelSmall, color = NgColors.TextTertiary)
+                Text(Fmt.duration(if (dragging) (dragValue * dur).toLong() else pos), style = MaterialTheme.typography.labelSmall, color = NgColors.TextSecondary)
                 Spacer(Modifier.weight(1f))
-                Text(Fmt.duration(dur), style = MaterialTheme.typography.labelSmall, color = NgColors.TextTertiary)
+                Text(Fmt.duration(dur), style = MaterialTheme.typography.labelSmall, color = NgColors.TextSecondary)
             }
             Spacer(Modifier.height(NgSpace.l))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {

@@ -31,12 +31,21 @@ object SearchRanker {
 
         val tieOrdering = AppOrdering.comparator(Locale.getDefault())
         return apps.mapNotNull { app ->
-            val score = if (!app.isWorkProfile && app.packageName == roleDefault) {
-                ROLE_DEFAULT
-            } else {
-                score(normalizedQuery, normalize(app.label))
+            if (!app.isWorkProfile && app.packageName == roleDefault) {
+                return@mapNotNull RankedApp(app, ROLE_DEFAULT)
             }
-            if (score == NO_MATCH) null else RankedApp(app, score)
+            val labelScore = score(normalizedQuery, normalize(app.label))
+            // Companion apps answer to their Nagisumi name as well as their
+            // own: "terminal" finds Termux, shown as Terminal. The better
+            // match wins, so "termux" still finds it under its own name.
+            val alias = if (app.isWorkProfile) null else SEARCH_ALIASES[app.packageName]
+            val aliasScore = alias?.let { score(normalizedQuery, normalize(it)) } ?: NO_MATCH
+            when {
+                aliasScore > NO_MATCH && aliasScore >= labelScore ->
+                    RankedApp(app.copy(label = alias), aliasScore)
+                labelScore == NO_MATCH -> null
+                else -> RankedApp(app, labelScore)
+            }
         }.sortedWith(
             compareByDescending<RankedApp> { it.score }
                 .thenComparator { left, right -> tieOrdering.compare(left.app, right.app) },
@@ -74,6 +83,11 @@ object SearchRanker {
         }
         return queryIndex == query.length
     }
+
+    /** Nagisumi names companion packages also answer to in search. */
+    private val SEARCH_ALIASES = mapOf(
+        SuiteApps.TERMINAL_PACKAGE to SuiteApps.TERMINAL_LABEL,
+    )
 
     private data class RankedApp(val app: AppEntry, val score: Int)
 

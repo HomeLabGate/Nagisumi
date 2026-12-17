@@ -48,6 +48,48 @@ class SuiteAppsTest {
         )
     }
 
+    @Test
+    fun terminalJoinsDrawerUnderItsNagisumiName() {
+        val files = app("Files", "app.nagisumi.files")
+        val termux = app("Termux", "com.termux")
+        val apps = listOf(termux, files)
+
+        val drawer = SuiteApps.installedForDrawer(apps)
+        assertEquals(listOf("Files", "Terminal"), drawer.map { it.label })
+        assertEquals(
+            listOf("app.nagisumi.files", "com.termux"),
+            drawer.map { it.packageName },
+        )
+        // The terminal launches its own activity; only the label changes.
+        assertEquals(termux.key, drawer[1].key)
+        assertEquals(termux.activityName, drawer[1].activityName)
+    }
+
+    @Test
+    fun terminalIsNotARoleApp() {
+        val apps = listOf(app("Termux", "com.termux"))
+        assertTrue(SuiteApps.installed(apps).isEmpty())
+    }
+
+    @Test
+    fun drawerIgnoresWorkProfileTerminalAndLookalikePackages() {
+        val apps = listOf(
+            app("Termux (work)", "com.termux", userId = 10),
+            app("Termux API", "com.termux.api"),
+            app("Terminal", "com.example.terminal"),
+        )
+        assertTrue(SuiteApps.installedForDrawer(apps).isEmpty())
+    }
+
+    @Test
+    fun drawerWithoutTerminalMatchesInstalled() {
+        val apps = listOf(
+            app("Music", "app.nagisumi.music"),
+            app("Maps", "com.example.maps"),
+        )
+        assertEquals(SuiteApps.installed(apps), SuiteApps.installedForDrawer(apps))
+    }
+
     private fun app(label: String, packageName: String, userId: Long = 0): AppEntry =
         AppEntry(
             key = AppKey(packageName, "$packageName.MainActivity", userId),

@@ -5,7 +5,6 @@ package app.nagisumi.home.ui.home
 import android.graphics.Rect
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -14,12 +13,15 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.mandatorySystemGestures
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -48,19 +50,18 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.nagisumi.core.design.components.GlassSheet
 import app.nagisumi.core.design.components.SettingsRow
-import app.nagisumi.core.design.components.chromeGlass
 import app.nagisumi.core.design.theme.NgColors
 import app.nagisumi.core.design.theme.NgMotion
 import app.nagisumi.core.design.theme.NgRadius
@@ -107,13 +108,25 @@ internal fun SimpleHomeScreen(
     badgeCount: (AppKey) -> Int = { 0 },
 ) {
     val openPanel by rememberUpdatedState(onOpenPanel)
+    val panelLabel = stringResource(R.string.simple_home_quick_panel)
     Column(
         modifier
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(listOf(NgColors.HomeScrimTop, NgColors.HomeScrimBottom)),
             )
-            .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))
+            .windowInsetsPadding(
+                WindowInsets.systemBars.union(WindowInsets.displayCutout)
+                    .union(WindowInsets.mandatorySystemGestures.only(WindowInsetsSides.Bottom)),
+            )
+            .semantics {
+                if (editToolbar == null) {
+                    customActions = listOf(CustomAccessibilityAction(panelLabel) {
+                        openPanel()
+                        true
+                    })
+                }
+            }
             .padding(horizontal = NgSpace.l),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -132,36 +145,26 @@ internal fun SimpleHomeScreen(
             badgeCount = badgeCount,
             badgeMode = badgeMode,
         )
-        dock?.invoke()
         if (editToolbar != null) {
+            dock?.invoke()
             editToolbar()
-            return@Column
-        }
-        Column(
-            Modifier
-                .padding(vertical = NgSpace.s)
-                .fillMaxWidth()
-                .heightIn(min = PanelTriggerMinHeight)
-                .chromeGlass(NgRadius.Pill)
-                .clip(NgRadius.Pill)
-                // Only the bottom handle opens the panel.
-                .pointerInput(Unit) {
-                    val threshold = NgSpace.xl.toPx()
-                    var displacement = 0f
-                    detectVerticalDragGestures(
-                        onDragStart = { displacement = 0f },
-                        onDragEnd = { if (displacement <= -threshold) openPanel() },
-                    ) { _, amount -> displacement += amount }
-                }
-                .clickable(role = Role.Button, onClick = onOpenPanel)
-                .padding(NgSpace.m),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            BasicText(
-                text = stringResource(R.string.simple_home_quick_panel),
-                style = NgType.label.copy(color = NgColors.TextPrimary),
-            )
+        } else {
+            Box(
+                Modifier.fillMaxWidth().heightIn(min = PanelTriggerMinHeight)
+                    // The swipe starts just above Android's Home gesture area. A tap still
+                    // belongs to the dock, and horizontal paging stays on the page body.
+                    .pointerInput(Unit) {
+                        val threshold = NgSpace.xl.toPx()
+                        var displacement = 0f
+                        detectVerticalDragGestures(
+                            onDragStart = { displacement = 0f },
+                            onDragEnd = { if (displacement <= -threshold) openPanel() },
+                        ) { _, amount -> displacement += amount }
+                    }.padding(bottom = NgSpace.m),
+                contentAlignment = Alignment.Center,
+            ) {
+                dock?.invoke()
+            }
         }
     }
 }

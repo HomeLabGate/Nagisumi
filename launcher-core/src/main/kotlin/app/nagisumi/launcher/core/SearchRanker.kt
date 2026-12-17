@@ -41,7 +41,7 @@ object SearchRanker {
             val alias = if (app.isWorkProfile) null else SEARCH_ALIASES[app.packageName]
             val aliasScore = alias?.let { score(normalizedQuery, normalize(it)) } ?: NO_MATCH
             when {
-                aliasScore > NO_MATCH && aliasScore >= labelScore ->
+                alias != null && aliasScore > NO_MATCH && aliasScore >= labelScore ->
                     RankedApp(app.copy(label = alias), aliasScore)
                 labelScore == NO_MATCH -> null
                 else -> RankedApp(app, labelScore)

@@ -345,6 +345,18 @@ object MdEdit {
         }
     }
 
+    fun wikiLink(text: String, start: Int, end: Int, placeholder: String): Edit {
+        val s = minOf(start, end).coerceIn(0, text.length)
+        val e = maxOf(start, end).coerceIn(0, text.length)
+        val selected = text.substring(s, e)
+        // Wiki links are inline. Do not turn a multiline selection into broken markup.
+        if (selected.any { it == '\n' || it == '\r' || it == '[' || it == ']' }) {
+            return Edit(text, s, e)
+        }
+        val target = selected.ifBlank { placeholder }
+        return Edit(text.replaceRange(s, e, "[[$target]]"), s + 2, s + 2 + target.length)
+    }
+
     fun link(text: String, start: Int, end: Int): Edit {
         val s = minOf(start, end)
         val e = maxOf(start, end)

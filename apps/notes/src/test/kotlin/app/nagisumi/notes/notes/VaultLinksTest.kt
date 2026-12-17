@@ -54,4 +54,24 @@ class VaultLinksTest {
         assertEquals(NoteSave.CONFLICT, noteSaveDecision("base", "external"))
         assertEquals(NoteSave.FAILED, noteSaveDecision("base", null))
     }
+    @Test fun tagSearchIsExactAndScopedToCurrentVault() {
+        val source = VaultNote("a", "A.md", emptySet(), setOf("#plan"))
+        val matching = VaultNote("b", "Folder/B.md", emptySet(), setOf("#PLAN"))
+        val nested = VaultNote("c", "C.md", emptySet(), setOf("#plan/work"))
+        val suffix = VaultNote("d", "D.md", emptySet(), setOf("#planning"))
+        val index = VaultIndex(listOf(source, matching, nested, suffix))
+        assertEquals(listOf(matching), index.notesWithTag("a", "#Plan"))
+        assertEquals(listOf(nested), index.notesWithTag("a", "#plan/work"))
+        assertEquals(emptyList<VaultNote>(), index.notesWithTag("external", "#plan"))
+    }
+
+    @Test fun tagExtractionIgnoresCodeFrontMatterAndLinks() {
+        val input = "---\n#private\n---\n\n# Heading #Plan\n\n" +
+            "`#inline` [[Plan#section]] [#label](https://example.com)\n\n" +
+            "```\n#fenced\n```\n\n> #Plan/Work #برنامه"
+        val references = noteReferences(input)
+        assertEquals(setOf("#plan", "#plan/work", "#برنامه"), references.tags)
+        assertEquals(setOf("Plan#section"), references.links)
+    }
+
 }

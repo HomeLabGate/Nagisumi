@@ -222,7 +222,10 @@ private fun IconPreview(supportsLook: Boolean, openLook: () -> Unit) {
                 }
             }
             if (filtered.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
-                Text(stringResource(R.string.preview_no_matches))
+                Text(
+                    stringResource(R.string.preview_no_matches),
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
             }
             items(filtered, key = { it.drawableRes }) { icon ->
                 Column(

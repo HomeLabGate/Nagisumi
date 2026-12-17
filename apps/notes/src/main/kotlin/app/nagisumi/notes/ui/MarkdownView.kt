@@ -38,7 +38,11 @@ import app.nagisumi.notes.notes.MdBlock
 
 private val CodeBg = NgColors.SurfaceHigh
 
-fun inlineAnnotated(text: String, onWikiLink: ((String) -> Unit)? = null): AnnotatedString = buildAnnotatedString {
+fun inlineAnnotated(
+    text: String,
+    onWikiLink: ((String) -> Unit)? = null,
+    onTag: ((String) -> Unit)? = null,
+): AnnotatedString = buildAnnotatedString {
     for (span in Markdown.inline(text)) {
         val style = SpanStyle(
             fontWeight = if (span.bold) FontWeight.SemiBold else null,
@@ -68,6 +72,13 @@ fun inlineAnnotated(text: String, onWikiLink: ((String) -> Unit)? = null): Annot
             withLink(LinkAnnotation.Clickable("wiki:$target", linkStyle) { onWikiLink(target) }) {
                 withStyle(style) { append(span.text) }
             }
+        } else if (span.tag && onTag != null) {
+            val linkStyle = TextLinkStyles(
+                SpanStyle(color = NgColors.Accent, textDecoration = TextDecoration.Underline),
+            )
+            withLink(LinkAnnotation.Clickable("tag:" + span.text, linkStyle) { onTag(span.text) }) {
+                append(span.text)
+            }
         } else if (url != null) {
             val linkStyle = TextLinkStyles(
                 SpanStyle(color = NgColors.Accent, textDecoration = TextDecoration.Underline),
@@ -87,6 +98,7 @@ fun MarkdownView(
     text: String,
     modifier: Modifier = Modifier,
     onWikiLink: ((String) -> Unit)? = null,
+    onTag: ((String) -> Unit)? = null,
 ) {
     val body = MaterialTheme.typography.bodyLarge.copy(color = NgColors.TextPrimary)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(NgSpace.s)) {
@@ -105,7 +117,7 @@ fun MarkdownView(
                 )
 
                 is MdBlock.Heading -> Text(
-                    text = inlineAnnotated(block.text, onWikiLink),
+                    text = inlineAnnotated(block.text, onWikiLink, onTag),
                     style = when (block.level) {
                         1 -> MaterialTheme.typography.headlineMedium
                         2 -> MaterialTheme.typography.headlineSmall
@@ -117,7 +129,7 @@ fun MarkdownView(
                     ),
                 )
 
-                is MdBlock.Paragraph -> Text(inlineAnnotated(block.text, onWikiLink), style = body)
+                is MdBlock.Paragraph -> Text(inlineAnnotated(block.text, onWikiLink, onTag), style = body)
 
                 is MdBlock.ListItem -> Row(Modifier.padding(start = NgSpace.l * block.indent)) {
                     val mark = when {
@@ -133,7 +145,7 @@ fun MarkdownView(
                         modifier = Modifier.widthIn(min = NgSpace.xl),
                     )
                     Text(
-                        text = inlineAnnotated(block.text, onWikiLink),
+                        text = inlineAnnotated(block.text, onWikiLink, onTag),
                         style = if (block.checked == true) {
                             body.copy(
                                 color = NgColors.TextSecondary,
@@ -154,7 +166,7 @@ fun MarkdownView(
                             .padding(vertical = NgSpace.m),
                     )
                     Text(
-                        text = inlineAnnotated(block.text, onWikiLink),
+                        text = inlineAnnotated(block.text, onWikiLink, onTag),
                         style = body.copy(color = NgColors.TextSecondary),
                         modifier = Modifier.padding(start = NgSpace.m),
                     )
@@ -188,7 +200,9 @@ fun MarkdownView(
                         Row {
                             for (column in 0 until columns) {
                                 Text(
-                                    text = inlineAnnotated(row.getOrElse(column) { "" }, onWikiLink),
+                                    text = inlineAnnotated(
+                                        row.getOrElse(column) { "" }, onWikiLink, onTag,
+                                    ),
                                     style = MaterialTheme.typography.bodyMedium.copy(
                                         color = NgColors.TextPrimary,
                                         fontWeight = if (index == 0) FontWeight.SemiBold else null,

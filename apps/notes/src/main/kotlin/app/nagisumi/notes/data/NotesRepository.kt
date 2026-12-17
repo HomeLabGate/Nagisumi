@@ -24,7 +24,8 @@ import app.nagisumi.notes.notes.NoteSave
 import app.nagisumi.notes.notes.VaultIndex
 import app.nagisumi.notes.notes.VaultNote
 import app.nagisumi.notes.notes.noteSaveDecision
-import app.nagisumi.notes.notes.wikiTargets
+import app.nagisumi.notes.notes.NoteReferences
+import app.nagisumi.notes.notes.noteReferences
 import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -41,7 +42,11 @@ class NotesRepository(private val context: Context) {
     private val saf = SafFileBackend(resolver)
     private val indexMutex = kotlinx.coroutines.sync.Mutex()
     private val writeMutex = kotlinx.coroutines.sync.Mutex()
-    private data class IndexedNote(val modified: Long, val size: Long, val links: Set<String>)
+    private data class IndexedNote(
+        val modified: Long,
+        val size: Long,
+        val references: NoteReferences,
+    )
     private var cachedRoot: String? = null
     private var cachedLinks = emptyMap<String, IndexedNote>()
 
@@ -164,12 +169,15 @@ class NotesRepository(private val context: Context) {
                     val text = readText(node)
                     if (text == null) null else {
                         byteBudget -= maxOf(node.size, text.length.toLong())
-                        IndexedNote(node.modified, node.size, wikiTargets(text))
+                        IndexedNote(node.modified, node.size, noteReferences(text))
                     }
                 } else null
                 if (indexed != null) next[id] = indexed
                 val path = if (folder.isEmpty()) node.name else "$folder/${node.name}"
-                result += VaultNote(id, path, indexed?.links.orEmpty())
+                result += VaultNote(
+                    id, path, indexed?.references?.links.orEmpty(),
+                    indexed?.references?.tags.orEmpty(),
+                )
             }
             cachedRoot = root.key
             cachedLinks = next

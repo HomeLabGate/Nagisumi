@@ -76,4 +76,13 @@ class MarkdownTest {
         assertFalse(NoteText.isRtl(""))
         assertTrue(NoteText.isRtl("---\ntitle: x\ntags: [a]\n---\nیادداشت"))
     }
+    @Test fun wikiLinkWrapsSelectionOrSelectsPlaceholderWithoutDeletingLines() {
+        assertEquals(
+            MdEdit.Edit("a [[برنامه]] b", 4, 10),
+            MdEdit.wikiLink("a برنامه b", 8, 2, "Note"),
+        )
+        assertEquals(MdEdit.Edit("a [[Note]]b", 4, 8), MdEdit.wikiLink("a b", 2, 2, "Note"))
+        assertEquals(MdEdit.Edit("a\nb", 0, 3), MdEdit.wikiLink("a\nb", 0, 3, "Note"))
+    }
+
 }

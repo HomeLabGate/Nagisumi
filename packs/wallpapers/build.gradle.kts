@@ -15,8 +15,8 @@ android {
         applicationId = "app.nagisumi.wallpapers"
         minSdk = 33
         targetSdk = 37
-        versionCode = 13
-        versionName = "0.1.3"
+        versionCode = 14
+        versionName = "0.1.4"
     }
 
     buildTypes {

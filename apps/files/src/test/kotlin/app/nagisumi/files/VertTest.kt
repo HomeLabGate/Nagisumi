@@ -33,6 +33,14 @@ class VertTest {
         assertEquals("clip.webm", VertFormats.outputName("clip.mp4", "webm"))
     }
 
+    @Test fun targetAlwaysMatchesAnAvailableFormat() {
+        assertEquals("webm", VertFormats.videoTargetFor("MP4", "mp4"))
+        assertEquals("mp4", VertFormats.videoTargetFor("webm", "webm"))
+        assertEquals("mkv", VertFormats.videoTargetFor("webm", "mkv"))
+        assertEquals("mp4", VertFormats.videoTargetFor(null, "unknown"))
+        assertTrue("mp4" !in VertFormats.videoTargetsFor("MP4"))
+    }
+
     @Test fun friendlyErrors() {
         assertTrue(app.nagisumi.files.convert.vertErrorMessage(java.io.IOException("x", java.net.UnknownHostException("h"))).startsWith("Can't reach"))
         assertEquals("boom", app.nagisumi.files.convert.vertErrorMessage(java.io.IOException("boom")))

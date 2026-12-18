@@ -76,6 +76,15 @@ object VertFormats {
         }
     }
 
+    /** The selected target must be one of the formats actually offered for this source. */
+    fun videoTargetsFor(sourceExtension: String?): List<String> =
+        VIDEO_TARGETS.filterNot { it.equals(sourceExtension, ignoreCase = true) }
+
+    fun videoTargetFor(sourceExtension: String?, preferred: String): String {
+        val available = videoTargetsFor(sourceExtension)
+        return preferred.takeIf { it in available } ?: available.first()
+    }
+
     fun outputName(input: String, to: String): String = input.substringBeforeLast('.', input) + "." + to
 }
 

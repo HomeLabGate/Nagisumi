@@ -70,6 +70,7 @@ import kotlinx.coroutines.launch
 import java.io.InputStream
 
 private data class Source(val name: String, val size: Long, val open: () -> InputStream)
+private data class ConversionResult(val uri: Uri, val name: String)
 
 /** Files → Tools → Convert (VERT). Video converts through vertd; other types open in the VERT web app. */
 @Composable
@@ -87,11 +88,12 @@ fun ConvertScreen(initial: FileNode?, onBack: () -> Unit) {
     }
     val kind = source?.let { VertFormats.kind(it.name) }
     val fromExt = source?.name?.substringAfterLast('.', "")?.lowercase()
-    var target by remember { mutableStateOf("mp4") }
+    var preferredTarget by remember { mutableStateOf("mp4") }
+    val target = VertFormats.videoTargetFor(fromExt, preferredTarget)
     var speed by remember { mutableStateOf(1) } // 0 fast, 1 balanced, 2 quality
     var stage by remember { mutableStateOf<VertService.Stage?>(null) }
     var job by remember { mutableStateOf<Job?>(null) }
-    var result by remember { mutableStateOf<Uri?>(null) }
+    var result by remember { mutableStateOf<ConversionResult?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var editingServer by remember { mutableStateOf(false) }
 
@@ -110,6 +112,8 @@ fun ConvertScreen(initial: FileNode?, onBack: () -> Unit) {
 
     fun start() {
         val s = source ?: return
+        if (job != null) return
+        val outputName = VertFormats.outputName(s.name, target)
         error = null; result = null
         val cm = ctx.getSystemService(android.net.ConnectivityManager::class.java)
         val online = cm?.getNetworkCapabilities(cm.activeNetwork)?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
@@ -118,7 +122,10 @@ fun ConvertScreen(initial: FileNode?, onBack: () -> Unit) {
             runCatching {
                 container.localNetwork.require(config.vertd)
                 vert.convertVideo(s.name, s.size, s.open, target, when (speed) { 0 -> 4; 2 -> 1; else -> 3 }) { st -> stage = st }
-            }.onSuccess { result = it; Toast.makeText(ctx, "Saved to Download/Nagisumi", Toast.LENGTH_SHORT).show() }
+            }.onSuccess {
+                result = ConversionResult(it, outputName)
+                Toast.makeText(ctx, "Saved to Download/Nagisumi", Toast.LENGTH_SHORT).show()
+            }
                 .onFailure { if (it !is kotlinx.coroutines.CancellationException) error = app.nagisumi.files.convert.vertErrorMessage(it) }
             stage = null; job = null
         }
@@ -143,10 +150,19 @@ fun ConvertScreen(initial: FileNode?, onBack: () -> Unit) {
                 item {
                     SectionCard(title = "Convert to") {
                         Row(Modifier.horizontalScroll(rememberScrollState()).padding(NgSpace.m), horizontalArrangement = Arrangement.spacedBy(NgSpace.s)) {
-                            VertFormats.VIDEO_TARGETS.filter { it != fromExt }.forEach { f -> GlassPill(f.uppercase(), selected = target == f, onClick = { target = f }) }
+                            VertFormats.videoTargetsFor(fromExt).forEach { format ->
+                                GlassPill(
+                                    format.uppercase(),
+                                    selected = target == format,
+                                    onClick = { if (job == null) preferredTarget = format },
+                                )
+                            }
                         }
                         Row(Modifier.padding(start = NgSpace.m, end = NgSpace.m, bottom = NgSpace.m)) {
-                            SegmentedToggle(listOf("Fast", "Balanced", "Quality"), speed, { speed = it })
+                            SegmentedToggle(
+                                listOf("Fast", "Balanced", "Quality"), speed,
+                                { if (job == null) speed = it },
+                            )
                         }
                     }
                 }
@@ -174,8 +190,9 @@ fun ConvertScreen(initial: FileNode?, onBack: () -> Unit) {
                             }
                         }
                         error?.let { Text(it, color = NgColors.Danger, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(NgSpace.l)) }
-                        result?.let { uri ->
-                            ListRow("Open result", subtitle = "Download/Nagisumi/${VertFormats.outputName(source?.name.orEmpty(), target)}",
+                        result?.let { saved ->
+                            val uri = saved.uri
+                            ListRow("Open result", subtitle = "Download/Nagisumi/${saved.name}",
                                 leading = { Icon(Icons.Outlined.PlayArrow, null, tint = NgColors.TextPrimary) },
                                 onClick = { runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, ctx.contentResolver.getType(uri)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) } })
                             ListRow("Share", leading = { Icon(Icons.Outlined.Share, null, tint = NgColors.TextPrimary) },

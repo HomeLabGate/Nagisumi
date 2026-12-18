@@ -353,17 +353,26 @@ private fun PdfPages(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.office_back))
+                Icon(
+                    Icons.AutoMirrored.Outlined.ArrowBack,
+                    stringResource(R.string.office_back),
+                    tint = NgColors.TextPrimary,
+                )
             }
             Text(
                 title,
                 Modifier.weight(1f),
                 maxLines = 1,
                 style = MaterialTheme.typography.titleSmall,
+                color = NgColors.TextPrimary,
                 overflow = TextOverflow.Ellipsis,
             )
             if (doc.canSearch) IconButton(onClick = { searching = !searching }) {
-                Icon(Icons.Outlined.Search, stringResource(R.string.office_search))
+                Icon(
+                    Icons.Outlined.Search,
+                    stringResource(R.string.office_search),
+                    tint = NgColors.TextPrimary,
+                )
             }
             actions()
         }

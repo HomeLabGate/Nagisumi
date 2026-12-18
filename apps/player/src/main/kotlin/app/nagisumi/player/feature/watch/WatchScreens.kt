@@ -81,6 +81,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -90,6 +91,7 @@ import app.nagisumi.core.servers.accounts.ServerAccount
 import app.nagisumi.core.servers.remote.jellyfin.JellyfinVideoApi
 import app.nagisumi.core.servers.remote.jellyfin.JfItem
 import app.nagisumi.core.servers.remote.jellyfin.JfType
+import app.nagisumi.player.R
 import app.nagisumi.player.ui.LocalContainer
 import app.nagisumi.core.design.components.EmptyState
 import app.nagisumi.core.design.components.GlassIconButton
@@ -134,7 +136,7 @@ internal fun <T> rememberLoad(vararg keys: Any?, block: suspend () -> T): Pair<L
     return state to { retry++ }
 }
 
-private val SEGMENTS = listOf("Home", "Movies", "Shows", "Collections")
+private val BASE_SEGMENTS = listOf("Home", "Movies", "Shows", "Collections")
 
 /** Library → Watch. Movies and shows from Jellyfin, behind the account from Servers. */
 @Composable
@@ -152,6 +154,7 @@ fun WatchHomeScreen(
     val haptics = rememberHaptics()
     var segment by rememberSaveable { mutableIntStateOf(0) }
     var pickAccount by remember { mutableStateOf(false) }
+    val segments = BASE_SEGMENTS + stringResource(R.string.player_watch_videos)
     val grid = rememberLazyGridState()
     val collapsed by grid.collapsedState()
     val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + NgSpace.xl
@@ -187,7 +190,13 @@ fun WatchHomeScreen(
             return@GlassScreen
         }
         val api = remember(a) { watch.api(a) }
-        val types = when (segment) { 1 -> "Movie"; 2 -> "Series"; 3 -> "BoxSet"; else -> null }
+        val types = when (segment) {
+            1 -> JfType.Movie.name
+            2 -> JfType.Series.name
+            3 -> JfType.BoxSet.name
+            4 -> JfType.Video.name
+            else -> null
+        }
         val scope = rememberCoroutineScope()
         val version by watch.version.collectAsStateWithLifecycle()
         val pager = remember(api, types) { types?.let { Pager(api, it, scope) } }
@@ -195,7 +204,7 @@ fun WatchHomeScreen(
         LazyVerticalGrid(
             columns = GridCells.Adaptive(108.dp),
             state = grid,
-            modifier = mod.swipeTabs(SEGMENTS.size, segment) { haptics.tick(); segment = it },
+            modifier = mod.swipeTabs(segments.size, segment) { haptics.tick(); segment = it },
             contentPadding = PaddingValues(start = NgSpace.m, end = NgSpace.m, bottom = bottom),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -203,7 +212,7 @@ fun WatchHomeScreen(
             item(span = { GridItemSpan(maxLineSpan) }) { LargeTitle("Watch", a.title, horizontalPadding = NgSpace.s) }
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Row(Modifier.horizontalScroll(rememberScrollState()).padding(bottom = NgSpace.s), horizontalArrangement = Arrangement.spacedBy(NgSpace.s)) {
-                    SEGMENTS.forEachIndexed { i, s -> GlassPill(s, selected = segment == i, onClick = { haptics.tick(); segment = i }) }
+                    segments.forEachIndexed { i, s -> GlassPill(s, selected = segment == i, onClick = { haptics.tick(); segment = i }) }
                 }
             }
             when (segment) {
@@ -213,7 +222,17 @@ fun WatchHomeScreen(
                     when {
                         p.error != null && p.items.isEmpty() -> item(span = { GridItemSpan(maxLineSpan) }) { ErrorState(p.error.orEmpty()) { p.reset() } }
                         p.total == 0 -> item(span = { GridItemSpan(maxLineSpan) }) {
-                            EmptyState(Icons.Outlined.Movie, when (segment) { 1 -> "No movies"; 2 -> "No shows"; else -> "No collections" }, "Nothing of this kind in this Jellyfin library.")
+                            val title = when (segment) {
+                                1 -> "No movies"
+                                2 -> "No shows"
+                                4 -> stringResource(R.string.player_watch_no_videos)
+                                else -> "No collections"
+                            }
+                            EmptyState(
+                                Icons.Outlined.Movie,
+                                title,
+                                "Nothing of this kind in this Jellyfin library.",
+                            )
                         }
                         p.items.isEmpty() -> item(span = { GridItemSpan(maxLineSpan) }) { Spinner() }
                         else -> {
@@ -417,7 +436,7 @@ fun WatchSearchScreen(onBack: () -> Unit, onOpenItem: (String) -> Unit) {
             item {
                 OutlinedTextField(
                     query, { query = it },
-                    placeholder = { Text("Movies, shows, episodes") },
+                    placeholder = { Text(stringResource(R.string.player_watch_search_hint)) },
                     leadingIcon = { Icon(Icons.Outlined.Search, null) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),

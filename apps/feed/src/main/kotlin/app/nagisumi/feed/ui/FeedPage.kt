@@ -254,6 +254,7 @@ private fun ActionRail(
             onClick = onLike,
             tint = if (item.liked) NgColors.Like else NgColors.TextPrimary,
             size = size,
+            shadow = false,
         )
         val savedIds by model.savedIds.collectAsStateWithLifecycle()
         if (item.isVideo) {
@@ -263,6 +264,7 @@ private fun ActionRail(
                 stringResource(if (saved) R.string.feed_watch_later_remove else R.string.feed_watch_later_save),
                 onClick = { haptics.tick(); model.toggleWatchLater(item) },
                 size = size,
+                shadow = false,
             )
         }
         GlassIconButton(
@@ -271,12 +273,14 @@ private fun ActionRail(
             stringResource(R.string.feed_save_playlist),
             onClick = { haptics.tick(); onSheet(FeedSheet.Playlists(item.id)) },
             size = size,
+            shadow = false,
         )
         GlassIconButton(
             Icons.Outlined.EditNote,
             stringResource(R.string.feed_notes),
             onClick = { haptics.tick(); onSheet(FeedSheet.Notes(item.id)) },
             size = size,
+            shadow = false,
         )
         GlassIconButton(
             Icons.Outlined.Share,
@@ -286,12 +290,14 @@ private fun ActionRail(
                 scope.launch { openMedia(context, model, item, share = true) }
             },
             size = size,
+            shadow = false,
         )
         GlassIconButton(
             Icons.Outlined.Info,
             stringResource(R.string.feed_info),
             onClick = { haptics.tick(); onSheet(FeedSheet.Info(item.id)) },
             size = size,
+            shadow = false,
         )
     }
 }
@@ -305,6 +311,7 @@ private fun Caption(model: FeedModel, item: MediaEntity, modifier: Modifier) {
         Text(
             item.name,
             style = MaterialTheme.typography.titleSmall,
+            color = NgColors.TextPrimary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -318,6 +325,7 @@ private fun Caption(model: FeedModel, item: MediaEntity, modifier: Modifier) {
         if (item.note.isNotBlank()) Text(
             item.note,
             style = MaterialTheme.typography.bodyMedium,
+            color = NgColors.TextPrimary,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )

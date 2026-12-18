@@ -26,6 +26,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -102,7 +104,11 @@ internal fun MusicRoot(
     val title = stringResource(R.string.music_music)
     val aboutTitle = stringResource(R.string.music_about)
     val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    CompositionLocalProvider(LocalContainer provides container) {
+    CompositionLocalProvider(
+        LocalContainer provides container,
+        // The library chrome paints its background without a Material Surface.
+        LocalContentColor provides MaterialTheme.colorScheme.onSurface,
+    ) {
         NagisumiNavHost(navController = nav, startDestination = "library") {
             composable("library") {
                 Box(Modifier.fillMaxSize()) {

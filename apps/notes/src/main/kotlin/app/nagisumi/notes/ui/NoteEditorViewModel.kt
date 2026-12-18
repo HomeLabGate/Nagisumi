@@ -96,6 +96,14 @@ class NoteEditorViewModel(
         return result
     }
 
+    internal suspend fun findTaggedNotes(tag: String): List<VaultNote> {
+        // Check the current granted vault, not a snapshot retained from an earlier preview.
+        val index = repository.vaultIndex()
+        return withContext(Dispatchers.Default) {
+            index.notesWithTag(uri.toString(), tag).sortedBy { it.path.lowercase() }
+        }
+    }
+
     suspend fun saveDraftCopy(): Uri? = saveMutex.withLock {
         val original = file ?: return@withLock null
         if (!conflict || !dirty) return@withLock null

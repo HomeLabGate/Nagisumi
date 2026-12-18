@@ -4,7 +4,12 @@ package app.nagisumi.notes.notes
 
 import java.util.Locale
 
-internal data class VaultNote(val id: String, val path: String, val links: Set<String>) {
+internal data class VaultNote(
+    val id: String,
+    val path: String,
+    val links: Set<String>,
+    val tags: Set<String> = emptySet(),
+) {
     val title: String get() = path.substringAfterLast('/').substringBeforeLast('.')
 }
 
@@ -14,6 +19,12 @@ internal class VaultIndex(val notes: List<VaultNote>) {
     private val ids = notes.associateBy { it.id }
 
     fun contains(id: String): Boolean = id in ids
+
+    fun notesWithTag(source: String, tag: String): List<VaultNote> {
+        if (!contains(source)) return emptyList()
+        val key = tagKey(tag)
+        return notes.filter { it.id != source && it.tags.any { tagKey(it) == key } }
+    }
 
     fun resolve(source: String, link: String): List<VaultNote> {
         val from = ids[source] ?: return emptyList()
@@ -46,30 +57,40 @@ internal class VaultIndex(val notes: List<VaultNote>) {
     }
 }
 
-/** Use the same spans as preview, excluding fenced code, inline code and front matter. */
-internal fun wikiTargets(markdown: String): Set<String> {
-    if ("[[" !in markdown) return emptySet()
-    return buildSet {
-        fun scan(text: String) {
-            if ("[[" in text) Markdown.inline(text).forEach {
-                if (it.wiki) it.link?.trim()?.takeIf(String::isNotEmpty)?.let(::add)
-            }
-        }
-        Markdown.parse(markdown).forEach { block ->
-            when (block) {
-                is MdBlock.Heading -> scan(block.text)
-                is MdBlock.Paragraph -> scan(block.text)
-                is MdBlock.ListItem -> scan(block.text)
-                is MdBlock.Quote -> scan(block.text)
-                is MdBlock.Table -> {
-                    block.header.forEach(::scan)
-                    block.rows.forEach { it.forEach(::scan) }
-                }
-                else -> Unit
-            }
+private fun tagKey(tag: String) =
+    java.text.Normalizer.normalize(tag, java.text.Normalizer.Form.NFC).lowercase(Locale.ROOT)
+
+internal data class NoteReferences(val links: Set<String>, val tags: Set<String>)
+
+/** Match preview tokens, excluding fenced code, inline code and front matter. */
+internal fun noteReferences(markdown: String): NoteReferences {
+    if ("[[" !in markdown && '#' !in markdown) return NoteReferences(emptySet(), emptySet())
+    val links = mutableSetOf<String>()
+    val tags = mutableSetOf<String>()
+    fun scan(text: String) {
+        if ("[[" !in text && '#' !in text) return
+        Markdown.inline(text).forEach { span ->
+            if (span.wiki) span.link?.trim()?.takeIf(String::isNotEmpty)?.let(links::add)
+            if (span.tag) tags.add(tagKey(span.text))
         }
     }
+    Markdown.parse(markdown).forEach { block ->
+        when (block) {
+            is MdBlock.Heading -> scan(block.text)
+            is MdBlock.Paragraph -> scan(block.text)
+            is MdBlock.ListItem -> scan(block.text)
+            is MdBlock.Quote -> scan(block.text)
+            is MdBlock.Table -> {
+                block.header.forEach(::scan)
+                block.rows.forEach { it.forEach(::scan) }
+            }
+            else -> Unit
+        }
+    }
+    return NoteReferences(links, tags)
 }
+
+internal fun wikiTargets(markdown: String): Set<String> = noteReferences(markdown).links
 
 internal enum class NoteSave { SAVED, CONFLICT, FAILED }
 

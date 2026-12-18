@@ -11,6 +11,9 @@
     <string name="player_about">About</string>
     <string name="player_tab_local">Local</string>
     <string name="player_tab_watch">Watch</string>
+    <string name="player_watch_videos">Videos</string>
+    <string name="player_watch_no_videos">No videos</string>
+    <string name="player_watch_search_hint">Movies, shows, episodes, or videos</string>
     <string name="about_title">About Player</string>
     <string name="about_intro">Nagisumi Player %1$s · GPL-3.0-or-later</string>
     <string name="licenses_gpl_title">GNU GPL v3.0 or later</string>

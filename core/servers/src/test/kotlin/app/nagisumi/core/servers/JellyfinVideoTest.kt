@@ -201,6 +201,25 @@ class JellyfinVideoTest {
         assertTrue(direct.getString("VideoCodec").contains("hevc"))
     }
 
+    @Test fun searchIncludesGenericVideoWithoutReplacingMovieResults() {
+        MockWebServer().use { server ->
+            server.enqueue(MockResponse.Builder().body(
+                """{"Items":[{"Id":"v1","Name":"Home clip","Type":"Video"}],"TotalRecordCount":1}""",
+            ).build())
+            server.start()
+            val api = JellyfinVideoApi(OkHttpClient(), server.url("/").toString(), "u", "dev", "qa") {
+                null
+            }
+            assertEquals(listOf(JfType.Video), api.search("Home clip").map { it.type })
+            val query = server.takeRequest().url
+            assertEquals("Home clip", query.queryParameter("SearchTerm"))
+            assertEquals(
+                setOf("Movie", "Series", "Episode", "BoxSet", "Video"),
+                query.queryParameter("IncludeItemTypes")?.split(",")?.toSet(),
+            )
+        }
+    }
+
     /** Fake Jellyfin: mostly 10.9+ routes, but only a legacy route for played items. */
     @Test fun fakeServerApiFlow() {
         val seen = CopyOnWriteArrayList<RecordedRequest>()

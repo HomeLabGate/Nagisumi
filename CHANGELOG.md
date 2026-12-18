@@ -5,6 +5,16 @@ match the `versionName` shipped in every APK (launcher, suite apps and
 packs share one version). Release notes for each version also live in
 [`docs/releases/`](docs/releases/).
 
+## v0.1.4
+
+See the [release notes](docs/releases/v0.1.4.md) for the maintenance changes.
+
+- Simple Home opens Quick Panel with an upward swipe, without an on-screen button.
+- Gallery, Music, Feed, Office and Icons improve contrast on dark backgrounds.
+- Player lists and searches ordinary Jellyfin videos.
+- Fude adds Markdown tag navigation and a wiki-link shortcut.
+- Files selects an available VERT output format and keeps the saved result name accurate.
+
 ## v0.1.3
 
 See the [release notes](docs/releases/v0.1.3.md) for compatibility and update instructions.

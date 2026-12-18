@@ -163,7 +163,7 @@ class JellyfinVideoApi(
 
     fun search(term: String, limit: Int = 60): List<JfItem> = items(
         Query(
-            types = "Movie,Series,Episode,BoxSet",
+            types = "Movie,Series,Episode,BoxSet,Video",
             search = term,
             limit = limit,
             sortBy = "SortName",

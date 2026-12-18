@@ -30,6 +30,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
 import androidx.compose.material.icons.outlined.CheckBox
+import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.FormatBold
 import androidx.compose.material.icons.outlined.FormatItalic
@@ -54,6 +55,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -119,6 +121,12 @@ fun NoteEditorScreen(
     var targetChoices by remember(viewModel) { mutableStateOf<List<VaultNote>?>(null) }
     var missingTarget by remember(viewModel) { mutableStateOf<String?>(null) }
     var resolving by remember(viewModel) { mutableStateOf(false) }
+    var selectedTag by rememberSaveable { mutableStateOf<String?>(null) }
+    var matchingNotes by remember(viewModel) { mutableStateOf<List<VaultNote>?>(null) }
+    LaunchedEffect(viewModel, selectedTag) {
+        val tag = selectedTag ?: return@LaunchedEffect
+        matchingNotes = viewModel.findTaggedNotes(tag)
+    }
 
     fun follow(noteId: String) {
         scope.launch {
@@ -211,6 +219,35 @@ fun NoteEditorScreen(
             text = { Text(stringResource(R.string.editor_link_missing_body, link)) },
             confirmButton = {
                 TextButton(onClick = { missingTarget = null }) { Text(stringResource(android.R.string.ok)) }
+            },
+        )
+    }
+
+    selectedTag?.let { tag ->
+        AlertDialog(
+            onDismissRequest = { selectedTag = null },
+            title = { Text(stringResource(R.string.editor_tag_results, tag)) },
+            text = {
+                val matches = matchingNotes
+                when {
+                    matches == null -> Text(stringResource(R.string.editor_tag_searching))
+                    matches.isEmpty() -> Text(stringResource(R.string.editor_tag_empty))
+                    else -> androidx.compose.foundation.lazy.LazyColumn(
+                        Modifier.heightIn(max = NgSpace.xxl * 8),
+                    ) {
+                        items(matches.size, key = { matches[it].id }) { index ->
+                            val note = matches[index]
+                            TextButton(onClick = { selectedTag = null; follow(note.id) }) {
+                                Text(note.path)
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { selectedTag = null }) {
+                    Text(stringResource(android.R.string.ok))
+                }
             },
         )
     }
@@ -361,7 +398,14 @@ fun NoteEditorScreen(
                             .navigationBarsPadding(),
                         verticalArrangement = Arrangement.spacedBy(NgSpace.m),
                     ) {
-                        MarkdownView(text = viewModel.value.text, onWikiLink = ::resolveLink)
+                        MarkdownView(
+                            text = viewModel.value.text,
+                            onWikiLink = ::resolveLink,
+                            onTag = if (viewModel.markdown) ({ tag ->
+                                matchingNotes = null
+                                selectedTag = tag
+                            }) else null,
+                        )
                         if (viewModel.markdown) {
                             Text(stringResource(R.string.editor_backlinks),
                                 style = MaterialTheme.typography.titleSmall)
@@ -475,6 +519,13 @@ fun NoteEditorScreen(
                             }
                             tool(Icons.Outlined.Link, stringResource(R.string.tool_link)) {
                                 MdEdit.link(text, selection.start, selection.end)
+                            }
+                            val noteTarget = stringResource(R.string.tool_wiki_target)
+                            tool(
+                                Icons.Outlined.BookmarkBorder,
+                                stringResource(R.string.tool_wiki_link),
+                            ) {
+                                MdEdit.wikiLink(text, selection.start, selection.end, noteTarget)
                             }
                         }
                     }

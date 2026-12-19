@@ -221,6 +221,36 @@ class SearchRankerTest {
         assertTrue(SearchRanker.rank("no match", visible).isEmpty())
     }
 
+    @Test
+    fun terminalQueryFindsTermuxUnderItsNagisumiName() {
+        val apps = listOf(
+            app("Termux", "com.termux"),
+            app("Maps", "com.example.maps"),
+        )
+
+        val ranked = SearchRanker.rank("terminal", apps)
+        assertEquals(listOf("Terminal"), labels(ranked))
+        assertEquals("com.termux", ranked.single().packageName)
+    }
+
+    @Test
+    fun termuxQueryStillFindsTermuxUnderItsOwnName() {
+        val apps = listOf(app("Termux", "com.termux"))
+
+        assertEquals(listOf("Termux"), labels(SearchRanker.rank("termux", apps)))
+        assertEquals(listOf("Terminal"), labels(SearchRanker.rank("term", apps)))
+    }
+
+    @Test
+    fun terminalAliasDoesNotApplyToWorkProfileOrOtherPackages() {
+        val apps = listOf(
+            app("Termux", "com.termux", userId = 10),
+            app("Termux API", "com.termux.api"),
+        )
+
+        assertTrue(SearchRanker.rank("terminal", apps).isEmpty())
+    }
+
     private fun labels(apps: List<AppEntry>): List<String> = apps.map { it.label }
 
     private fun app(
